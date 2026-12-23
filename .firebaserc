@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "mision-pintura"
+  },
+  "targets": {
+    "mision-pintura": {
+      "hosting": {
+        "laser": [
+          "mision-pintura"
+        ]
+      }
+    }
+  }
+}

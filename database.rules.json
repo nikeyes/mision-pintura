@@ -1,0 +1,43 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        "round": {
+          ".write": "auth != null && newData.exists() && (data.parent().child('players/p1/uid').val() === auth.uid || data.parent().child('players/p2/uid').val() === auth.uid || data.parent().child('players/p3/uid').val() === auth.uid || data.parent().child('players/p4/uid').val() === auth.uid)",
+          "startsAt": {
+            ".validate": "newData.isNumber() && newData.val() < now + 60000"
+          },
+          "playerCount": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "players": {
+          "$slot": {
+            ".write": "auth != null && $code.matches(/^[A-Z]{4}$/) && $slot.matches(/^p[1-4]$/) && (!data.exists() || data.child('uid').val() === auth.uid) && (!newData.exists() || newData.child('uid').val() === auth.uid)",
+            ".validate": "newData.hasChildren(['uid', 'name', 'ready', 'round', 'score', 'hits', 'shots', 'bestStreak'])",
+            "uid": {
+              ".validate": "newData.isString()"
+            },
+            "name": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
+            },
+            "ready": {
+              ".validate": "newData.isBoolean()"
+            },
+            "$stat": {
+              ".validate": "$stat.matches(/^(round|score|hits|shots|bestStreak)$/) && newData.isNumber()"
+            }
+          }
+        },
+        "mode": {
+          ".write": "auth != null && !data.exists() && newData.exists() && (data.parent().child('players/p1/uid').val() === auth.uid || data.parent().child('players/p2/uid').val() === auth.uid || data.parent().child('players/p3/uid').val() === auth.uid || data.parent().child('players/p4/uid').val() === auth.uid)",
+          ".validate": "newData.val() === 'paint' || newData.val() === 'treasure'"
+        }
+      }
+    }
+  }
+}
