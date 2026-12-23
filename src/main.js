@@ -43,7 +43,11 @@ element('join-form').addEventListener('submit', (event) => {
   whileBusy(element('join-room'), () => joinTeamRoom(codeInput.value.trim().toUpperCase(), playerName()));
 });
 element('share').addEventListener('click', shareRoom);
-for (const button of document.querySelectorAll('[data-mode]')) button.addEventListener('click', () => chooseMode(button.dataset.mode));
+for (const button of document.querySelectorAll('[data-mode]')) {
+  const { mode } = button.dataset;
+  button.textContent = TEAM_MODES[mode].title;
+  button.addEventListener('click', () => chooseMode(mode));
+}
 for (const button of document.querySelectorAll('[data-back]')) button.addEventListener('click', () => goTo('menu'));
 for (const button of document.querySelectorAll('[data-leave]')) button.addEventListener('click', leaveTeam);
 

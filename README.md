@@ -2,8 +2,8 @@
 
 Juego web de realidad aumentada que detecta personas y objetos con la cámara del móvil.
 
-- **Misión pintura:** de 1 a 4 niños en equipo, cada uno con su móvil.
-- **Caza del tesoro:** de 1 a 4 niños en equipo buscan cosas de casa; las más pequeñas dan más puntos.
+- **Pinta a tus amigos:** de 1 a 4 niños en equipo, cada uno con su móvil.
+- **Busca y pinta cosas:** de 1 a 4 niños en equipo buscan cosas de casa; las más pequeñas dan más puntos.
 
 ## Desarrollo
 
@@ -14,6 +14,13 @@ Juego web de realidad aumentada que detecta personas y objetos con la cámara de
 ## Salas para varios móviles
 
 Necesitan un proyecto de Firebase propio con acceso anónimo y Realtime Database. Copia `.env.example` a `.env.local` y rellena la configuración de la app web. Sin ella solo se puede jugar con un móvil.
+
+## Privacidad
+
+- Las imágenes se analizan en el móvil y no se envían ni se guardan.
+- Una sala son solo sus jugadores: apodo, color y puntos desaparecen de Firebase cuando salen o se desconectan.
+- El usuario anónimo se borra al pulsar «Salir». Si se cierra el navegador sin salir, queda un identificador aleatorio con sus fechas.
+- La cabecera `Content-Security-Policy` de `firebase.json` bloquea las estadísticas de uso que MediaPipe envía a Google.
 
 ## Publicar en Firebase
 

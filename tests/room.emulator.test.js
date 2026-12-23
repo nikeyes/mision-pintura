@@ -1,5 +1,5 @@
 import { deleteApp } from 'firebase/app';
-import { get, ref, set } from 'firebase/database';
+import { get, goOffline, ref, set } from 'firebase/database';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectToFirebase, createRoom, joinRoom } from '../src/firebaseRoom.js';
 
@@ -80,9 +80,38 @@ describe('rooms', () => {
     await vi.waitFor(() => expect(names(state)).toEqual(['Ana']));
   });
 
+  it('leaves nothing stored when everybody leaves', async () => {
+    const [anaDevice, leoDevice, observer] = [await device(), await device(), await device()];
+    const ana = await createRoom(anaDevice, 'Ana', 'paint');
+    const leo = await joinRoom(leoDevice, ana.code, 'Leo');
+    await leo.startRound();
+    await Promise.all([ana.leave(), leo.leave()]);
+    await createRoom(observer, 'Eva', 'paint');
+    expect((await get(ref(observer.database, `rooms/${ana.code}`))).exists()).toBe(false);
+    expect(anaDevice.auth.currentUser).toBeNull();
+  });
+
+  it('leaves no room behind when the phone just disconnects', async () => {
+    const [anaDevice, observer] = [await device(), await device()];
+    const ana = await createRoom(anaDevice, 'Ana', 'paint');
+    await ana.startRound();
+    goOffline(anaDevice.database);
+    await createRoom(observer, 'Eva', 'paint');
+    await vi.waitFor(async () =>
+      expect((await get(ref(observer.database, `rooms/${ana.code}`))).exists()).toBe(false));
+  });
+
+  it('lets a player who left play again', async () => {
+    const anaDevice = await device();
+    await (await createRoom(anaDevice, 'Ana', 'paint')).leave();
+    const state = latestState(await createRoom(anaDevice, 'Ana', 'treasure'));
+    await vi.waitFor(() => expect(names(state)).toEqual(['Ana']));
+  });
+
   it('does not let a player change someone else’s points', async () => {
     const ana = await createRoom(await device(), 'Ana', 'paint');
     const intruder = await device();
+    await createRoom(intruder, 'Eva', 'paint');
     const anaSlot = ref(intruder.database, `rooms/${ana.code}/players/p1`);
     await expect(set(anaSlot, { ...(await get(anaSlot)).val(), score: 9999 })).rejects.toThrow(/permission/i);
   });

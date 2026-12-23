@@ -79,7 +79,7 @@ function onRoomChange(newState) {
   renderLobby();
   renderColorPicker();
   const { round, mode } = state;
-  if (isRoundActive(round, mode, room.now()) && round.startsAt !== currentRound?.startsAt) countDown(round);
+  if (isRoundActive(round, mode, room.now()) && round.startsAt > (currentRound?.startsAt ?? 0)) countDown(round);
   if (!currentRound) return;
   if (currentRound.controls) repaintBlaster();
   rememberTeammates();
@@ -119,7 +119,7 @@ const teamPoints = () => teamScore([...currentRound.teammates.values()]);
 function countDown({ startsAt, playerCount }) {
   const thisRound = { startsAt, goal: teamGoal(state.mode, playerCount), teammates: new Map(), isOver: false };
   currentRound = thisRound;
-  room.update({ ...NEW_STATS, round: startsAt });
+  room.update({ ...NEW_STATS, round: startsAt, playerCount });
   showScreen('countdown');
   let shown;
   (function tick() {

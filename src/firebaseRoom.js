@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, inMemoryPersistence, initializeAuth, signInAnonymously } from 'firebase/auth';
+import { connectAuthEmulator, deleteUser, inMemoryPersistence, initializeAuth, signInAnonymously } from 'firebase/auth';
 import {
   connectDatabaseEmulator, get, getDatabase, onDisconnect, onValue, ref, remove, runTransaction, set,
 } from 'firebase/database';
@@ -22,32 +22,39 @@ export async function connectToFirebase(config, { emulatorHost, name } = {}) {
     connectAuthEmulator(auth, `http://${emulatorHost}:9099`, { disableWarnings: true });
     connectDatabaseEmulator(database, emulatorHost, 9000);
   }
-  const { user } = await signInAnonymously(auth);
-  return { app, database, uid: user.uid };
+  return { app, auth, database };
 }
 
 export async function createRoom(connection, name, mode) {
+  await signInAnonymously(connection.auth);
   const code = randomCode();
   if (await exists(connection, code)) return createRoom(connection, name, mode);
-  const room = await enterRoom(connection, code, name);
-  await set(ref(connection.database, `rooms/${code}/mode`), mode);
-  return room;
+  return enterRoom(connection, code, name, mode);
 }
 
 export async function joinRoom(connection, code, name) {
-  if (!(await exists(connection, `${code}/players`))) throw new RoomError('No existe ninguna sala con ese código.');
-  return enterRoom(connection, code, name);
+  await signInAnonymously(connection.auth);
+  const { players } = (await get(ref(connection.database, `rooms/${code}`))).val() ?? {};
+  if (!players) throw new RoomError('No existe ninguna sala con ese código.');
+  return enterRoom(connection, code, name, Object.values(players)[0].mode);
 }
 
 const randomCode = () =>
   Array.from({ length: 4 }, () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join('');
 
-const exists = async ({ database }, path) => (await get(ref(database, `rooms/${path}`))).exists();
+const exists = async ({ database }, code) => (await get(ref(database, `rooms/${code}`))).exists();
 
-async function enterRoom({ database, uid }, code, name) {
+// Every player carries the round, so it survives when the one who started it leaves.
+const latestRound = (players) =>
+  players.map(({ round, playerCount }) => ({ startsAt: round, playerCount })).sort((a, b) => b.startsAt - a.startsAt)[0];
+
+/** The room is only its players, so nothing stays in the database when the last one leaves or disconnects. */
+async function enterRoom({ auth, database }, code, name, mode) {
+  const user = auth.currentUser;
+  const { uid } = user;
   const at = (path) => ref(database, `rooms/${code}/${path}`);
   const stops = [];
-  let player = { uid, name, ready: false, round: 0, ...NEW_STATS };
+  let player = { uid, name, mode, ready: false, round: 0, playerCount: 1, ...NEW_STATS };
   let slot;
   let clockOffset = 0;
   const now = () => Date.now() + clockOffset;
@@ -78,6 +85,11 @@ async function enterRoom({ database, uid }, code, name) {
     }
   }
 
+  function update(changes) {
+    player = { ...player, ...changes };
+    set(at(`players/${slot}`), player).catch(console.error);
+  }
+
   stops.push(onValue(ref(database, '.info/serverTimeOffset'), (offset) => { clockOffset = offset.val(); }));
   await takeSlot();
 
@@ -94,25 +106,21 @@ async function enterRoom({ database, uid }, code, name) {
     now,
     subscribe(listener) {
       stops.push(onValue(at(''), (snapshot) => {
-        const { players = {}, round = null, mode } = snapshot.val() ?? {};
-        if (!mode) return; // The creator is still setting up the room.
-        listener({ players: Object.entries(players).map(([key, value]) => ({ ...value, slot: key })), round, mode });
+        const players = Object.entries(snapshot.val()?.players ?? {}).map(([key, value]) => ({ ...value, slot: key }));
+        if (players.length > 0) listener({ players, round: latestRound(players), mode });
       }));
     },
-    update(changes) {
-      player = { ...player, ...changes };
-      set(at(`players/${slot}`), player).catch(console.error);
-    },
+    update,
     async startRound() {
-      const { players, mode } = (await get(at(''))).val();
-      const playerCount = Object.keys(players).length;
-      await runTransaction(at('round'), (current) =>
-        isRoundActive(current, mode, now()) ? undefined : { startsAt: Math.round(now() + COUNTDOWN_MS), playerCount });
+      const players = Object.values((await get(at('players'))).val());
+      if (isRoundActive(latestRound(players), mode, now())) return;
+      update({ ...NEW_STATS, round: Math.round(now() + COUNTDOWN_MS), playerCount: players.length });
     },
     async leave() {
       stops.forEach((stop) => stop());
       await remove(at(`players/${slot}`));
       await onDisconnect(at(`players/${slot}`)).cancel();
+      await deleteUser(user).catch(console.error);
     },
   };
 }
