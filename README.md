@@ -1,10 +1,9 @@
 # Misión pintura
 
-Juego web de realidad aumentada que detecta personas con la cámara del móvil.
+Juego web de realidad aumentada que detecta personas y objetos con la cámara del móvil.
 
 - **Misión pintura:** de 1 a 4 niños en equipo, cada uno con su móvil.
 - **Caza del tesoro:** de 1 a 4 niños en equipo buscan cosas de casa; las más pequeñas dan más puntos.
-- **Láser clásico:** un jugador.
 
 ## Desarrollo
 

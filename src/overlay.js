@@ -1,4 +1,3 @@
-const BEAM_MS = 140;
 const POINTS_MS = 700;
 const CYAN = '#5ffbff';
 const NIGHT = '#0a0620';
@@ -6,7 +5,6 @@ const NIGHT = '#0a0620';
 export class Overlay {
   #canvas;
   #context;
-  #beam = null;
   #hits = [];
 
   constructor(canvas) {
@@ -21,12 +19,8 @@ export class Overlay {
     this.#context.setTransform(density, 0, 0, density, 0, 0);
   }
 
-  showBeam(from, to, now) {
-    this.#beam = { from, to, startedAt: now };
-  }
-
-  showHit({ position, points, hasSparks, now }) {
-    this.#hits.push({ position, points, hasSparks, startedAt: now });
+  showHit({ position, points, now }) {
+    this.#hits.push({ position, points, startedAt: now });
   }
 
   draw({ targets, aimedTarget, caption, crosshair, color, now }) {
@@ -34,21 +28,16 @@ export class Overlay {
     for (const target of targets) this.#drawBrackets(target, target === aimedTarget ? color : CYAN);
     this.#drawCrosshair(crosshair, aimedTarget ? color : CYAN);
     if (caption) this.#drawText(caption, { x: crosshair.x, y: crosshair.y + 78 }, 24);
-    this.#drawBeam(color, now);
 
     this.#hits = this.#hits.filter((hit) => now - hit.startedAt < POINTS_MS);
-    for (const hit of this.#hits) {
-      const progress = (now - hit.startedAt) / POINTS_MS;
-      if (hit.hasSparks) this.#drawSparks(hit.position, progress);
-      this.#drawPoints(hit, progress);
-    }
+    for (const hit of this.#hits) this.#drawPoints(hit, (now - hit.startedAt) / POINTS_MS);
   }
 
   #drawBrackets({ x, y, width, height }, color) {
     const corner = Math.min(width, height) * 0.2;
     const right = x + width;
     const bottom = y + height;
-    this.#stroke(color, 3, [
+    this.#drawNeonLines(color, [
       [[x, y + corner], [x, y], [x + corner, y]],
       [[right - corner, y], [right, y], [right, y + corner]],
       [[right, bottom - corner], [right, bottom], [right - corner, bottom]],
@@ -71,36 +60,6 @@ export class Overlay {
     context.fill();
   }
 
-  #drawBeam(color, now) {
-    if (!this.#beam) return;
-    const progress = (now - this.#beam.startedAt) / BEAM_MS;
-    if (progress >= 1) {
-      this.#beam = null;
-      return;
-    }
-    const { from, to } = this.#beam;
-    const path = [[[from.x, from.y], [to.x, to.y]]];
-    this.#context.globalAlpha = 1 - progress;
-    this.#stroke(color, 14, path);
-    this.#stroke('#fff', 4, path);
-    this.#context.globalAlpha = 1;
-  }
-
-  #drawSparks({ x, y }, progress) {
-    const inner = 20 + progress * 60;
-    const outer = inner + 22 * (1 - progress);
-    const rays = Array.from({ length: 10 }, (_, index) => {
-      const angle = (index / 10) * Math.PI * 2;
-      return [
-        [x + Math.cos(angle) * inner, y + Math.sin(angle) * inner],
-        [x + Math.cos(angle) * outer, y + Math.sin(angle) * outer],
-      ];
-    });
-    this.#context.globalAlpha = 1 - progress;
-    this.#stroke(CYAN, 5, rays);
-    this.#context.globalAlpha = 1;
-  }
-
   #drawPoints({ position: { x, y }, points }, progress) {
     this.#context.globalAlpha = 1 - progress;
     this.#drawText(`+${points}`, { x, y: y - 60 - progress * 50 }, 34);
@@ -119,7 +78,7 @@ export class Overlay {
     context.fillText(text, x, y);
   }
 
-  #stroke(color, lineWidth, lines) {
+  #drawNeonLines(color, lines) {
     const context = this.#context;
     context.lineCap = 'round';
     context.strokeStyle = color;
@@ -129,12 +88,11 @@ export class Overlay {
       for (const point of rest) context.lineTo(...point);
     }
     // A wide faint line under the bright one looks like a neon tube.
-    const alpha = context.globalAlpha;
-    context.globalAlpha = alpha * 0.3;
-    context.lineWidth = lineWidth * 3;
+    context.globalAlpha = 0.3;
+    context.lineWidth = 9;
     context.stroke();
-    context.globalAlpha = alpha;
-    context.lineWidth = lineWidth;
+    context.globalAlpha = 1;
+    context.lineWidth = 3;
     context.stroke();
   }
 }

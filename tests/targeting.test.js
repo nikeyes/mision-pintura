@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findNearestTargetAt, toScreenBox } from '../src/targeting.js';
+import { findTargetAt, toScreenBox } from '../src/targeting.js';
 
 describe('toScreenBox', () => {
   it('scales a detection when video and screen have the same shape', () => {
@@ -15,19 +15,19 @@ describe('toScreenBox', () => {
   });
 });
 
-describe('findNearestTargetAt', () => {
-  const far = { x: 40, y: 40, width: 20, height: 20 };
-  const near = { x: 0, y: 0, width: 100, height: 100 };
+describe('findTargetAt', () => {
+  const cup = { x: 40, y: 40, width: 20, height: 20 };
+  const table = { x: 0, y: 0, width: 100, height: 100 };
 
   it('finds the target under the crosshair', () => {
-    expect(findNearestTargetAt({ x: 50, y: 50 }, [far])).toBe(far);
+    expect(findTargetAt({ x: 50, y: 50 }, [cup])).toBe(cup);
   });
 
   it('finds nothing when the crosshair is outside every target', () => {
-    expect(findNearestTargetAt({ x: 90, y: 90 }, [far])).toBeUndefined();
+    expect(findTargetAt({ x: 90, y: 90 }, [cup])).toBeUndefined();
   });
 
-  it('picks the nearest (largest) person when targets overlap', () => {
-    expect(findNearestTargetAt({ x: 50, y: 50 }, [far, near])).toBe(near);
+  it('aims at the cup and not at the table under it', () => {
+    expect(findTargetAt({ x: 50, y: 50 }, [table, cup])).toBe(cup);
   });
 });

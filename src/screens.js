@@ -5,12 +5,6 @@ export function showScreen(name) {
   for (const section of document.querySelectorAll('[data-for]')) section.hidden = section.dataset.for !== name;
 }
 
-export function showPlaying({ scoreLabel, hasGoal }) {
-  element('score-label').textContent = scoreLabel;
-  element('goal').hidden = !hasGoal;
-  showScreen('playing');
-}
-
 export function showError(error) {
   console.error(error);
   element('error').textContent = describeError(error);

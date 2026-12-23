@@ -6,8 +6,6 @@ export function unlockSound() {
   audio.resume();
 }
 
-export const playLaser = () => sweep({ type: 'sawtooth', from: 1400, to: 120, seconds: 0.18, volume: 0.15 });
-export const playHit = () => sweep({ type: 'square', from: 300, to: 1200, seconds: 0.15, volume: 0.12 });
 export const playPop = () => sweep({ type: 'sine', from: 280, to: 720, seconds: 0.09, volume: 0.3 });
 export const playSplat = () => sweep({ type: 'triangle', from: 520, to: 90, seconds: 0.22, volume: 0.35 });
 

@@ -14,10 +14,10 @@
     <canvas id="scene"></canvas>
     <canvas id="overlay"></canvas>
     <div id="hud">
-      <div><small id="score-label">Puntos</small><span id="score">0</span></div>
+      <div><small>Equipo</small><span id="score">0</span></div>
       <div><small>Tiempo</small><span id="time">60</span></div>
     </div>
-    <div id="goal" hidden><div id="goal-progress"></div></div>
+    <div id="goal"><div id="goal-progress"></div></div>
   </main>
 
   <div id="menus">
@@ -26,11 +26,9 @@
       <h1>Misión<br>pintura</h1>
       <p>Mueve el móvil para apuntar y toca la pantalla para disparar.</p>
       <button data-mode="paint">¡A pintar!</button>
-      <p><small>De 1 a 4 niños en equipo. Se pinta a los demás jugadores.</small></p>
+      <p><small>Pinta a los demás jugadores.</small></p>
       <button data-mode="treasure">Caza del tesoro</button>
-      <p><small>De 1 a 4 niños en equipo. Se pintan cosas de casa: cuanto más pequeñas, más puntos.</small></p>
-      <button id="solo" class="secondary">Láser clásico</button>
-      <p><small>Un jugador. Más puntos cuanto más lejos.</small></p>
+      <p><small>Pinta cosas de casa: cuanto más pequeñas, más puntos.</small></p>
     </section>
 
     <section data-for="team" hidden>
@@ -53,10 +51,9 @@
       <p id="room-code"></p>
       <button id="share" class="secondary">Compartir enlace</button>
       <ul id="lobby-players" class="players"></ul>
-      <p>Elige tu color</p>
-      <div class="colors" role="group" aria-label="Color de tu pintura"></div>
+      <p>Elige tu color. Para cambiarlo jugando, toca el tanque de la pistola.</p>
+      <div id="colors" role="group" aria-label="Color de tu pintura"></div>
       <p id="lobby-goal"></p>
-      <p>Toca el tanque de la pistola para cambiar de color.</p>
       <p><strong>Se camina, no se corre.</strong> Mira por dónde vas.</p>
       <button id="start-mission">¡Empezar!</button>
       <button class="link" data-leave>Salir</button>
@@ -66,19 +63,10 @@
       <p id="countdown-number" aria-live="assertive"></p>
     </section>
 
-    <section data-for="solo-results" hidden>
-      <h1 id="solo-score"></h1>
-      <p id="solo-details"></p>
-      <button id="solo-again">Jugar otra vez</button>
-      <button class="link" data-back>Volver</button>
-    </section>
-
     <section data-for="team-results" hidden>
       <h1 id="team-title"></h1>
       <p id="team-total"></p>
       <ul id="medals" class="players"></ul>
-      <p>Elige tu color</p>
-      <div class="colors" role="group" aria-label="Color de tu pintura"></div>
       <button id="mission-again">Otra misión</button>
       <button class="link" data-leave>Salir</button>
     </section>

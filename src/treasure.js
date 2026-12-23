@@ -1,5 +1,4 @@
 import { Game } from './game.js';
-import { findSmallestTargetAt } from './targeting.js';
 
 const BIG = 50;
 const MEDIUM = 100;
@@ -43,34 +42,25 @@ const TREASURES = {
 
 export const TREASURE_LABELS = Object.keys(TREASURES);
 
+/** One player's round of finding things at home. Each kind of thing counts once. */
 export class TreasureGame extends Game {
   #found = new Set();
-
-  constructor(roundMs) {
-    super({ roundMs, pointsFor: ({ label }) => TREASURES[label][1] });
-  }
 
   canHit({ label }) {
     return label in TREASURES && !this.#found.has(label);
   }
 
-  findTarget(point, targets) {
-    return findSmallestTargetAt(point, targets);
+  pointsFor({ label }) {
+    return TREASURES[label][1];
   }
 
-  // Each kind of thing counts once, so painting a chair marks every chair as found.
-  stainKey({ label }) {
-    return label;
+  describe(target) {
+    return `${TREASURES[target.label][0]} +${this.pointsFor(target)}`;
   }
 
-  describe({ label }) {
-    const [name, points] = TREASURES[label];
-    return `${name} +${points}`;
-  }
-
-  shoot(target, screenHeight) {
-    const shot = super.shoot(target, screenHeight);
-    if (shot?.points) this.#found.add(target.label);
-    return shot;
+  shoot(target) {
+    const points = super.shoot(target);
+    if (points) this.#found.add(target.label);
+    return points;
   }
 }

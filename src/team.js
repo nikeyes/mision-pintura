@@ -3,7 +3,7 @@ import { loadOnce } from './loadOnce.js';
 import { TEAM_MODES, teamGoal } from './modes.js';
 import { PAINT_COLORS, colorOf, nextColor, paintOf } from './paintColors.js';
 import { NEW_STATS, isRoundActive } from './round.js';
-import { element, showPlaying, showScreen } from './screens.js';
+import { element, showScreen } from './screens.js';
 import { playPop } from './sound.js';
 import { awardMedals, teamScore } from './teamResults.js';
 
@@ -77,7 +77,7 @@ function onRoomChange(newState) {
   if (!room) return;
   state = newState;
   renderLobby();
-  renderColorPickers();
+  renderColorPicker();
   const { round, mode } = state;
   if (isRoundActive(round, mode, room.now()) && round.startsAt !== currentRound?.startsAt) countDown(round);
   if (!currentRound) return;
@@ -99,10 +99,10 @@ function renderLobby() {
 
 const ownPlayer = () => state.players.find(({ uid }) => uid === room.uid);
 
-function renderColorPickers() {
+function renderColorPicker() {
   const player = ownPlayer();
   if (!player) return; // Reconnecting: the database has not brought this player back yet.
-  for (const button of document.querySelectorAll('[data-color]')) {
+  for (const button of element('colors').children) {
     button.setAttribute('aria-pressed', button.dataset.color === colorOf(player));
   }
 }
@@ -140,12 +140,12 @@ function countDown({ startsAt, playerCount }) {
 
 function playMission() {
   const { startsAt, goal } = currentRound;
-  const { createGame, roundMs } = TEAM_MODES[state.mode];
+  const { Game, roundMs } = TEAM_MODES[state.mode];
   let playedMs = 0;
-  showPlaying({ scoreLabel: 'Equipo', hasGoal: true });
+  showScreen('playing');
   currentRound.controls = play.playRound({
-    game: createGame(roundMs),
-    theme: play.THEMES.paint(paintOf(ownPlayer())),
+    game: new Game(roundMs),
+    color: paintOf(ownPlayer()),
     // Everyone follows the shared clock so the round ends at the same moment on every phone.
     elapsedMs() {
       const elapsed = Math.max(0, room.now() - startsAt - playedMs);
@@ -200,16 +200,13 @@ function renderPlayers(list, rows) {
   }));
 }
 
-export function createColorPickers() {
-  for (const picker of document.querySelectorAll('.colors')) {
-    picker.replaceChildren(...Object.entries(PAINT_COLORS).map(([color, { name, hex }]) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.dataset.color = color;
-      button.ariaLabel = name;
-      button.style.setProperty('--paint', hex);
-      button.addEventListener('click', () => chooseColor(color));
-      return button;
-    }));
-  }
+export function createColorPicker() {
+  element('colors').replaceChildren(...Object.entries(PAINT_COLORS).map(([color, { name, hex }]) => {
+    const button = document.createElement('button');
+    button.dataset.color = color;
+    button.ariaLabel = name;
+    button.style.setProperty('--paint', hex);
+    button.addEventListener('click', () => chooseColor(color));
+    return button;
+  }));
 }

@@ -3,9 +3,8 @@ import { Overlay } from './overlay.js';
 import { createDetector } from './detector.js';
 import { loadOnce } from './loadOnce.js';
 import { element } from './screens.js';
-import { playHit, playLaser, playPop, playSplat } from './sound.js';
-import { toScreenBox } from './targeting.js';
-import { TargetTracker } from './tracker.js';
+import { playPop, playSplat } from './sound.js';
+import { findTargetAt, toScreenBox } from './targeting.js';
 
 const DETECTION_INTERVAL_MS = 80;
 
@@ -14,40 +13,18 @@ const stage = element('stage');
 const overlay = new Overlay(element('overlay'));
 const scene = new NeonScene(element('scene'));
 
-export const THEMES = {
-  laser: {
-    color: '#ff2bd6',
-    hasSparks: true,
-    fire({ aim, now }) {
-      overlay.showBeam(scene.muzzlePosition(), aim, now);
-      playLaser();
-    },
-    playHit,
-  },
-  paint: (color) => ({
-    color,
-    hasSparks: false,
-    fire({ stain, now }) {
-      scene.throwPaint({ stain, now });
-      playPop();
-    },
-    playHit: playSplat,
-  }),
-};
-
 let detectTargets;
 let current = null;
-let tracker;
-// What the camera sees now, in screen coordinates.
-let visibleTargets = [];
+let detections = [];
 let lastDetectionAt = 0;
 
 const screenSize = () => ({ width: stage.clientWidth, height: stage.clientHeight });
 const crosshair = () => ({ x: stage.clientWidth / 2, y: stage.clientHeight / 2 });
-const toScreen = (target) => ({
-  ...target,
-  ...toScreenBox(target, { width: video.videoWidth, height: video.videoHeight }, screenSize()),
-});
+const targetsOnScreen = (game) =>
+  detections.filter((detection) => game.canHit(detection)).map((detection) => ({
+    label: detection.label,
+    ...toScreenBox(detection, { width: video.videoWidth, height: video.videoHeight }, screenSize()),
+  }));
 
 const loadDetector = loadOnce(createDetector);
 
@@ -64,16 +41,12 @@ async function openCamera() {
   await video.play();
 }
 
-/**
- * `elapsedMs()` returns the time since it was last called; `stop()` abandons the round.
- * Touching the paint tank fires too, unless `onTankTouched` is given.
- */
-export function playRound({ game, theme, elapsedMs, onFrame, onShot = () => {}, onTankTouched, onOver }) {
-  const round = { game, theme, color: theme.color, onShot, onTankTouched };
+/** `elapsedMs()` returns the time since it was last called; `stop()` abandons the round. */
+export function playRound({ game, color: firstColor, elapsedMs, onFrame, onShot, onTankTouched, onOver }) {
+  const round = { game, color: firstColor, onShot, onTankTouched };
   current = round;
-  tracker = new TargetTracker();
-  visibleTargets = [];
-  scene.reset(theme.color);
+  detections = [];
+  scene.reset(firstColor);
   resize();
 
   function playFrame() {
@@ -81,13 +54,12 @@ export function playRound({ game, theme, elapsedMs, onFrame, onShot = () => {}, 
     game.advance(elapsedMs());
     const now = performance.now();
     if (now - lastDetectionAt >= DETECTION_INTERVAL_MS) {
-      tracker.update(detectTargets(video, now), now);
+      detections = detectTargets(video, now);
       // Detecting blocks the page, so count from its end to leave time for drawing and taps.
       lastDetectionAt = performance.now();
     }
-    visibleTargets = tracker.visibleAt(now).map(toScreen);
-    const targets = visibleTargets.filter((target) => game.canHit(target));
-    const aimedTarget = game.findTarget(crosshair(), targets);
+    const targets = targetsOnScreen(game);
+    const aimedTarget = findTargetAt(crosshair(), targets);
     overlay.draw({
       targets,
       aimedTarget,
@@ -96,13 +68,13 @@ export function playRound({ game, theme, elapsedMs, onFrame, onShot = () => {}, 
       color: round.color,
       now,
     });
-    scene.render({ targets: visibleTargets.map((target) => ({ ...target, key: game.stainKey(target) })), now });
+    scene.render(now);
     element('time').textContent = Math.ceil(game.remainingMs / 1000);
-    onFrame(game);
+    onFrame();
 
     if (game.isOver) {
       current = null;
-      onOver(game);
+      onOver();
     } else requestAnimationFrame(playFrame);
   }
   playFrame();
@@ -119,34 +91,27 @@ export function playRound({ game, theme, elapsedMs, onFrame, onShot = () => {}, 
 
 function touchStage({ clientX, clientY }) {
   if (!current) return;
-  if (current.onTankTouched && scene.isTankAt({ x: clientX, y: clientY })) current.onTankTouched();
+  if (scene.isTankAt({ x: clientX, y: clientY })) current.onTankTouched();
   else pullTrigger();
 }
 
 function pullTrigger() {
-  const { game, theme, onShot } = current;
+  const { game, onShot } = current;
   const aim = crosshair();
-  const target = game.findTarget(aim, visibleTargets.filter((visible) => game.canHit(visible)));
-  const shot = game.shoot(target, stage.clientHeight);
-  if (!shot) return;
+  const points = game.shoot(findTargetAt(aim, targetsOnScreen(game)));
+  if (points === null) return;
 
   const now = performance.now();
-  const isHit = shot.points > 0;
-  scene.kick(now);
-  theme.fire({ aim, stain: isHit ? stainOn(target, aim) : null, now });
+  const isHit = points > 0;
+  scene.throwPaint({ isHit, now });
+  playPop();
   if (isHit) {
-    overlay.showHit({ position: aim, points: shot.points, hasSparks: theme.hasSparks, now });
-    theme.playHit();
+    overlay.showHit({ position: aim, points, now });
+    playSplat();
     navigator.vibrate?.(60);
   }
   onShot(game);
 }
-
-const stainOn = (target, { x, y }) => ({
-  key: current.game.stainKey(target),
-  x: (x - target.x) / target.width,
-  y: (y - target.y) / target.height,
-});
 
 function resize() {
   overlay.resize(screenSize());

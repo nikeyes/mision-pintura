@@ -1,43 +1,45 @@
 import { describe, expect, it } from 'vitest';
 import { FIRE_COOLDOWN_MS, Game } from '../src/game.js';
 
-const screenHeight = 800;
-const nearTarget = { x: 0, y: 0, width: 300, height: 800 };
-const farTarget = { x: 0, y: 0, width: 60, height: 160 };
+const person = { label: 'person' };
 
 describe('Game', () => {
   it('scores when a shot hits a person', () => {
-    const game = new Game();
-    const shot = game.shoot(nearTarget, screenHeight);
-    expect(shot).toEqual({ points: 100 });
+    const game = new Game(60_000);
+    expect(game.shoot(person)).toBe(100);
     expect(game.score).toBe(100);
     expect(game.hits).toBe(1);
   });
 
-  it('awards more points for distant people', () => {
-    expect(new Game().shoot(farTarget, screenHeight)).toEqual({ points: 260 });
-  });
-
   it('counts a miss without scoring', () => {
-    const game = new Game();
-    expect(game.shoot(undefined, screenHeight)).toEqual({ points: 0 });
+    const game = new Game(60_000);
+    expect(game.shoot(undefined)).toBe(0);
     expect(game.score).toBe(0);
     expect(game.shots).toBe(1);
   });
 
-  it('cannot fire again until the laser cools down', () => {
-    const game = new Game();
-    game.shoot(nearTarget, screenHeight);
-    expect(game.shoot(nearTarget, screenHeight)).toBeNull();
+  it('cannot fire again until the blaster cools down', () => {
+    const game = new Game(60_000);
+    game.shoot(person);
+    expect(game.shoot(person)).toBeNull();
     game.advance(FIRE_COOLDOWN_MS);
-    expect(game.shoot(nearTarget, screenHeight)).not.toBeNull();
+    expect(game.shoot(person)).toBe(100);
+  });
+
+  it('remembers the longest run of consecutive hits', () => {
+    const game = new Game(60_000);
+    for (const aimedAt of [person, person, undefined, person]) {
+      game.shoot(aimedAt);
+      game.advance(FIRE_COOLDOWN_MS);
+    }
+    expect(game.bestStreak).toBe(2);
   });
 
   it('ends the round when time runs out', () => {
-    const game = new Game({ roundMs: 5000 });
+    const game = new Game(5000);
     game.advance(5001);
     expect(game.isOver).toBe(true);
     expect(game.remainingMs).toBe(0);
-    expect(game.shoot(nearTarget, screenHeight)).toBeNull();
+    expect(game.shoot(person)).toBeNull();
   });
 });

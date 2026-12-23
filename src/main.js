@@ -2,11 +2,10 @@ import '@fontsource/audiowide';
 import './style.css';
 import { paintBackdrop } from './inkBackdrop.js';
 import { clearError, element, showScreen, whileBusy } from './screens.js';
-import { startSolo } from './solo.js';
 import { unlockSound } from './sound.js';
 import { TEAM_MODES } from './modes.js';
 import {
-  createColorPickers, createTeamRoom, joinTeamRoom, leaveTeam, playAlone, roomsAvailable, shareRoom, startMission,
+  createColorPicker, createTeamRoom, joinTeamRoom, leaveTeam, playAlone, roomsAvailable, shareRoom, startMission,
 } from './team.js';
 
 const nameInput = element('player-name');
@@ -34,8 +33,6 @@ function chooseMode(mode) {
 
 const playerName = () => nameInput.value.trim() || 'Pintor';
 
-onClick('solo', startSolo);
-onClick('solo-again', startSolo);
 onClick('play-alone', () => playAlone(playerName(), chosenMode));
 onClick('create-room', () => createTeamRoom(playerName(), chosenMode));
 onClick('start-mission', startMission);
@@ -54,7 +51,7 @@ element('rooms').hidden = !roomsAvailable;
 element('rooms-unavailable').hidden = roomsAvailable;
 
 paintBackdrop(element('ink'));
-createColorPickers();
+createColorPicker();
 
 const invitedTo = new URLSearchParams(location.search).get('sala');
 if (invitedTo) {
