@@ -23,40 +23,52 @@
   <div id="menus">
     <div id="ink" aria-hidden="true"></div>
     <section data-for="menu">
-      <h1>Misión<br>pintura</h1>
+      <h1>Misión<br> pintura</h1>
       <p>Mueve el móvil para apuntar y toca la pantalla para disparar.</p>
-      <button data-mode="paint"></button>
-      <p><small>Apunta a los jugadores y dispara.</small></p>
-      <button data-mode="treasure"></button>
-      <p><small>Tazas, libros, sillas… Las pequeñas dan más puntos.</small></p>
+      <div class="column">
+        <button data-mode="paint"></button>
+        <p><small>Apunta a los jugadores y dispara.</small></p>
+      </div>
+      <div class="column">
+        <button data-mode="treasure"></button>
+        <p><small>Tazas, libros, sillas… Las pequeñas dan más puntos.</small></p>
+      </div>
     </section>
 
     <section data-for="team" hidden>
       <h1 id="mode-title"></h1>
-      <label>Tu apodo <input id="player-name" maxlength="12" autocomplete="off"></label>
-      <button id="play-alone">Jugar yo solo</button>
-      <div id="rooms">
-        <button id="create-room">Crear sala</button>
-        <form id="join-form">
-          <label>Código <input id="code-input" required minlength="4" maxlength="4" autocomplete="off" autocapitalize="characters"></label>
-          <button id="join-room">Unirse</button>
-        </form>
+      <div class="column">
+        <label>Tu apodo <input id="player-name" maxlength="12" autocomplete="off"></label>
+        <button id="play-alone">Jugar yo solo</button>
       </div>
-      <p id="rooms-unavailable"><small>Las salas para varios móviles todavía no están conectadas.</small></p>
+      <div class="column">
+        <div id="rooms">
+          <button id="create-room">Crear sala</button>
+          <form id="join-form">
+            <label>Código <input id="code-input" required minlength="4" maxlength="4" autocomplete="off" autocapitalize="characters"></label>
+            <button id="join-room">Unirse</button>
+          </form>
+        </div>
+        <p id="rooms-unavailable"><small>Las salas para varios móviles todavía no están conectadas.</small></p>
+      </div>
       <button class="link" data-back>Volver</button>
     </section>
 
     <section data-for="lobby" hidden>
-      <h2 id="lobby-title"></h2>
-      <p id="room-code"></p>
-      <button id="share" class="secondary">Compartir enlace</button>
-      <ul id="lobby-players" class="players"></ul>
-      <p>Elige tu color. Para cambiarlo jugando, toca el tanque de la pistola.</p>
-      <div id="colors" role="group" aria-label="Color de tu pintura"></div>
-      <p id="lobby-goal"></p>
-      <p><strong>Se camina, no se corre.</strong> Mira por dónde vas.</p>
-      <button id="start-mission">¡Empezar!</button>
-      <button class="link" data-back>Salir</button>
+      <div class="column">
+        <h2 id="lobby-title"></h2>
+        <p id="room-code"></p>
+        <button id="share" class="secondary">Compartir enlace</button>
+        <ul id="lobby-players" class="players"></ul>
+      </div>
+      <div class="column">
+        <p>Elige tu color. Para cambiarlo jugando, toca el tanque de la pistola.</p>
+        <div id="colors" role="group" aria-label="Color de tu pintura"></div>
+        <p id="lobby-goal"></p>
+        <p><strong>Se camina, no se corre.</strong> Mira por dónde vas.</p>
+        <button id="start-mission">¡Empezar!</button>
+        <button class="link" data-back>Salir</button>
+      </div>
     </section>
 
     <section data-for="countdown" hidden>
@@ -67,8 +79,10 @@
       <h1 id="team-title"></h1>
       <p id="team-total"></p>
       <ul id="medals" class="players"></ul>
-      <button id="mission-again">Otra misión</button>
-      <button class="link" data-back>Salir</button>
+      <div class="column">
+        <button id="mission-again">Otra misión</button>
+        <button class="link" data-back>Salir</button>
+      </div>
     </section>
 
     <p id="error" role="alert"></p>

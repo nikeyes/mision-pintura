@@ -1,5 +1,7 @@
 :root {
   --night: #0a0620; --panel: #17103a; --cyan: #5ffbff; --magenta: #ff2bd6; --green: #39ff88; --amber: #ffb02e;
+  /* Keeps clear of the notch, which is at the side when the phone is turned. */
+  --side: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
   --display: Audiowide, system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
@@ -10,17 +12,18 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night)
 /* Dark enough for the paint to glow, light enough to see where you walk. */
 #darkness { background: var(--night); opacity: .55; }
 #scene, #overlay, #hud { pointer-events: none; }
-#hud { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 14px) 20px 0; font: 28px/1.15 var(--display); color: var(--cyan); text-shadow: 0 0 12px var(--cyan), 0 1px 4px var(--night); }
+#hud { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 14px) var(--side) 0; font: 28px/1.15 var(--display); color: var(--cyan); text-shadow: 0 0 12px var(--cyan), 0 1px 4px var(--night); }
 #hud small { display: block; font-size: 14px; }
 #hud div:last-child { text-align: right; }
-#goal { position: absolute; left: 20px; right: 20px; top: calc(env(safe-area-inset-top) + 76px); height: 16px; padding: 3px; border: 2px solid var(--cyan); border-radius: 8px; background: #0a0620b0; box-shadow: 0 0 12px #5ffbff80; pointer-events: none; }
+#goal { position: absolute; left: var(--side); right: var(--side); top: calc(env(safe-area-inset-top) + 76px); height: 16px; padding: 3px; border: 2px solid var(--cyan); border-radius: 8px; background: #0a0620b0; box-shadow: 0 0 12px #5ffbff80; pointer-events: none; }
 #goal-progress { height: 100%; width: 0; border-radius: 4px; transition: width .2s; }
 
 #menus { isolation: isolate; position: fixed; inset: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 28px; text-align: center; background: var(--night); }
 #menus::before, #menus::after { content: ""; margin: auto; }
 #ink { position: fixed; inset: 0; overflow: hidden; z-index: -1; }
 #ink svg { position: absolute; overflow: visible; transform: translate(-50%, -50%); fill: currentColor; filter: drop-shadow(0 0 18px currentColor); opacity: .85; }
-#menus section { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; max-width: 340px; }
+#menus section, .column { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
+#menus section { max-width: 340px; }
 #menus h1, #menus h2, #menus p { margin: 0; line-height: 1.4; }
 #menus h1 { margin-bottom: 8px; font: 44px/1.05 var(--display); color: #fff; text-shadow: 0 0 6px var(--magenta), 0 0 22px var(--magenta), 0 0 44px var(--magenta); }
 #menus h2 { font: 20px/1.2 var(--display); }
@@ -45,9 +48,26 @@ input { width: 100%; min-width: 0; min-height: 52px; padding: 0 14px; border: 2p
 #colors button { width: 52px; min-height: 52px; padding: 0; border: 4px solid var(--night); border-radius: 50%; background: var(--paint); box-shadow: 0 0 12px var(--paint); opacity: .7; }
 #colors button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 22px var(--paint); opacity: 1; }
 .players { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 10px; }
+#lobby-players { grid-template-columns: 1fr 1fr; }
 .players li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 12px 14px; border: 2px solid var(--paint); border-radius: 14px; background: var(--panel); box-shadow: 0 0 14px color-mix(in srgb, var(--paint) 50%, transparent); }
 .players strong { font: 18px var(--display); color: var(--paint); }
 
 [hidden] { display: none !important; }
 body[data-screen="playing"] #menus { display: none; }
 body:not([data-screen="playing"]) :is(#hud, #scene, #overlay, #goal) { visibility: hidden; }
+
+/* A phone turned on its side: two columns, so everything fits without scrolling. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #menus { gap: 8px; padding: 12px var(--side); }
+  #menus section { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; max-width: 640px; }
+  #menus section > :not(.column, .players) { grid-column: 1 / -1; }
+  #menus section[data-for="countdown"] { display: block; }
+  .column, #rooms { gap: 10px; }
+  .column { align-self: start; }
+  #menus h1 { margin: 0; font-size: 32px; }
+  #menus h1 br { display: none; }
+  #menus #room-code { font-size: 44px; }
+  .players { gap: 6px; }
+  .players li { padding: 6px 14px; }
+  button, input { min-height: 48px; padding-block: 8px; }
+}
