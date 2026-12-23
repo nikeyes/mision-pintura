@@ -5,7 +5,7 @@ import { clearError, element, showScreen, whileBusy } from './screens.js';
 import { unlockSound } from './sound.js';
 import { TEAM_MODES } from './modes.js';
 import {
-  createColorPicker, createTeamRoom, joinTeamRoom, leaveTeam, playAlone, roomsAvailable, shareRoom, startMission,
+  backToMenu, createColorPicker, createTeamRoom, joinTeamRoom, playAlone, roomsAvailable, shareRoom, startMission,
 } from './team.js';
 
 const nameInput = element('player-name');
@@ -48,8 +48,12 @@ for (const button of document.querySelectorAll('[data-mode]')) {
   button.textContent = TEAM_MODES[mode].title;
   button.addEventListener('click', () => chooseMode(mode));
 }
-for (const button of document.querySelectorAll('[data-back]')) button.addEventListener('click', () => goTo('menu'));
-for (const button of document.querySelectorAll('[data-leave]')) button.addEventListener('click', leaveTeam);
+for (const button of document.querySelectorAll('[data-back]')) {
+  button.addEventListener('click', () => {
+    clearError();
+    backToMenu();
+  });
+}
 
 element('rooms').hidden = !roomsAvailable;
 element('rooms-unavailable').hidden = roomsAvailable;

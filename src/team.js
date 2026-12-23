@@ -55,8 +55,9 @@ const chooseColor = (color) => room.update({ color });
 
 export const startMission = () => room.startRound();
 
-export async function leaveTeam() {
+export async function backToMenu() {
   currentRound?.controls?.stop();
+  play?.closeCamera();
   currentRound = undefined;
   const leaving = room;
   room = undefined;

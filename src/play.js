@@ -41,6 +41,11 @@ async function openCamera() {
   await video.play();
 }
 
+export function closeCamera() {
+  video.srcObject?.getTracks().forEach((track) => track.stop());
+  video.srcObject = null;
+}
+
 /** `elapsedMs()` returns the time since it was last called; `stop()` abandons the round. */
 export function playRound({ game, color: firstColor, elapsedMs, onFrame, onShot, onTankTouched, onOver }) {
   const round = { game, color: firstColor, onShot, onTankTouched };
