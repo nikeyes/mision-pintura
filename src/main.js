@@ -6,7 +6,7 @@ import { startSolo } from './solo.js';
 import { unlockSound } from './sound.js';
 import { TEAM_MODES } from './modes.js';
 import {
-  createTeamRoom, joinTeamRoom, leaveTeam, playAlone, roomsAvailable, shareRoom, startMission,
+  createColorPickers, createTeamRoom, joinTeamRoom, leaveTeam, playAlone, roomsAvailable, shareRoom, startMission,
 } from './team.js';
 
 const nameInput = element('player-name');
@@ -54,6 +54,7 @@ element('rooms').hidden = !roomsAvailable;
 element('rooms-unavailable').hidden = roomsAvailable;
 
 paintBackdrop(element('ink'));
+createColorPickers();
 
 const invitedTo = new URLSearchParams(location.search).get('sala');
 if (invitedTo) {

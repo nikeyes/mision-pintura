@@ -1,12 +1,11 @@
 import { createLocalRoom } from './localRoom.js';
 import { loadOnce } from './loadOnce.js';
 import { TEAM_MODES, teamGoal } from './modes.js';
+import { PAINT_COLORS, colorOf, nextColor, paintOf } from './paintColors.js';
 import { NEW_STATS, isRoundActive } from './round.js';
 import { element, showPlaying, showScreen } from './screens.js';
 import { playPop } from './sound.js';
 import { awardMedals, teamScore } from './teamResults.js';
-
-const COLORS = { p1: '#ff2bd6', p2: '#39ff88', p3: '#35e6ff', p4: '#ffb02e' };
 
 const firebaseConfig = import.meta.env.VITE_FIREBASE_CONFIG;
 const emulatorHost = import.meta.env.VITE_FIREBASE_EMULATOR;
@@ -15,7 +14,7 @@ export const roomsAvailable = Boolean(firebaseConfig);
 let play;
 let room;
 let state;
-// The latest round: { startsAt, goal, teammates, isOver, stop }.
+// The latest round: { startsAt, goal, teammates, isOver, controls }.
 let currentRound;
 
 export const playAlone = (name, mode) => enter(null, () => createLocalRoom(name, mode));
@@ -52,10 +51,12 @@ async function enter(connecting, openRoom) {
   room.update({ ready: true });
 }
 
+const chooseColor = (color) => room.update({ color });
+
 export const startMission = () => room.startRound();
 
 export async function leaveTeam() {
-  currentRound?.stop?.();
+  currentRound?.controls?.stop();
   currentRound = undefined;
   const leaving = room;
   room = undefined;
@@ -76,9 +77,11 @@ function onRoomChange(newState) {
   if (!room) return;
   state = newState;
   renderLobby();
+  renderColorPickers();
   const { round, mode } = state;
   if (isRoundActive(round, mode, room.now()) && round.startsAt !== currentRound?.startsAt) countDown(round);
   if (!currentRound) return;
+  if (currentRound.controls) repaintBlaster();
   rememberTeammates();
   if (currentRound.isOver) renderResults();
 }
@@ -92,6 +95,16 @@ function renderLobby() {
   element('start-mission').disabled = players.length === 0 || players.some(({ ready }) => !ready);
   element('lobby-goal').textContent =
     `${title}: ${teamGoal(mode, players.length)} puntos en ${roundMs / 1000} segundos.`;
+}
+
+const ownPlayer = () => state.players.find(({ uid }) => uid === room.uid);
+
+function renderColorPickers() {
+  const player = ownPlayer();
+  if (!player) return; // Reconnecting: the database has not brought this player back yet.
+  for (const button of document.querySelectorAll('[data-color]')) {
+    button.setAttribute('aria-pressed', button.dataset.color === colorOf(player));
+  }
 }
 
 // Players who disconnect are remembered, so the team never loses their points.
@@ -128,33 +141,40 @@ function countDown({ startsAt, playerCount }) {
 function playMission() {
   const { startsAt, goal } = currentRound;
   const { createGame, roundMs } = TEAM_MODES[state.mode];
-  const color = COLORS[state.players.find(({ uid }) => uid === room.uid).slot];
-  const goalProgress = () => Math.min(1, teamPoints() / goal);
   let playedMs = 0;
-  element('goal-progress').style.background = color;
   showPlaying({ scoreLabel: 'Equipo', hasGoal: true });
-  const { stop } = play.playRound({
+  currentRound.controls = play.playRound({
     game: createGame(roundMs),
-    theme: play.THEMES.paint(color),
+    theme: play.THEMES.paint(paintOf(ownPlayer())),
     // Everyone follows the shared clock so the round ends at the same moment on every phone.
     elapsedMs() {
       const elapsed = Math.max(0, room.now() - startsAt - playedMs);
       playedMs += elapsed;
       return elapsed;
     },
-    inkLevel: goalProgress,
     onFrame() {
       element('score').textContent = `${teamPoints()} / ${goal}`;
-      element('goal-progress').style.width = `${goalProgress() * 100}%`;
+      element('goal-progress').style.width = `${Math.min(1, teamPoints() / goal) * 100}%`;
     },
     onShot: ({ score, hits, shots, bestStreak }) => room.update({ score, hits, shots, bestStreak }),
+    onTankTouched() {
+      playPop();
+      chooseColor(nextColor(colorOf(ownPlayer())));
+    },
     onOver() {
       currentRound.isOver = true;
       renderResults();
       showScreen('team-results');
     },
   });
-  currentRound.stop = stop;
+  repaintBlaster();
+}
+
+function repaintBlaster() {
+  const player = ownPlayer();
+  if (!player) return; // Reconnecting.
+  element('goal-progress').style.background = paintOf(player);
+  currentRound.controls.setColor(paintOf(player));
 }
 
 function renderResults() {
@@ -172,10 +192,24 @@ function renderPlayers(list, rows) {
     const item = document.createElement('li');
     const name = document.createElement('strong');
     const description = document.createElement('span');
-    item.style.setProperty('--paint', COLORS[player.slot]);
+    item.style.setProperty('--paint', paintOf(player));
     name.textContent = player.name;
     description.textContent = detail;
     item.append(name, description);
     return item;
   }));
+}
+
+export function createColorPickers() {
+  for (const picker of document.querySelectorAll('.colors')) {
+    picker.replaceChildren(...Object.entries(PAINT_COLORS).map(([color, { name, hex }]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.color = color;
+      button.ariaLabel = name;
+      button.style.setProperty('--paint', hex);
+      button.addEventListener('click', () => chooseColor(color));
+      return button;
+    }));
+  }
 }

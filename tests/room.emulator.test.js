@@ -56,6 +56,13 @@ describe('rooms', () => {
     await vi.waitFor(() => expect(state.mode).toBe('treasure'));
   });
 
+  it('shows friends the colour a player chose', async () => {
+    const ana = await createRoom(await device(), 'Ana', 'paint');
+    const state = latestState(await joinRoom(await device(), ana.code, 'Leo'));
+    ana.update({ color: 'amber' });
+    await vi.waitFor(() => expect(state.players.find(({ name }) => name === 'Ana').color).toBe('amber'));
+  });
+
   it('starts one single round when two players press start together', async () => {
     const ana = await createRoom(await device(), 'Ana', 'paint');
     const leo = await joinRoom(await device(), ana.code, 'Leo');

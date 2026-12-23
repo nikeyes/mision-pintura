@@ -38,6 +38,12 @@ describe('treasure hunt', () => {
     expect(game.isOver).toBe(true);
   });
 
+  it('marks every thing of a kind already found, but not other kinds', () => {
+    const game = new TreasureGame();
+    expect(game.stainKey({ id: 1, label: 'chair' })).toBe(game.stainKey({ id: 2, label: 'chair' }));
+    expect(game.stainKey({ id: 1, label: 'chair' })).not.toBe(game.stainKey({ id: 1, label: 'cup' }));
+  });
+
   it('aims at the cup and not at the table under it', () => {
     const table = { x: 0, y: 0, width: 100, height: 100 };
     const cup = { x: 40, y: 40, width: 20, height: 20 };

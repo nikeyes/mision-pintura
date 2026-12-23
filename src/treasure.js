@@ -58,6 +58,11 @@ export class TreasureGame extends Game {
     return findSmallestTargetAt(point, targets);
   }
 
+  // Each kind of thing counts once, so painting a chair marks every chair as found.
+  stainKey({ label }) {
+    return label;
+  }
+
   describe({ label }) {
     const [name, points] = TREASURES[label];
     return `${name} +${points}`;

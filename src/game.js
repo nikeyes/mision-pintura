@@ -29,6 +29,11 @@ export class Game {
     return findNearestTargetAt(point, targets);
   }
 
+  /** Paint stays on every target with the same key as the one that was hit. */
+  stainKey({ id }) {
+    return id;
+  }
+
   /** Text shown next to the aimed target. */
   describe() {
     return '';

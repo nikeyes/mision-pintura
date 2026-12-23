@@ -28,6 +28,9 @@
             "ready": {
               ".validate": "newData.isBoolean()"
             },
+            "color": {
+              ".validate": "newData.isString() && newData.val().matches(/^(magenta|green|cyan|amber)$/)"
+            },
             "$stat": {
               ".validate": "$stat.matches(/^(round|score|hits|shots|bestStreak)$/) && newData.isNumber()"
             }

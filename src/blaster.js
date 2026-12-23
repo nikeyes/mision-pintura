@@ -4,6 +4,9 @@ import {
 } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
+/** Where the paint tank is, so it can be touched. */
+export const TANK = { center: new Vector3(0, 0.52, 0.12), radius: 0.24 };
+
 /** Toy paint blaster whose barrel points to -z. Everything made of `paint` glows in the player's colour. */
 export function createBlaster(paint) {
   const plastic = (color, options) =>
