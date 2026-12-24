@@ -89,13 +89,13 @@ function onRoomChange(newState) {
 
 function renderLobby() {
   const { players, mode } = state;
-  const { title, roundMs } = TEAM_MODES[mode];
+  const { title, description, roundMs } = TEAM_MODES[mode];
   renderPlayers(element('lobby-players'), players.map((player) => ({
     player, detail: player.ready ? 'Listo' : 'Preparando…',
   })));
   element('start-mission').disabled = players.length === 0 || players.some(({ ready }) => !ready);
   element('lobby-goal').textContent =
-    `${title}: ${teamGoal(mode, players.length)} puntos en ${roundMs / 1000} segundos.`;
+    `${title}: ${teamGoal(mode, players.length)} puntos en ${roundMs / 1000} segundos. ${description}`;
 }
 
 const ownPlayer = () => state.players.find(({ uid }) => uid === room.uid);
@@ -141,11 +141,20 @@ function countDown({ startsAt, playerCount }) {
 
 function playMission() {
   const { startsAt, goal } = currentRound;
-  const { Game, roundMs } = TEAM_MODES[state.mode];
+  const { Game, roundMs, callout = () => ({}) } = TEAM_MODES[state.mode];
+  const game = new Game(roundMs);
+  const publishStats = () => room.update(game.stats);
   let playedMs = 0;
+  publishStats();
+  renderCallout(callout(playersInRound(), room.uid));
+  element('skip-clue').hidden = !game.skipClue;
+  currentRound.skipClue = () => {
+    game.skipClue();
+    publishStats();
+  };
   showScreen('playing');
   currentRound.controls = play.playRound({
-    game: new Game(roundMs),
+    game,
     color: paintOf(ownPlayer()),
     // Everyone follows the shared clock so the round ends at the same moment on every phone.
     elapsedMs() {
@@ -156,8 +165,9 @@ function playMission() {
     onFrame() {
       element('score').textContent = `${teamPoints()} / ${goal}`;
       element('goal-progress').style.width = `${Math.min(1, teamPoints() / goal) * 100}%`;
+      if (renderCallout(callout(playersInRound(), room.uid))) playPop();
     },
-    onShot: ({ score, hits, shots, bestStreak }) => room.update({ score, hits, shots, bestStreak }),
+    onScore: publishStats,
     onTankTouched() {
       playPop();
       chooseColor(nextColor(colorOf(ownPlayer())));
@@ -169,6 +179,24 @@ function playMission() {
     },
   });
   repaintBlaster();
+}
+
+const playersInRound = () => state.players.filter(({ round }) => round === currentRound.startsAt);
+
+/** Returns whether the message changed. */
+function renderCallout({ title = '', text = '', note = '' }) {
+  const isNew = element('callout-text').textContent !== text;
+  element('callout-title').textContent = title;
+  element('callout-text').textContent = text;
+  element('callout-note').textContent = note;
+  return isNew;
+}
+
+export function listenToSkipClue() {
+  const button = element('skip-clue');
+  // The stage fires with any other touch.
+  button.addEventListener('pointerdown', (event) => event.stopPropagation());
+  button.addEventListener('click', () => currentRound.skipClue());
 }
 
 function repaintBlaster() {

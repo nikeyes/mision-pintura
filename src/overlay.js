@@ -1,11 +1,11 @@
-const POINTS_MS = 700;
+const MESSAGE_MS = 700;
 const CYAN = '#5ffbff';
 const NIGHT = '#0a0620';
 
 export class Overlay {
   #canvas;
   #context;
-  #hits = [];
+  #messages = [];
 
   constructor(canvas) {
     this.#canvas = canvas;
@@ -19,8 +19,8 @@ export class Overlay {
     this.#context.setTransform(density, 0, 0, density, 0, 0);
   }
 
-  showHit({ position, points, now }) {
-    this.#hits.push({ position, points, startedAt: now });
+  showMessage({ position, text, now }) {
+    this.#messages.push({ position, text, startedAt: now });
   }
 
   draw({ targets, aimedTarget, caption, crosshair, color, now }) {
@@ -29,8 +29,8 @@ export class Overlay {
     this.#drawCrosshair(crosshair, aimedTarget ? color : CYAN);
     if (caption) this.#drawText(caption, { x: crosshair.x, y: crosshair.y + 78 }, 24);
 
-    this.#hits = this.#hits.filter((hit) => now - hit.startedAt < POINTS_MS);
-    for (const hit of this.#hits) this.#drawPoints(hit, (now - hit.startedAt) / POINTS_MS);
+    this.#messages = this.#messages.filter((message) => now - message.startedAt < MESSAGE_MS);
+    for (const message of this.#messages) this.#drawMessage(message, (now - message.startedAt) / MESSAGE_MS);
   }
 
   #drawBrackets({ x, y, width, height }, color) {
@@ -60,9 +60,9 @@ export class Overlay {
     context.fill();
   }
 
-  #drawPoints({ position: { x, y }, points }, progress) {
+  #drawMessage({ position: { x, y }, text }, progress) {
     this.#context.globalAlpha = 1 - progress;
-    this.#drawText(`+${points}`, { x, y: y - 60 - progress * 50 }, 34);
+    this.#drawText(text, { x, y: y - 60 - progress * 50 }, 34);
     this.#context.globalAlpha = 1;
   }
 

@@ -45,8 +45,8 @@ export function closeCamera() {
 }
 
 /** `elapsedMs()` returns the time since it was last called; `stop()` abandons the round. */
-export function playRound({ game, color: firstColor, elapsedMs, onFrame, onShot, onTankTouched, onOver }) {
-  const round = { game, color: firstColor, onShot, onTankTouched };
+export function playRound({ game, color: firstColor, elapsedMs, onFrame, onScore, onTankTouched, onOver }) {
+  const round = { game, color: firstColor, onScore, onTankTouched };
   current = round;
   detections = [];
   scene.reset(firstColor);
@@ -107,21 +107,22 @@ function touchStage({ clientX, clientY }) {
 }
 
 function pullTrigger() {
-  const { game, onShot } = current;
+  const { game, onScore } = current;
   const aim = crosshair();
-  const points = game.shoot(findTargetAt(aim, targetsOnScreen(game)));
+  const target = findTargetAt(aim, targetsOnScreen(game));
+  const points = game.shoot(target);
   if (points === null) return;
 
   const now = performance.now();
   const isHit = points > 0;
   scene.throwPaint({ isHit, now });
   playPop();
+  if (target) overlay.showMessage({ position: aim, text: isHit ? `+${points}` : 'No es eso', now });
   if (isHit) {
-    overlay.showHit({ position: aim, points, now });
     playSplat();
     navigator.vibrate?.(60);
   }
-  onShot(game);
+  onScore();
 }
 
 function resize() {

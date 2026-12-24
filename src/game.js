@@ -18,6 +18,12 @@ export class Game {
     return this.remainingMs === 0;
   }
 
+  /** What the rest of the team needs to know. */
+  get stats() {
+    const { score, hits, shots, bestStreak } = this;
+    return { score, hits, shots, bestStreak };
+  }
+
   canHit({ label }) {
     return label === 'person';
   }

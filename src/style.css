@@ -17,9 +17,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night)
 #hud div:last-child { text-align: right; }
 #goal { position: absolute; left: var(--side); right: var(--side); top: calc(env(safe-area-inset-top) + 76px); height: 16px; padding: 3px; border: 2px solid var(--cyan); border-radius: 8px; background: #0a0620b0; box-shadow: 0 0 12px #5ffbff80; pointer-events: none; }
 #goal-progress { height: 100%; width: 0; border-radius: 4px; transition: width .2s; }
+#callout { position: absolute; left: var(--side); right: var(--side); top: calc(env(safe-area-inset-top) + 104px); display: grid; gap: 4px; text-align: center; font-weight: 600; text-shadow: 0 0 4px var(--night), 0 0 8px var(--night), 0 0 8px var(--night); pointer-events: none; }
+#callout strong { font: 26px/1.15 var(--display); color: var(--cyan); }
+#skip-clue { position: absolute; left: var(--side); bottom: calc(env(safe-area-inset-bottom) + 24px); width: auto; min-height: 52px; font-size: 16px; }
 
 #menus { isolation: isolate; position: fixed; inset: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 28px; text-align: center; background: var(--night); }
 #menus::before, #menus::after { content: ""; margin: auto; }
+#modes { display: contents; }
 #ink { position: fixed; inset: 0; overflow: hidden; z-index: -1; }
 #ink svg { position: absolute; overflow: visible; transform: translate(-50%, -50%); fill: currentColor; filter: drop-shadow(0 0 18px currentColor); opacity: .85; }
 #menus section, .column { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
@@ -55,7 +59,7 @@ input { width: 100%; min-width: 0; min-height: 52px; padding: 0 14px; border: 2p
 
 [hidden] { display: none !important; }
 body[data-screen="playing"] #menus { display: none; }
-body:not([data-screen="playing"]) :is(#hud, #scene, #overlay, #goal) { visibility: hidden; }
+body:not([data-screen="playing"]) :is(#hud, #scene, #overlay, #goal, #callout, #skip-clue) { visibility: hidden; }
 
 /* A phone turned on its side: two columns, so everything fits without scrolling. */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -71,4 +75,7 @@ body:not([data-screen="playing"]) :is(#hud, #scene, #overlay, #goal) { visibilit
   .players { gap: 6px; }
   .players li { padding: 6px 14px; }
   button, input { min-height: 48px; padding-block: 8px; }
+  /* Between the points and the time, because lower it would cover the crosshair. */
+  #callout { left: 170px; right: 170px; top: 4px; gap: 0; }
+  #callout strong { font-size: 22px; }
 }

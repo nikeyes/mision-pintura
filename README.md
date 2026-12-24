@@ -4,6 +4,7 @@ Juego web de realidad aumentada que detecta personas y objetos con la cámara de
 
 - **Pinta a tus amigos:** de 1 a 4 niños en equipo, cada uno con su móvil.
 - **Busca y pinta cosas:** de 1 a 4 niños en equipo buscan cosas de casa; las más pequeñas dan más puntos.
+- **Pistas para tu equipo:** cada móvil muestra la pista de otro jugador, que hay que decirle en voz alta.
 
 ## Desarrollo
 
@@ -18,7 +19,7 @@ Necesitan un proyecto de Firebase propio con acceso anónimo y Realtime Database
 ## Privacidad
 
 - Las imágenes se analizan en el móvil y no se envían ni se guardan.
-- Una sala son solo sus jugadores: apodo, color y puntos desaparecen de Firebase cuando salen o se desconectan.
+- Una sala son solo sus jugadores: apodo, color, puntos y pista desaparecen de Firebase cuando salen o se desconectan.
 - El usuario anónimo se borra al pulsar «Salir». Si se cierra el navegador sin salir, queda un identificador aleatorio con sus fechas.
 - La cabecera `Content-Security-Policy` de `firebase.json` solo permite conectar con la propia web y con Firebase.
 

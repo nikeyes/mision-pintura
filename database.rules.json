@@ -20,7 +20,7 @@
               ".validate": "newData.isString() && newData.val().matches(/^(magenta|green|cyan|amber)$/)"
             },
             "mode": {
-              ".validate": "newData.val() === 'paint' || newData.val() === 'treasure'"
+              ".validate": "newData.isString() && newData.val().matches(/^(paint|treasure|clues)$/)"
             },
             "round": {
               ".validate": "newData.isNumber() && newData.val() < now + 60000"
@@ -29,7 +29,7 @@
               ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4"
             },
             "$stat": {
-              ".validate": "$stat.matches(/^(score|hits|shots|bestStreak)$/) && newData.isNumber()"
+              ".validate": "$stat.matches(/^(score|hits|shots|bestStreak|clue)$/) && newData.isNumber()"
             }
           }
         }

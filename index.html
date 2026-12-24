@@ -18,6 +18,12 @@
       <div><small>Tiempo</small><span id="time">60</span></div>
     </div>
     <div id="goal"><div id="goal-progress"></div></div>
+    <div id="callout">
+      <span id="callout-title"></span>
+      <strong id="callout-text"></strong>
+      <small id="callout-note"></small>
+    </div>
+    <button id="skip-clue" class="secondary">No lo encuentro</button>
   </main>
 
   <div id="menus">
@@ -25,14 +31,7 @@
     <section data-for="menu">
       <h1>Misión<br> pintura</h1>
       <p>Mueve el móvil para apuntar y toca la pantalla para disparar.</p>
-      <div class="column">
-        <button data-mode="paint"></button>
-        <p><small>Apunta a los jugadores y dispara.</small></p>
-      </div>
-      <div class="column">
-        <button data-mode="treasure"></button>
-        <p><small>Tazas, libros, sillas… Las pequeñas dan más puntos.</small></p>
-      </div>
+      <div id="modes"></div>
     </section>
 
     <section data-for="team" hidden>

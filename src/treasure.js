@@ -80,30 +80,35 @@ const TREASURES = [
   ['Llave', TINY, 'key'],
 ];
 
-const treasureOf = new Map(TREASURES.flatMap(([name, points, ...labels]) => labels.map((label) => [label, { name, points }])));
+const treasures = new Map(TREASURES.flatMap(([name, points, ...labels]) => labels.map((label) => [label, { name, points }])));
 
-export const TREASURE_LABELS = [...treasureOf.keys()];
+export const TREASURE_LABELS = [...treasures.keys()];
+export const TREASURE_NAMES = TREASURES.map(([name]) => name);
+
+/** The treasure a detection counts as, if any. */
+export const treasureOf = (label) => treasures.get(label);
 
 /** One player's round of finding things at home. Each kind of thing counts once. */
 export class TreasureGame extends Game {
   #found = new Set();
 
   canHit({ label }) {
-    return treasureOf.has(label) && !this.#found.has(treasureOf.get(label).name);
+    const treasure = treasureOf(label);
+    return Boolean(treasure) && !this.#found.has(treasure.name);
   }
 
   pointsFor({ label }) {
-    return treasureOf.get(label).points;
+    return treasureOf(label).points;
   }
 
   describe({ label }) {
-    const { name, points } = treasureOf.get(label);
+    const { name, points } = treasureOf(label);
     return `${name} +${points}`;
   }
 
   shoot(target) {
     const points = super.shoot(target);
-    if (points) this.#found.add(treasureOf.get(target.label).name);
+    if (points) this.#found.add(treasureOf(target.label).name);
     return points;
   }
 }

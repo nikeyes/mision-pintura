@@ -5,7 +5,7 @@ import { clearError, element, showScreen, whileBusy } from './screens.js';
 import { unlockSound } from './sound.js';
 import { TEAM_MODES } from './modes.js';
 import {
-  backToMenu, createColorPicker, createTeamRoom, joinTeamRoom, playAlone, roomsAvailable, shareRoom, startMission,
+  backToMenu, createColorPicker, createTeamRoom, joinTeamRoom, listenToSkipClue, playAlone, roomsAvailable, shareRoom, startMission,
 } from './team.js';
 
 const nameInput = element('player-name');
@@ -31,6 +31,19 @@ function chooseMode(mode) {
   goTo('team');
 }
 
+function createModeButton([mode, { title, description }]) {
+  const column = document.createElement('div');
+  const button = document.createElement('button');
+  const explanation = document.createElement('small');
+  column.className = 'column';
+  button.dataset.mode = mode;
+  button.textContent = title;
+  button.addEventListener('click', () => chooseMode(mode));
+  explanation.textContent = description;
+  column.append(button, explanation);
+  return column;
+}
+
 const playerName = () => nameInput.value.trim() || 'Pintor';
 
 onClick('play-alone', () => playAlone(playerName(), chosenMode));
@@ -42,12 +55,8 @@ element('join-form').addEventListener('submit', (event) => {
   unlockSound();
   whileBusy(element('join-room'), () => joinTeamRoom(codeInput.value.trim().toUpperCase(), playerName()));
 });
+listenToSkipClue();
 element('share').addEventListener('click', shareRoom);
-for (const button of document.querySelectorAll('[data-mode]')) {
-  const { mode } = button.dataset;
-  button.textContent = TEAM_MODES[mode].title;
-  button.addEventListener('click', () => chooseMode(mode));
-}
 for (const button of document.querySelectorAll('[data-back]')) {
   button.addEventListener('click', () => {
     clearError();
@@ -60,6 +69,7 @@ element('rooms-unavailable').hidden = roomsAvailable;
 
 paintBackdrop(element('ink'));
 createColorPicker();
+element('modes').replaceChildren(...Object.entries(TEAM_MODES).map(createModeButton));
 
 const invitedTo = new URLSearchParams(location.search).get('sala');
 if (invitedTo) {

@@ -56,6 +56,13 @@ describe('rooms', () => {
     await vi.waitFor(() => expect(state.mode).toBe('treasure'));
   });
 
+  it('shows friends the clue of a player', async () => {
+    const ana = await createRoom(await device(), 'Ana', 'clues');
+    const state = latestState(await joinRoom(await device(), ana.code, 'Leo'));
+    ana.update({ clue: 7 });
+    await vi.waitFor(() => expect(state.players.find(({ name }) => name === 'Ana').clue).toBe(7));
+  });
+
   it('shows friends the colour a player chose', async () => {
     const ana = await createRoom(await device(), 'Ana', 'paint');
     const state = latestState(await joinRoom(await device(), ana.code, 'Leo'));
