@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { TreasureGame } from '../src/treasure.js';
+import modelLabels from '../src/modelLabels.json';
+import { TREASURE_LABELS, TreasureGame } from '../src/treasure.js';
 
 const seen = (label) => ({ label });
 
@@ -28,5 +29,15 @@ describe('treasure hunt', () => {
 
   it.each(['person', 'knife', 'scissors', 'oven', 'car'])('never sends children after a %s', (label) => {
     expect(new TreasureGame(90_000).canHit(seen(label))).toBe(false);
+  });
+
+  it('counts things that look alike as the same treasure', () => {
+    const game = new TreasureGame(90_000);
+    game.shoot(seen('remote'));
+    expect(game.canHit(seen('cell phone'))).toBe(false);
+  });
+
+  it('only asks for things that the model knows', () => {
+    expect(TREASURE_LABELS.filter((label) => !modelLabels.includes(label))).toEqual([]);
   });
 });

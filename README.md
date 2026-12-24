@@ -20,8 +20,20 @@ Necesitan un proyecto de Firebase propio con acceso anónimo y Realtime Database
 - Las imágenes se analizan en el móvil y no se envían ni se guardan.
 - Una sala son solo sus jugadores: apodo, color y puntos desaparecen de Firebase cuando salen o se desconectan.
 - El usuario anónimo se borra al pulsar «Salir». Si se cierra el navegador sin salir, queda un identificador aleatorio con sus fechas.
-- La cabecera `Content-Security-Policy` de `firebase.json` bloquea las estadísticas de uso que MediaPipe envía a Google.
+- La cabecera `Content-Security-Policy` de `firebase.json` solo permite conectar con la propia web y con Firebase.
 
 ## Publicar en Firebase
 
 `npm run deploy` pasa los tests y publica la web, las reglas de la base de datos y el acceso anónimo en el proyecto `mision-pintura` (https://mision-pintura.web.app). Ese proyecto es solo para este juego: el despliegue reemplaza sus reglas.
+
+## Reconocimiento
+
+Usa [YOLO26](https://github.com/ultralytics/ultralytics) entrenado con Objects365 (365 tipos de cosas), en el propio móvil:
+
+- `yolo26s-365.onnx` en móviles con WebGPU, y `yolo26n-365.onnx`, que reconoce menos, en los demás.
+- Se generan con `ultralytics` a partir de `yolo26s-objv1-150.pt` y `yolo26n-objv1-150.pt`, sin modificar: `yolo export format=onnx imgsz=416 opset=17`, y después se convierten a 16 bits con `onnxruntime.transformers.float16` (`keep_io_types=True`).
+- `src/modelLabels.json` son los nombres del modelo en su orden, y `src/treasure.js` elige cuáles valen en el juego.
+
+## Licencia
+
+[AGPL-3.0](LICENSE), la misma que YOLO26.

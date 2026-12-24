@@ -28,6 +28,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night)
 #menus h1 { margin-bottom: 8px; font: 44px/1.05 var(--display); color: #fff; text-shadow: 0 0 6px var(--magenta), 0 0 22px var(--magenta), 0 0 44px var(--magenta); }
 #menus h2 { font: 20px/1.2 var(--display); }
 #menus p, label { text-shadow: 0 0 4px var(--night), 0 0 4px var(--night), 0 0 8px var(--night); }
+#menus a { color: var(--cyan); }
 #error { color: #ff9ee9; }
 
 button { width: 100%; min-height: 56px; padding: 12px 20px; border: 2px solid var(--cyan); border-radius: 14px; font: 20px var(--display); background: var(--cyan); color: var(--night); box-shadow: 0 0 18px #5ffbff80; }

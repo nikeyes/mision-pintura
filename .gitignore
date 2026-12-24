@@ -1,6 +1,5 @@
 node_modules
 dist
-public/wasm
 .firebase
 *.log
 .DS_Store

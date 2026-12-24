@@ -1,12 +1,11 @@
 import { NeonScene } from './neonScene.js';
 import { Overlay } from './overlay.js';
+import { seenAgain } from './detections.js';
 import { createDetector } from './detector.js';
 import { loadOnce } from './loadOnce.js';
 import { element } from './screens.js';
 import { playPop, playSplat } from './sound.js';
-import { findTargetAt, toScreenBox } from './targeting.js';
-
-const DETECTION_INTERVAL_MS = 80;
+import { aimedSquareInVideo, findTargetAt, toScreenBox } from './targeting.js';
 
 const video = element('camera');
 const stage = element('stage');
@@ -16,14 +15,13 @@ const scene = new NeonScene(element('scene'));
 let detectTargets;
 let current = null;
 let detections = [];
-let lastDetectionAt = 0;
 
 const screenSize = () => ({ width: stage.clientWidth, height: stage.clientHeight });
 const crosshair = () => ({ x: stage.clientWidth / 2, y: stage.clientHeight / 2 });
 const targetsOnScreen = (game) =>
   detections.filter((detection) => game.canHit(detection)).map((detection) => ({
     label: detection.label,
-    ...toScreenBox(detection, { width: video.videoWidth, height: video.videoHeight }, screenSize()),
+    ...toScreenBox(detection, screenSize()),
   }));
 
 const loadDetector = loadOnce(createDetector);
@@ -58,11 +56,6 @@ export function playRound({ game, color: firstColor, elapsedMs, onFrame, onShot,
     if (current !== round) return;
     game.advance(elapsedMs());
     const now = performance.now();
-    if (now - lastDetectionAt >= DETECTION_INTERVAL_MS) {
-      detections = detectTargets(video, now);
-      // Detecting blocks the page, so count from its end to leave time for drawing and taps.
-      lastDetectionAt = performance.now();
-    }
     const targets = targetsOnScreen(game);
     const aimedTarget = findTargetAt(crosshair(), targets);
     overlay.draw({
@@ -83,6 +76,7 @@ export function playRound({ game, color: firstColor, elapsedMs, onFrame, onShot,
     } else requestAnimationFrame(playFrame);
   }
   playFrame();
+  keepDetecting(round).catch(console.error);
   return {
     stop() {
       if (current === round) current = null;
@@ -92,6 +86,18 @@ export function playRound({ game, color: firstColor, elapsedMs, onFrame, onShot,
       scene.setColor(color);
     },
   };
+}
+
+/** Detecting is slower than drawing, so it goes at its own pace. */
+async function keepDetecting(round) {
+  let previous = [];
+  while (current === round) {
+    const square = aimedSquareInVideo({ width: video.videoWidth, height: video.videoHeight }, screenSize());
+    const seen = await detectTargets(video, square);
+    if (current !== round) return;
+    detections = seenAgain(seen, previous);
+    previous = seen;
+  }
 }
 
 function touchStage({ clientX, clientY }) {

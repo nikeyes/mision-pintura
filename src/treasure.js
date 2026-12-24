@@ -5,62 +5,105 @@ const MEDIUM = 100;
 const SMALL = 200;
 const TINY = 300;
 
-// Named after the labels of the detection model. Things that are dangerous for children are left out.
-const TREASURES = {
-  couch: ['Sofá', BIG],
-  bed: ['Cama', BIG],
-  'dining table': ['Mesa', BIG],
-  tv: ['Tele', BIG],
-  refrigerator: ['Nevera', BIG],
-  chair: ['Silla', MEDIUM],
-  backpack: ['Mochila', MEDIUM],
-  suitcase: ['Maleta', MEDIUM],
-  umbrella: ['Paraguas', MEDIUM],
-  'potted plant': ['Planta', MEDIUM],
-  laptop: ['Portátil', MEDIUM],
-  bicycle: ['Bici', MEDIUM],
-  skateboard: ['Monopatín', MEDIUM],
-  cat: ['Gato', MEDIUM],
-  dog: ['Perro', MEDIUM],
-  'teddy bear': ['Peluche', SMALL],
-  'sports ball': ['Pelota', SMALL],
-  bottle: ['Botella', SMALL],
-  cup: ['Taza', SMALL],
-  bowl: ['Cuenco', SMALL],
-  book: ['Libro', SMALL],
-  clock: ['Reloj', SMALL],
-  vase: ['Jarrón', SMALL],
-  keyboard: ['Teclado', SMALL],
-  banana: ['Plátano', TINY],
-  apple: ['Manzana', TINY],
-  orange: ['Naranja', TINY],
-  spoon: ['Cuchara', TINY],
-  toothbrush: ['Cepillo de dientes', TINY],
-  remote: ['Mando', TINY],
-  mouse: ['Ratón', TINY],
-};
+// Name, points, and the labels of the detection model that count as it. Things the model often confuses go together.
+// Things that are dangerous for children are left out.
+const TREASURES = [
+  ['Sofá', BIG, 'couch'],
+  ['Mesa', BIG, 'dining table', 'desk', 'coffee table'],
+  ['Armario', BIG, 'cabinet/shelf', 'nightstand'],
+  ['Tele', BIG, 'tv'],
+  ['Nevera', BIG, 'refrigerator'],
+  ['Alfombra', BIG, 'carpet'],
+  ['Piano', BIG, 'piano'],
+  ['Silla', MEDIUM, 'chair', 'stool'],
+  ['Lámpara', MEDIUM, 'lamp', 'lantern'],
+  ['Cuadro', MEDIUM, 'picture/frame'],
+  ['Espejo', MEDIUM, 'mirror'],
+  ['Altavoz', MEDIUM, 'speaker', 'radio'],
+  ['Mochila', MEDIUM, 'backpack'],
+  ['Maleta', MEDIUM, 'suitcase', 'luggage'],
+  ['Bolso', MEDIUM, 'handbag'],
+  ['Caja', MEDIUM, 'storage box'],
+  ['Cesta', MEDIUM, 'basket'],
+  ['Cubo', MEDIUM, 'barrel/bucket'],
+  ['Papelera', MEDIUM, 'trash bin/can'],
+  ['Paraguas', MEDIUM, 'umbrella'],
+  ['Planta', MEDIUM, 'potted plant'],
+  ['Portátil', MEDIUM, 'laptop'],
+  ['Bici', MEDIUM, 'bicycle'],
+  ['Monopatín', MEDIUM, 'skateboard'],
+  ['Guitarra', MEDIUM, 'guitar'],
+  ['Tambor', MEDIUM, 'drum'],
+  ['Ventilador', MEDIUM, 'fan'],
+  ['Pizarra', MEDIUM, 'blackboard/whiteboard'],
+  ['Escoba', MEDIUM, 'broom'],
+  ['Cojín', MEDIUM, 'pillow'],
+  ['Toalla', MEDIUM, 'towel/napkin'],
+  ['Gato', MEDIUM, 'cat'],
+  ['Perro', MEDIUM, 'dog'],
+  ['Conejo', MEDIUM, 'rabbit'],
+  ['Juguete', SMALL, 'toy'],
+  ['Peluche', SMALL, 'teddy bear'],
+  ['Pelota', SMALL, 'soccer', 'basketball', 'volleyball', 'tennis ball'],
+  ['Globo', SMALL, 'balloon'],
+  ['Globo terráqueo', SMALL, 'globe'],
+  ['Juego de mesa', SMALL, 'game board'],
+  ['Raqueta', SMALL, 'tennis racket'],
+  ['Zapato', SMALL, 'sneakers', 'leather shoes', 'boots', 'sandals', 'slippers', 'high heels'],
+  ['Gorro', SMALL, 'hat'],
+  ['Botella', SMALL, 'bottle'],
+  ['Taza', SMALL, 'cup'],
+  ['Copa', SMALL, 'wine glass'],
+  ['Cuenco', SMALL, 'bowl'],
+  ['Plato', SMALL, 'plate'],
+  ['Tetera', SMALL, 'tea pot', 'kettle'],
+  ['Libro', SMALL, 'book'],
+  ['Reloj', SMALL, 'clock'],
+  ['Jarrón', SMALL, 'vase'],
+  ['Flor', SMALL, 'flower'],
+  ['Teclado', SMALL, 'keyboard'],
+  ['Tableta', SMALL, 'tablet'],
+  ['Cascos', SMALL, 'head phone'],
+  ['Grifo', SMALL, 'faucet'],
+  ['Plátano', TINY, 'banana'],
+  ['Manzana', TINY, 'apple'],
+  ['Naranja', TINY, 'orange', 'tangerine'],
+  ['Cuchara', TINY, 'spoon'],
+  ['Tenedor', TINY, 'fork'],
+  ['Cepillo de dientes', TINY, 'toothbrush'],
+  ['Mando o móvil', TINY, 'remote', 'cell phone', 'telephone'],
+  ['Ratón', TINY, 'mouse'],
+  ['Gafas', TINY, 'glasses'],
+  ['Lápiz o boli', TINY, 'pen/pencil', 'marker'],
+  ['Celo', TINY, 'tape'],
+  ['Calculadora', TINY, 'calculator'],
+  ['Llave', TINY, 'key'],
+];
 
-export const TREASURE_LABELS = Object.keys(TREASURES);
+const treasureOf = new Map(TREASURES.flatMap(([name, points, ...labels]) => labels.map((label) => [label, { name, points }])));
+
+export const TREASURE_LABELS = [...treasureOf.keys()];
 
 /** One player's round of finding things at home. Each kind of thing counts once. */
 export class TreasureGame extends Game {
   #found = new Set();
 
   canHit({ label }) {
-    return label in TREASURES && !this.#found.has(label);
+    return treasureOf.has(label) && !this.#found.has(treasureOf.get(label).name);
   }
 
   pointsFor({ label }) {
-    return TREASURES[label][1];
+    return treasureOf.get(label).points;
   }
 
-  describe(target) {
-    return `${TREASURES[target.label][0]} +${this.pointsFor(target)}`;
+  describe({ label }) {
+    const { name, points } = treasureOf.get(label);
+    return `${name} +${points}`;
   }
 
   shoot(target) {
     const points = super.shoot(target);
-    if (points) this.#found.add(target.label);
+    if (points) this.#found.add(treasureOf.get(target.label).name);
     return points;
   }
 }

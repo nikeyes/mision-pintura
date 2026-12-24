@@ -1,25 +1,20 @@
-import { FilesetResolver, ObjectDetector } from '@mediapipe/tasks-vision';
-import { TREASURE_LABELS } from './treasure.js';
+import { MODEL_SIZE } from './detections.js';
 
+/** Loads the model and returns a function that finds things in a square part of the video. */
 export async function createDetector() {
-  const wasm = await FilesetResolver.forVisionTasks('/wasm');
-  const createWith = (delegate) =>
-    ObjectDetector.createFromOptions(wasm, {
-      baseOptions: { modelAssetPath: '/models/efficientdet_lite0.tflite', delegate },
-      runningMode: 'VIDEO',
-      categoryAllowlist: ['person', ...TREASURE_LABELS],
-      scoreThreshold: 0.4,
-      maxResults: 12,
-    });
-  const detector = await createWith('GPU').catch(() => createWith('CPU'));
+  const worker = new Worker(new URL('./detector.worker.js', import.meta.url), { type: 'module' });
 
-  return function detectTargets(video, timestampMs) {
-    return detector.detectForVideo(video, timestampMs).detections.map(({ boundingBox, categories }) => ({
-      label: categories[0].categoryName,
-      x: boundingBox.originX,
-      y: boundingBox.originY,
-      width: boundingBox.width,
-      height: boundingBox.height,
-    }));
+  const ask = (action, image) => new Promise((resolve, reject) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = ({ data: { result, error } }) => (error ? reject(new Error(error)) : resolve(result));
+    worker.onerror = ({ message }) => reject(new Error(message));
+    worker.postMessage({ action, image }, image ? [port2, image] : [port2]);
+  });
+
+  await ask('load');
+
+  return async function detectTargets(video, { x, y, side }) {
+    const size = { resizeWidth: MODEL_SIZE, resizeHeight: MODEL_SIZE };
+    return ask('detect', await createImageBitmap(video, x, y, side, side, size));
   };
 }

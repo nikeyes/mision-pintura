@@ -1,14 +1,19 @@
-// The video fills the screen like CSS `object-fit: cover`: scaled up and centred, cropping what overflows.
-export function toScreenBox(box, video, screen) {
-  const scale = Math.max(screen.width / video.width, screen.height / video.height);
-  const offsetX = (screen.width - video.width * scale) / 2;
-  const offsetY = (screen.height - video.height * scale) / 2;
-  return {
-    x: box.x * scale + offsetX,
-    y: box.y * scale + offsetY,
-    width: box.width * scale,
-    height: box.height * scale,
-  };
+/** The largest square around the crosshair, in screen coordinates. Only this part is searched, so things look bigger. */
+export function aimedSquare({ width, height }) {
+  const side = Math.min(width, height);
+  return { x: (width - side) / 2, y: (height - side) / 2, side };
+}
+
+/** The same square in the video, which fills the screen like CSS `object-fit: cover`: scaled up and centred. */
+export function aimedSquareInVideo(video, screen) {
+  const side = aimedSquare(screen).side / Math.max(screen.width / video.width, screen.height / video.height);
+  return { x: (video.width - side) / 2, y: (video.height - side) / 2, side };
+}
+
+/** Detections are measured as parts of the aimed square. */
+export function toScreenBox(box, screen) {
+  const { x, y, side } = aimedSquare(screen);
+  return { x: x + box.x * side, y: y + box.y * side, width: box.width * side, height: box.height * side };
 }
 
 /** A cup on a table is inside the table's box, so the smallest target is the one being aimed at. */

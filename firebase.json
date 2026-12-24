@@ -22,7 +22,7 @@
         ]
       },
       {
-        "source": "/@(wasm|models)/**",
+        "source": "/models/**",
         "headers": [
           {
             "key": "Cache-Control",

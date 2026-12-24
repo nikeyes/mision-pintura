@@ -1,17 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { findTargetAt, toScreenBox } from '../src/targeting.js';
+import { aimedSquareInVideo, findTargetAt, toScreenBox } from '../src/targeting.js';
 
-describe('toScreenBox', () => {
-  it('scales a detection when video and screen have the same shape', () => {
-    const box = { x: 10, y: 20, width: 30, height: 40 };
-    expect(toScreenBox(box, { width: 100, height: 100 }, { width: 200, height: 200 }))
-      .toEqual({ x: 20, y: 40, width: 60, height: 80 });
+describe('aimed square', () => {
+  it('takes the middle of a landscape video that covers a portrait screen', () => {
+    // The screen shows the central 50 x 100 of the video, and the square is as wide as that.
+    expect(aimedSquareInVideo({ width: 200, height: 100 }, { width: 100, height: 200 }))
+      .toEqual({ x: 75, y: 25, side: 50 });
   });
 
-  it('accounts for the sides cropped when a landscape video covers a portrait screen', () => {
-    const box = { x: 50, y: 0, width: 100, height: 100 };
-    expect(toScreenBox(box, { width: 200, height: 100 }, { width: 100, height: 100 }))
-      .toEqual({ x: 0, y: 0, width: 100, height: 100 });
+  it('places a detection on a portrait screen', () => {
+    expect(toScreenBox({ x: 0.5, y: 0, width: 0.25, height: 1 }, { width: 100, height: 200 }))
+      .toEqual({ x: 50, y: 50, width: 25, height: 100 });
+  });
+
+  it('places a detection on a landscape screen', () => {
+    expect(toScreenBox({ x: 0, y: 0.5, width: 1, height: 0.5 }, { width: 200, height: 100 }))
+      .toEqual({ x: 50, y: 50, width: 100, height: 50 });
   });
 });
 

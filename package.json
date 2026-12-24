@@ -1,12 +1,12 @@
 {
   "name": "mision-pintura",
   "private": true,
+  "license": "AGPL-3.0-only",
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "copy-wasm": "mkdir -p public/wasm && cp node_modules/@mediapipe/tasks-vision/wasm/vision_wasm_internal.* public/wasm/",
-    "dev": "npm run copy-wasm && vite --host",
-    "build": "npm run copy-wasm && vite build",
+    "dev": "vite --host",
+    "build": "vite build",
     "phone": "npm run build && vite preview --host",
     "test": "vitest run --exclude '**/*.emulator.test.js'",
     "deploy": "npm test && npm run test:rooms && npm run build && firebase deploy --only hosting,database,auth",
@@ -14,8 +14,8 @@
   },
   "dependencies": {
     "@fontsource/audiowide": "5.3.1",
-    "@mediapipe/tasks-vision": "1.5.0",
     "firebase": "13.5.1",
+    "onnxruntime-web": "1.31.1",
     "three": "0.187.0"
   },
   "devDependencies": {
