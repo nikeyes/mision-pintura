@@ -1,3 +1,5 @@
+import { seededRandom } from './seededRandom.js';
+
 /**
  * Shape of an ink splat centred on 0,0 with a radius of about 1: the curves of its outline and the
  * loose drops around it. The same seed always gives the same splat.
@@ -41,13 +43,3 @@ const polar = (angle, radius) => ({ x: Math.cos(angle) * radius, y: Math.sin(ang
 
 const circlePath = ({ center: { x, y }, radius: r }) =>
   `M${(x - r).toFixed(3)} ${y.toFixed(3)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
-
-function seededRandom(seed) {
-  let state = seed * 2654435761;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
-    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
-    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
-  };
-}

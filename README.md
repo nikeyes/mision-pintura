@@ -1,10 +1,6 @@
 # Misión pintura
 
-Juego web de realidad aumentada que detecta personas y objetos con la cámara del móvil.
-
-- **Pinta a tus amigos:** de 1 a 4 niños en equipo, cada uno con su móvil.
-- **Busca y pinta cosas:** de 1 a 4 niños en equipo buscan cosas de casa; las más pequeñas dan más puntos.
-- **Pistas para tu equipo:** cada móvil muestra la pista de otro jugador, que hay que decirle en voz alta.
+Juego web de realidad aumentada para 1 a 4 niños. Juntos en el centro de la habitación, buscan monstruos de moco con el móvil y los pintan. Todos ven el mismo monstruo en la misma dirección y comparten su barra de vida.
 
 ## Desarrollo
 
@@ -18,8 +14,8 @@ Necesitan un proyecto de Firebase propio con acceso anónimo y Realtime Database
 
 ## Privacidad
 
-- Las imágenes se analizan en el móvil y no se envían ni se guardan.
-- Una sala son solo sus jugadores: apodo, color, puntos y pista desaparecen de Firebase cuando salen o se desconectan.
+- La cámara solo se usa de fondo: las imágenes no se analizan, ni se envían, ni se guardan.
+- Una sala son solo sus jugadores: color y aciertos desaparecen de Firebase cuando salen o se desconectan.
 - El usuario anónimo se borra al pulsar «Salir». Si se cierra el navegador sin salir, queda un identificador aleatorio con sus fechas.
 - La cabecera `Content-Security-Policy` de `firebase.json` solo permite conectar con la propia web y con Firebase.
 
@@ -27,14 +23,12 @@ Necesitan un proyecto de Firebase propio con acceso anónimo y Realtime Database
 
 `npm run deploy` pasa los tests y publica la web, las reglas de la base de datos y el acceso anónimo en el proyecto `mision-pintura` (https://mision-pintura.web.app). Ese proyecto es solo para este juego: el despliegue reemplaza sus reglas.
 
-## Reconocimiento
+## Monstruo compartido
 
-Usa [YOLO26](https://github.com/ultralytics/ultralytics) entrenado con Objects365 (365 tipos de cosas), en el propio móvil:
-
-- `yolo26s-365.onnx` en móviles con WebGPU, y `yolo26n-365.onnx`, que reconoce menos, en los demás.
-- Se generan con `ultralytics` a partir de `yolo26s-objv1-150.pt` y `yolo26n-objv1-150.pt`, sin modificar: `yolo export format=onnx imgsz=416 opset=17`, y después se convierten a 16 bits con `onnxruntime.transformers.float16` (`keep_io_types=True`).
-- `src/modelLabels.json` son los nombres del modelo en su orden, y `src/treasure.js` elige cuáles valen en el juego.
+- Durante la cuenta atrás todos apuntan al mismo sitio, y esa dirección pasa a ser el frente en cada móvil (`src/eye.js`).
+- El monstruo se calcula con la hora de inicio y los aciertos del equipo, que ya se comparten (`src/monsters.js`). No hace falta enviarlo.
+- Se comparte la dirección, no el punto exacto de la habitación, así que hay que jugar juntos.
 
 ## Licencia
 
-[AGPL-3.0](LICENSE), la misma que YOLO26.
+[AGPL-3.0](LICENSE).

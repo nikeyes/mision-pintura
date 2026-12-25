@@ -4,11 +4,13 @@ import {
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { TANK, createBlaster } from './blaster.js';
+import { alignTo, directionOf, eyeFrom, verticalFov } from './eye.js';
+import { MonsterModel } from './monsterModel.js';
 import { splatShape } from './splat.js';
 
 const KICK_MS = 220;
 const FLIGHT_MS = 160;
-const STAIN_MS = 2600;
+const STAIN_MS = 900;
 const STAIN_THICKNESS = 0.025;
 const SPRAY_MS = 700;
 const DROPS_PER_SHOT = 8;
@@ -16,15 +18,21 @@ const MIN_TOUCH_RADIUS = 26;
 // Distance from the camera to the plane where paint lands.
 const PAINT_DEPTH = 4;
 const BLASTER_DEPTH = 1.75;
+const MONSTER_DISTANCE = 5;
 
 const splatGeometries = Array.from({ length: 8 }, (_, index) => splatGeometry(index + 1));
 const dropGeometry = new SphereGeometry(0.06, 14, 10);
 
-/** Transparent 3D layer over the camera image: the blaster and its glowing paint. */
+/** Transparent 3D layer over the camera image: the monster in the room, and the blaster and its paint in front. */
 export class NeonScene {
   #renderer;
   #scene = new Scene();
   #camera = new PerspectiveCamera(50, 1, 0.05, 20);
+  // The room around the player, where the camera turns like the phone.
+  #room = new Scene();
+  #eye = new PerspectiveCamera(65, 1, 0.1, 20);
+  #align;
+  #monster = new MonsterModel();
   #paint = new MeshBasicMaterial();
   #paintCore = new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
   #glow = new SpriteMaterial({ map: glowTexture(), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.4 });
@@ -36,18 +44,20 @@ export class NeonScene {
   #aim = new Vector3(0, 0, -PAINT_DEPTH);
   #moving = [];
   #kickedAt = -Infinity;
-  // The image only changes while something moves, so most frames need no drawing.
-  #needsDrawing = true;
 
   constructor(canvas) {
     this.#renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     const environment = new PMREMGenerator(this.#renderer).fromScene(new RoomEnvironment(), 0.04);
-    this.#scene.environment = environment.texture;
-    this.#scene.environmentIntensity = 0.5;
-    const sun = new DirectionalLight(0xffffff, 1.5);
-    sun.position.set(-2, 4, 3);
-    this.#scene.add(sun, new AmbientLight(0xffffff, 0.25));
+    this.#renderer.autoClear = false;
+    for (const scene of [this.#scene, this.#room]) {
+      scene.environment = environment.texture;
+      scene.environmentIntensity = 0.5;
+      const sun = new DirectionalLight(0xffffff, 1.5);
+      sun.position.set(-2, 4, 3);
+      scene.add(sun, new AmbientLight(0xffffff, 0.25));
+    }
+    this.#room.add(this.#monster.node);
 
     this.#blaster.scale.setScalar(0.6);
     this.#blaster.add(this.#glowSprite(1.3, [0, 0.4, 0.12]), this.#glowSprite(0.8, [0, 0, -0.95]));
@@ -59,25 +69,45 @@ export class NeonScene {
     this.#color = color;
     this.#paint.color.set(color);
     this.#glow.color.set(color);
-    this.#needsDrawing = true;
   }
 
-  reset(color) {
+  /** The way the phone is turned now becomes the front of the room. */
+  reset(color, phoneTurn, screenAngle) {
+    this.#align = alignTo(eyeFrom(phoneTurn, screenAngle));
     this.setColor(color);
     this.#moving.splice(0).forEach(({ node }) => this.#scene.remove(node));
     this.#kickedAt = -Infinity;
-    this.#needsDrawing = true;
   }
 
-  resize({ width, height }) {
-    this.#needsDrawing = true;
+  resize({ width, height }, video) {
     this.#renderer.setSize(width, height, false);
     this.#camera.aspect = width / height;
     this.#camera.fov = width < height ? 56 : 44;
     this.#camera.updateProjectionMatrix();
+    this.#eye.aspect = width / height;
+    this.#eye.fov = verticalFov({ width, height }, video);
+    this.#eye.updateProjectionMatrix();
     const visible = this.#visibleHalfSize(BLASTER_DEPTH);
     this.#restPosition.set(Math.min(visible.x * 0.6, 0.8), -visible.y * 0.6, -BLASTER_DEPTH);
     this.#poseBlaster(0);
+  }
+
+  /** Turns the view like the phone and returns where it looks. */
+  turnEye(phoneTurn, screenAngle) {
+    this.#eye.quaternion.copy(this.#align(eyeFrom(phoneTurn, screenAngle)));
+    return directionOf(this.#eye.quaternion);
+  }
+
+  placeMonster({ yaw, pitch, radius, color }) {
+    const { node } = this.#monster;
+    node.position.setFromSphericalCoords(MONSTER_DISTANCE, Math.PI / 2 - pitch, yaw + Math.PI);
+    node.scale.setScalar(Math.sin(radius) * MONSTER_DISTANCE);
+    node.lookAt(0, 0, 0);
+    this.#monster.setColor(color);
+  }
+
+  hurtMonster(now) {
+    this.#monster.hurt(now);
   }
 
   isTankAt({ x, y }) {
@@ -90,7 +120,6 @@ export class NeonScene {
 
   throwPaint({ isHit, now }) {
     this.#kickedAt = now;
-    this.#needsDrawing = true;
     const from = this.#muzzle();
     for (let drop = 0; drop < DROPS_PER_SHOT; drop += 1) {
       const to = this.#aim.clone().add(new Vector3(spread(0.15), spread(0.15), 0));
@@ -103,7 +132,6 @@ export class NeonScene {
   }
 
   render(now) {
-    if (!this.#needsDrawing) return;
     const kick = Math.max(0, 1 - (now - this.#kickedAt) / KICK_MS);
     this.#poseBlaster(kick);
     this.#moving = this.#moving.filter((item) => {
@@ -116,8 +144,11 @@ export class NeonScene {
       if (progress >= 0) item.move(item.node, progress);
       return true;
     });
+    this.#monster.move(now);
+    this.#renderer.clear();
+    this.#renderer.render(this.#room, this.#eye);
+    this.#renderer.clearDepth();
     this.#renderer.render(this.#scene, this.#camera);
-    this.#needsDrawing = kick > 0 || this.#moving.length > 0;
   }
 
   #splash(startsAt) {

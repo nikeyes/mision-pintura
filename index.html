@@ -14,78 +14,62 @@
     <canvas id="scene"></canvas>
     <canvas id="overlay"></canvas>
     <div id="hud">
-      <div><small>Equipo</small><span id="score">0</span></div>
+      <div><small>Vencidos</small><span id="defeated">0</span></div>
       <div><small>Tiempo</small><span id="time">60</span></div>
     </div>
-    <div id="goal"><div id="goal-progress"></div></div>
-    <div id="callout">
-      <span id="callout-title"></span>
-      <strong id="callout-text"></strong>
-      <small id="callout-note"></small>
-    </div>
-    <button id="skip-clue" class="secondary">No lo encuentro</button>
+    <div id="life-bar"><div id="life"></div></div>
   </main>
 
   <div id="menus">
     <div id="ink" aria-hidden="true"></div>
     <section data-for="menu">
       <h1>Misión<br> pintura</h1>
-      <p>Mueve el móvil para apuntar y toca la pantalla para disparar.</p>
-      <div id="modes"></div>
-    </section>
-
-    <section data-for="team" hidden>
-      <h1 id="mode-title"></h1>
       <div class="column">
-        <label>Tu apodo <input id="player-name" maxlength="12" autocomplete="off"></label>
+        <p>¡Hay monstruos de moco en casa! Búscalos con el móvil y toca la pantalla para pintarlos.</p>
         <button id="play-alone">Jugar yo solo</button>
       </div>
-      <div class="column">
-        <div id="rooms">
-          <button id="create-room">Crear sala</button>
-          <form id="join-form">
-            <label>Código <input id="code-input" required minlength="4" maxlength="4" autocomplete="off" autocapitalize="characters"></label>
-            <button id="join-room">Unirse</button>
-          </form>
-        </div>
-        <p id="rooms-unavailable"><small>Las salas para varios móviles todavía no están conectadas.</small></p>
+      <div class="column" id="rooms">
+        <button id="create-room">Crear sala</button>
+        <form id="join-form">
+          <label>Código <input id="code-input" required minlength="4" maxlength="4" autocomplete="off" autocapitalize="characters"></label>
+          <button id="join-room">Unirse</button>
+        </form>
       </div>
-      <button class="link" data-back>Volver</button>
     </section>
 
     <section data-for="lobby" hidden>
       <div class="column">
-        <h2 id="lobby-title"></h2>
-        <p id="room-code"></p>
-        <button id="share" class="secondary">Compartir enlace</button>
-        <ul id="lobby-players" class="players"></ul>
+        <div class="column" id="invitation">
+          <h2>Código de la sala</h2>
+          <p id="room-code"></p>
+          <button id="share" class="secondary">Compartir enlace</button>
+        </div>
+        <ul id="lobby-players"></ul>
       </div>
       <div class="column">
         <p>Elige tu color. Para cambiarlo jugando, toca el tanque de la pistola.</p>
         <div id="colors" role="group" aria-label="Color de tu pintura"></div>
-        <p id="lobby-goal"></p>
-        <p><strong>Se camina, no se corre.</strong> Mira por dónde vas.</p>
+        <p><strong>Jugad juntos, girando sin correr.</strong></p>
         <button id="start-mission">¡Empezar!</button>
         <button class="link" data-back>Salir</button>
       </div>
     </section>
 
     <section data-for="countdown" hidden>
+      <p>Apuntad todos al mismo sitio, por ejemplo la tele, y no os mováis.</p>
       <p id="countdown-number" aria-live="assertive"></p>
     </section>
 
-    <section data-for="team-results" hidden>
-      <h1 id="team-title"></h1>
-      <p id="team-total"></p>
-      <ul id="medals" class="players"></ul>
+    <section data-for="results" hidden>
+      <h1 id="result"></h1>
       <div class="column">
-        <button id="mission-again">Otra misión</button>
+        <button id="mission-again">Otra vez</button>
         <button class="link" data-back>Salir</button>
       </div>
     </section>
 
     <p id="error" role="alert"></p>
-    <p><small>Juega con gente que sepa que está jugando. El vídeo no sale de tu móvil. <a href="https://github.com/nikeyes/mision-pintura">Código abierto</a>.</small></p>
+    <p id="notice"><small>El vídeo no sale de tu móvil. <a href="https://github.com/nikeyes/mision-pintura">Código abierto</a>.</small></p>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>

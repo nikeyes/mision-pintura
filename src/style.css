@@ -15,15 +15,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night)
 #hud { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 14px) var(--side) 0; font: 28px/1.15 var(--display); color: var(--cyan); text-shadow: 0 0 12px var(--cyan), 0 1px 4px var(--night); }
 #hud small { display: block; font-size: 14px; }
 #hud div:last-child { text-align: right; }
-#goal { position: absolute; left: var(--side); right: var(--side); top: calc(env(safe-area-inset-top) + 76px); height: 16px; padding: 3px; border: 2px solid var(--cyan); border-radius: 8px; background: #0a0620b0; box-shadow: 0 0 12px #5ffbff80; pointer-events: none; }
-#goal-progress { height: 100%; width: 0; border-radius: 4px; transition: width .2s; }
-#callout { position: absolute; left: var(--side); right: var(--side); top: calc(env(safe-area-inset-top) + 104px); display: grid; gap: 4px; text-align: center; font-weight: 600; text-shadow: 0 0 4px var(--night), 0 0 8px var(--night), 0 0 8px var(--night); pointer-events: none; }
-#callout strong { font: 26px/1.15 var(--display); color: var(--cyan); }
-#skip-clue { position: absolute; left: var(--side); bottom: calc(env(safe-area-inset-bottom) + 24px); width: auto; min-height: 52px; font-size: 16px; }
+#life-bar { position: absolute; left: var(--side); right: var(--side); top: calc(env(safe-area-inset-top) + 76px); height: 16px; padding: 3px; border: 2px solid var(--cyan); border-radius: 8px; background: #0a0620b0; box-shadow: 0 0 12px #5ffbff80; pointer-events: none; }
+#life { height: 100%; width: 0; border-radius: 4px; transition: width .2s; }
 
 #menus { isolation: isolate; position: fixed; inset: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 28px; text-align: center; background: var(--night); }
 #menus::before, #menus::after { content: ""; margin: auto; }
-#modes { display: contents; }
 #ink { position: fixed; inset: 0; overflow: hidden; z-index: -1; }
 #ink svg { position: absolute; overflow: visible; transform: translate(-50%, -50%); fill: currentColor; filter: drop-shadow(0 0 18px currentColor); opacity: .85; }
 #menus section, .column { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
@@ -44,38 +40,34 @@ button:disabled { border-color: #6f6a94; background: #6f6a94; box-shadow: none; 
 label { display: grid; gap: 6px; width: 100%; text-align: left; font-weight: 600; }
 input { width: 100%; min-width: 0; min-height: 52px; padding: 0 14px; border: 2px solid var(--cyan); border-radius: 14px; font: 20px var(--display); background: var(--panel); color: #fff; }
 #code-input { text-transform: uppercase; letter-spacing: .1em; }
-#rooms { display: grid; gap: 16px; width: 100%; }
 #join-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
 #join-room { padding-inline: 8px; }
 #menus #room-code { font: 60px/1 var(--display); letter-spacing: .1em; margin-right: -.1em; color: #fff; text-shadow: 0 0 6px var(--green), 0 0 24px var(--green); }
-#menus #countdown-number { font: 190px/1 var(--display); color: #fff; text-shadow: 0 0 12px var(--magenta), 0 0 50px var(--magenta); }
+/* The camera is visible, and the number in the middle marks where the phone aims. */
+body[data-screen="countdown"] #menus { background: none; }
+body[data-screen="countdown"] :is(#ink, #notice) { display: none; }
+#menus #countdown-number { position: fixed; inset: 0; display: grid; place-items: center; font: 150px/1 var(--display); color: #fff; text-shadow: 0 0 12px var(--magenta), 0 0 50px var(--magenta); }
+#menus [data-for="countdown"] p:first-child { position: fixed; inset: calc(env(safe-area-inset-top) + 24px) var(--side) auto; font: 20px/1.4 var(--display); }
 #colors { display: flex; gap: 14px; }
 #colors button { width: 52px; min-height: 52px; padding: 0; border: 4px solid var(--night); border-radius: 50%; background: var(--paint); box-shadow: 0 0 12px var(--paint); opacity: .7; }
 #colors button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 22px var(--paint); opacity: 1; }
-.players { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 10px; }
-#lobby-players { grid-template-columns: 1fr 1fr; }
-.players li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 12px 14px; border: 2px solid var(--paint); border-radius: 14px; background: var(--panel); box-shadow: 0 0 14px color-mix(in srgb, var(--paint) 50%, transparent); }
-.players strong { font: 18px var(--display); color: var(--paint); }
+#lobby-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; padding: 0; list-style: none; }
+#lobby-players li { padding: 8px 16px; border: 2px solid var(--paint); border-radius: 14px; background: var(--panel); color: var(--paint); font: 18px var(--display); }
 
 [hidden] { display: none !important; }
 body[data-screen="playing"] #menus { display: none; }
-body:not([data-screen="playing"]) :is(#hud, #scene, #overlay, #goal, #callout, #skip-clue) { visibility: hidden; }
+body:not([data-screen="playing"]) :is(#hud, #scene, #overlay, #life-bar) { visibility: hidden; }
 
 /* A phone turned on its side: two columns, so everything fits without scrolling. */
 @media (orientation: landscape) and (max-height: 500px) {
   #menus { gap: 8px; padding: 12px var(--side); }
   #menus section { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 28px; max-width: 640px; }
-  #menus section > :not(.column, .players) { grid-column: 1 / -1; }
+  #menus section > :not(.column) { grid-column: 1 / -1; }
   #menus section[data-for="countdown"] { display: block; }
-  .column, #rooms { gap: 10px; }
+  .column { gap: 10px; }
   .column { align-self: start; }
   #menus h1 { margin: 0; font-size: 32px; }
   #menus h1 br { display: none; }
   #menus #room-code { font-size: 44px; }
-  .players { gap: 6px; }
-  .players li { padding: 6px 14px; }
   button, input { min-height: 48px; padding-block: 8px; }
-  /* Between the points and the time, because lower it would cover the crosshair. */
-  #callout { left: 170px; right: 170px; top: 4px; gap: 0; }
-  #callout strong { font-size: 22px; }
 }

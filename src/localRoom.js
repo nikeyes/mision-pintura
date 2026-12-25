@@ -1,16 +1,15 @@
-import { COUNTDOWN_MS, NEW_STATS } from './round.js';
+import { COUNTDOWN_MS } from './round.js';
 
 /** A room for a single player: same interface as a Firebase room, without any connection. */
-export function createLocalRoom(name, mode) {
+export function createLocalRoom() {
   const uid = 'local';
-  let player = { uid, slot: 'p1', name, ready: false, round: 0, ...NEW_STATS };
+  let player = { uid, slot: 'p1', round: 0, hits: 0 };
   let round = null;
   let notify = () => {};
-  const publish = () => notify({ players: [player], round, mode });
+  const publish = () => notify({ players: [player], round });
 
   return {
     uid,
-    code: null,
     now: () => Date.now(),
     subscribe(listener) {
       notify = listener;

@@ -6,21 +6,12 @@
         "players": {
           "$slot": {
             ".write": "auth != null && $code.matches(/^[A-Z]{4}$/) && $slot.matches(/^p[1-4]$/) && (!data.exists() || data.child('uid').val() === auth.uid) && (!newData.exists() || newData.child('uid').val() === auth.uid)",
-            ".validate": "newData.hasChildren(['uid', 'name', 'mode', 'ready', 'round', 'playerCount', 'score', 'hits', 'shots', 'bestStreak'])",
+            ".validate": "newData.hasChildren(['uid', 'round', 'playerCount', 'hits'])",
             "uid": {
               ".validate": "newData.isString()"
             },
-            "name": {
-              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 12"
-            },
-            "ready": {
-              ".validate": "newData.isBoolean()"
-            },
             "color": {
               ".validate": "newData.isString() && newData.val().matches(/^(magenta|green|cyan|amber)$/)"
-            },
-            "mode": {
-              ".validate": "newData.isString() && newData.val().matches(/^(paint|treasure|clues)$/)"
             },
             "round": {
               ".validate": "newData.isNumber() && newData.val() < now + 60000"
@@ -28,8 +19,11 @@
             "playerCount": {
               ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4"
             },
-            "$stat": {
-              ".validate": "$stat.matches(/^(score|hits|shots|bestStreak|clue)$/) && newData.isNumber()"
+            "hits": {
+              ".validate": "newData.isNumber() && newData.val() >= 0"
+            },
+            "$other": {
+              ".validate": false
             }
           }
         }
