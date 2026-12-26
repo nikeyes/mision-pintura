@@ -16,18 +16,22 @@ export function monsterAt({ seed, teamHits, playerCount, elapsedMs }) {
   const fullLife = HITS_PER_PLAYER * playerCount;
   const defeated = Math.floor(teamHits / fullLife);
   const leaps = Math.floor(teamHits / (fullLife / 2));
-  const look = seededRandom(seed + defeated);
   const place = placeAfter(leaps, seed);
   const seconds = elapsedMs / 1000;
   return {
     defeated,
     leaps,
     life: 1 - (teamHits % fullLife) / fullLife,
-    color: COLORS[Math.floor(look() * COLORS.length)],
-    radius: (7 + look() * 4) * DEGREE,
+    ...monsterLook(seed, defeated),
     yaw: place.yaw + Math.sin(seconds * 1.3) * 4 * DEGREE,
     pitch: place.pitch + Math.sin(seconds * 2.1) * 3 * DEGREE,
   };
+}
+
+/** The first monster of the round is number 0. */
+export function monsterLook(seed, number) {
+  const random = seededRandom(seed + number);
+  return { color: COLORS[Math.floor(random() * COLORS.length)], radius: (7 + random() * 4) * DEGREE };
 }
 
 /** Every leap goes far from the previous place, so somebody has to turn around. */

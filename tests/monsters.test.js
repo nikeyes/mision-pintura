@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HITS_PER_PLAYER, angleBetween, isAimedAt, monsterAt } from '../src/monsters.js';
+import { HITS_PER_PLAYER, angleBetween, isAimedAt, monsterAt, monsterLook } from '../src/monsters.js';
 
 const SEED = 1_800_000_000_123;
 const DEGREE = Math.PI / 180;
@@ -22,6 +22,12 @@ describe('shared monster', () => {
   it('is defeated and followed by a new one', () => {
     expect(monster(HITS_PER_PLAYER - 1).defeated).toBe(0);
     expect(monster(HITS_PER_PLAYER)).toMatchObject({ defeated: 1, life: 1 });
+  });
+
+  it('is remembered with its own look', () => {
+    for (const number of [0, 1, 2, 3]) {
+      expect(monster(HITS_PER_PLAYER * number)).toMatchObject(monsterLook(SEED, number));
+    }
   });
 
   it('needs more hits when more friends play', () => {

@@ -1,12 +1,13 @@
 import { createLocalRoom } from './localRoom.js';
 import { loadOnce } from './loadOnce.js';
-import { monsterAt } from './monsters.js';
+import { monsterAt, monsterLook } from './monsters.js';
 import { startMotionSensor } from './motionSensor.js';
 import { PAINT_COLORS, colorOf, nextColor, paintOf } from './paintColors.js';
 import { saveRecord } from './record.js';
 import { isRoundActive } from './round.js';
 import { element, showScreen } from './screens.js';
 import { playPop } from './sound.js';
+import { buildTower } from './tower.js';
 
 const firebaseConfig = import.meta.env.VITE_FIREBASE_CONFIG;
 const emulatorHost = import.meta.env.VITE_FIREBASE_EMULATOR;
@@ -144,10 +145,11 @@ function playMission() {
     },
     onOver() {
       const { defeated } = monsterAt({ seed: startsAt, playerCount, teamHits: teamHits(), elapsedMs: elapsedMs() });
-      element('result').textContent = `${defeated} ${defeated === 1 ? 'monstruo vencido' : 'monstruos vencidos'}`;
+      const previousRecord = saveRecord(defeated);
+      element('result').textContent = defeated > previousRecord ? '¡Nuevo récord!' : 'Monstruos vencidos';
+      const colors = Array.from({ length: defeated }, (_, number) => monsterLook(startsAt, number).color);
+      buildTower(element('tower'), { colors, previousRecord });
       showScreen('results');
-      const { best, isNew } = saveRecord(localStorage, defeated); // Last, because a browser may block storage.
-      element('record').textContent = isNew ? '¡Nuevo récord!' : `Tu récord: ${best}`;
     },
   });
 }

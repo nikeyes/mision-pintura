@@ -3,22 +3,25 @@ import { saveRecord } from '../src/record.js';
 
 let storage;
 
+const save = (defeated) => saveRecord(defeated, () => storage);
+
 beforeEach(() => {
   const saved = new Map();
   storage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, String(value)) };
 });
 
-test('the first defeated monsters set the record', () => {
-  expect(saveRecord(storage, 3)).toEqual({ best: 3, isNew: true });
+test('there is nothing to beat in the first mission', () => {
+  expect(save(3)).toBe(0);
 });
 
-test('defeating nothing is not a record', () => {
-  expect(saveRecord(storage, 0)).toEqual({ best: 0, isNew: false });
+test('the best mission is the one to beat', () => {
+  save(9);
+  expect(save(4)).toBe(9);
+  expect(save(10)).toBe(9);
+  expect(save(2)).toBe(10);
 });
 
-test('only a better mission beats the record', () => {
-  saveRecord(storage, 9);
-  expect(saveRecord(storage, 4)).toEqual({ best: 9, isNew: false });
-  expect(saveRecord(storage, 9)).toEqual({ best: 9, isNew: false });
-  expect(saveRecord(storage, 10)).toEqual({ best: 10, isNew: true });
+test('a phone that blocks storage never announces a record', () => {
+  const blocked = () => { throw new Error('blocked'); };
+  expect(saveRecord(3, blocked)).toBe(3);
 });

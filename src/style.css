@@ -18,7 +18,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night)
 #life-bar { position: absolute; left: var(--side); right: var(--side); top: calc(env(safe-area-inset-top) + 76px); height: 16px; padding: 3px; border: 2px solid var(--cyan); border-radius: 8px; background: #0a0620b0; box-shadow: 0 0 12px #5ffbff80; pointer-events: none; }
 #life { height: 100%; width: 0; border-radius: 4px; transition: width .2s; }
 
-#menus { isolation: isolate; position: fixed; inset: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 28px; text-align: center; background: var(--night); }
+#menus { isolation: isolate; position: fixed; inset: 0; overflow: hidden auto; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 28px; text-align: center; background: var(--night); }
 #menus::before, #menus::after { content: ""; margin: auto; }
 #ink { position: fixed; inset: 0; overflow: hidden; z-index: -1; }
 #ink svg { position: absolute; overflow: visible; transform: translate(-50%, -50%); fill: currentColor; filter: drop-shadow(0 0 18px currentColor); opacity: .85; }
@@ -54,6 +54,27 @@ body[data-screen="countdown"] :is(#ink, #notice) { display: none; }
 #lobby-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; padding: 0; list-style: none; }
 #lobby-players li { padding: 8px 16px; border: 2px solid var(--paint); border-radius: 14px; background: var(--panel); color: var(--paint); font: 18px var(--display); }
 
+/* The tower of defeated monsters. --unit is what each monster adds to its height; the last one also needs its head and crown. */
+#tower { position: relative; width: 100%; height: clamp(170px, 100dvh - 400px, 480px); container-type: size; font-family: var(--display); -webkit-text-stroke: 6px var(--night); paint-order: stroke fill; }
+#tower > * { --unit: min(100cqh / (var(--slots) + 1), 80px); position: absolute; }
+.brick { left: calc(50% - .72 * var(--unit)); bottom: calc(var(--index) * var(--unit)); width: calc(1.44 * var(--unit)); animation: fall .35s cubic-bezier(.5, 0, .9, .6) both; }
+.brick svg { display: block; overflow: visible; }
+.record-line { inset: calc(100% - (var(--previous) + .4) * var(--unit)) 0 auto; border-top: 4px dashed #fff; font-size: 16px; text-align: left; }
+.is-record .record-line { opacity: .35; transform: rotate(-7deg) translateY(12px); animation: break-line .6s var(--beaten) both; }
+.total { right: 0; bottom: 0; font-size: 84px; line-height: 1; animation: stamp .5s var(--finale) cubic-bezier(.2, 1.5, .4, 1) both; }
+#result { animation: stamp .5s var(--finale) cubic-bezier(.2, 1.5, .4, 1) both; }
+#menus .is-record::before { content: ""; position: fixed; z-index: -1; inset: 50% auto auto 50%; width: 250vmax; height: 250vmax; margin: -125vmax; border-radius: 50%; background: repeating-conic-gradient(var(--magenta) 0 12deg, #7a1fd0 12deg 24deg); opacity: .6; animation: grow .5s var(--finale) both, spin 14s linear infinite; }
+@keyframes fall { from { transform: translateY(-110vh); } }
+@keyframes break-line { from { opacity: 1; transform: none; } 30% { opacity: 1; transform: scale(1.12); } }
+@keyframes stamp { from { opacity: 0; transform: scale(4) rotate(-14deg); } }
+@keyframes grow { from { transform: scale(0); } }
+@keyframes spin { to { rotate: 360deg; } }
+/* Nothing moves, but everything still appears at its moment. */
+@media (prefers-reduced-motion: reduce) {
+  .brick, .record-line, .total, #result, #menus .is-record::before { animation-name: appear !important; }
+}
+@keyframes appear { from { opacity: 0; } }
+
 [hidden] { display: none !important; }
 body[data-screen="playing"] #menus { display: none; }
 body:not([data-screen="playing"]) :is(#hud, #scene, #overlay, #life-bar) { visibility: hidden; }
@@ -66,7 +87,9 @@ body:not([data-screen="playing"]) :is(#hud, #scene, #overlay, #life-bar) { visib
   #menus section[data-for="countdown"] { display: block; }
   .column { gap: 10px; }
   .column { align-self: start; }
-  #menus section > .column:only-of-type { grid-column: 1 / -1; justify-self: center; max-width: 340px; }
+  #menus section[data-for="results"] { grid-template-rows: auto 1fr; }
+  #menus #tower { grid-area: 1 / 1 / 3 / 2; height: calc(100dvh - 84px); }
+  #menus #result { grid-column: 2; }
   #menus h1 { margin: 0; font-size: 32px; }
   #menus h1 br { display: none; }
   #menus #room-code { font-size: 44px; }
