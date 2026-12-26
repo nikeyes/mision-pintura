@@ -1,8 +1,10 @@
 import {
   BoxGeometry, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Group, LatheGeometry, Mesh,
-  MeshBasicMaterial, MeshPhysicalMaterial, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
+  MeshBasicMaterial, MeshPhysicalMaterial, OctahedronGeometry, Shape, SphereGeometry, TorusGeometry, TubeGeometry, Vector2, Vector3,
 } from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RAINBOW } from './species.js';
+import { WEAPONS } from './weapons.js';
 
 /** Where the paint tank is, so it can be touched. */
 export const TANK = { center: new Vector3(0, 0.52, 0.12), radius: 0.24 };
@@ -18,7 +20,7 @@ export function createBlaster(paint) {
   const light = new MeshBasicMaterial({ color: 0x5ffbff });
 
   const blaster = new Group();
-  const fronts = Object.fromEntries(['classic', 'balloon', 'burst', 'shower'].map((weapon) => [weapon, new Group()]));
+  const fronts = Object.fromEntries(Object.keys(WEAPONS).map((weapon) => [weapon, new Group()]));
   blaster.add(...Object.values(fronts));
   const add = (geometry, material, position = [0, 0, 0], rotation = [0, 0, 0], parent = blaster) => {
     const part = new Mesh(geometry, material);
@@ -58,6 +60,26 @@ export function createBlaster(paint) {
   add(new CylinderGeometry(0.07, 0.07, 0.24, 24), dark, [0, 0, -0.6], [quarterTurn, 0, 0], fronts.shower);
   add(new CylinderGeometry(0.27, 0.07, 0.22, 32), dark, [0, 0, -0.8], [-quarterTurn, 0, 0], fronts.shower);
   add(new TorusGeometry(0.26, 0.03, 12, 40), paint, [0, 0, -0.91], undefined, fronts.shower);
+
+  // Ice crystals
+  const ice = plastic(0xc8f4ff, { emissive: 0x3a9fd0, metalness: 0.1, roughness: 0.1, flatShading: true });
+  add(new CylinderGeometry(0.16, 0.1, 0.2, 24), dark, [0, 0, -0.62], [-quarterTurn, 0, 0], fronts.freezer);
+  for (const [x, y, size] of [[0, 0, 1.5], [0.15, 0.08, 0.9], [-0.15, 0.08, 0.9], [0, -0.16, 0.9]]) {
+    const crystal = new OctahedronGeometry(0.12 * size);
+    crystal.scale(0.8, 0.8, 2);
+    add(crystal, ice, [x, y, -0.82], undefined, fronts.freezer);
+  }
+  add(new TorusGeometry(0.17, 0.025, 12, 40), paint, [0, 0, -0.68], undefined, fronts.freezer);
+
+  // A boomerang ready to go
+  add(new CylinderGeometry(0.06, 0.09, 0.3, 24), dark, [0, 0, -0.65], [-quarterTurn, 0, 0], fronts.boomerang);
+  add(new TorusGeometry(0.3, 0.075, 12, 32, Math.PI), paint, [0, -0.08, -0.85], undefined, fronts.boomerang);
+  for (const side of [-1, 1]) add(new SphereGeometry(0.075, 16, 12), light, [side * 0.3, -0.08, -0.85], undefined, fronts.boomerang);
+
+  // A trumpet with a ring for each colour
+  RAINBOW.forEach((color, index) => {
+    add(new TorusGeometry(0.1 + index * 0.028, 0.032, 12, 40), new MeshBasicMaterial({ color }), [0, 0, -0.58 - index * 0.065], undefined, fronts.rainbow);
+  });
 
   // Paint tank
   add(new CylinderGeometry(0.09, 0.11, 0.08, 32), dark, [0, 0.25, 0.12]);

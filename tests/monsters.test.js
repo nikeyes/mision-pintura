@@ -111,6 +111,48 @@ describe('attack', () => {
   });
 });
 
+describe('freezing', () => {
+  const FREEZE_MS = 1000;
+  const freeze = (at) => ({ at, damage: 1, freezesMs: FREEZE_MS });
+  const frozen = (type, ...times) => born(type, [], { hits: times.map(freeze) });
+
+  it('keeps a monster still for a while, and then it goes on from there', () => {
+    const story = frozen('fat', 2000);
+    const [before, during, after] = [2000, 2900, 2000 + FREEZE_MS].map((at) => monsterAt(story, at));
+    expect(during).toMatchObject({ isFrozen: true, yaw: before.yaw, pitch: before.pitch });
+    expect(after).toMatchObject({ isFrozen: false, yaw: before.yaw });
+    expect(monsterAt(story, 3500).yaw).not.toBe(before.yaw);
+  });
+
+  it('delays the attack', () => {
+    const spitsAt = born('fat').landsAt + MONSTER_TYPES.fat.attackEveryMs;
+    expect(monsterAt(frozen('fat', 2000), spitsAt + 1).spits).toBe(0);
+    expect(monsterAt(frozen('fat', 2000), spitsAt + FREEZE_MS + 1).spits).toBe(1);
+  });
+
+  it('does not let it flee', () => {
+    expect(monsterAt(born('fast', [LANDED]), LANDED + 100).isFleeing).toBe(true);
+    expect(monsterAt(frozen('fast', LANDED), LANDED + 100).isFleeing).toBe(false);
+  });
+
+  it('cannot last forever', () => {
+    const story = frozen('boss', ...every(300, 10));
+    const stillMs = every(100, 60).filter((at) => monsterAt(story, at).isFrozen).length * 100;
+    expect(stillMs).toBeLessThan(3000);
+  });
+});
+
+describe('giant unicorn', () => {
+  it('remembers after fleeing that it has spat', () => {
+    const { attackEveryMs, lifePerPlayer } = MONSTER_TYPES.giantUnicorn;
+    const spatAt = born('giantUnicorn').landsAt + attackEveryMs + 1;
+    const hits = every(300, lifePerPlayer / 2, spatAt);
+    const story = born('giantUnicorn', hits);
+    expect(monsterAt(story, hits.at(-1) + 100)).toMatchObject({ isFleeing: true, spits: 1 });
+    expect(monsterAt(story, hits.at(-1) + FLEE_MS + 100).spits).toBe(1);
+  });
+});
+
 describe('aiming', () => {
   const target = monsterAt(born('small'), 2000);
 

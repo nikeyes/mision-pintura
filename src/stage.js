@@ -4,6 +4,7 @@ import { Overlay } from './overlay.js';
 import { element } from './screens.js';
 import { Slime } from './slime.js';
 import { playPop, playSplat } from './sound.js';
+import { RAINBOW } from './species.js';
 import { WEAPONS, createTrigger } from './weapons.js';
 
 const CAMERA_CHECK_MS = 1000;
@@ -20,6 +21,7 @@ let blaster;
 let trigger;
 let finger;
 let isPressed = false;
+let rainbowShots = 0;
 
 export const stageSize = () => ({ width: stage.clientWidth, height: stage.clientHeight });
 export const crosshair = () => ({ x: stage.clientWidth / 2, y: stage.clientHeight / 2 });
@@ -94,13 +96,22 @@ export const isOnStage = (round) => current === round;
 export function firePaint({ isHit }) {
   const now = performance.now();
   if (!trigger.fire(now)) return false;
+  if (blaster.isRainbow) scene.setColor(RAINBOW[rainbowShots++ % RAINBOW.length]);
   scene.throwPaint({ isHit, now, ...blaster });
   playPop();
-  if (isHit) {
-    playSplat();
-    navigator.vibrate?.(60);
-  }
+  if (isHit) feelHit();
   return true;
+}
+
+/** The hit of a shot that comes back. */
+export function paintAgain() {
+  scene.paintAgain(performance.now());
+  feelHit();
+}
+
+function feelHit() {
+  playSplat();
+  navigator.vibrate?.(60);
 }
 
 /** From 0 to 1, how ready the blaster is to shoot again. */

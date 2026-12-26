@@ -5,6 +5,7 @@ const LONG_WAIT_MS = 700;
 /**
  * Different ways of playing, none of them the best for everything. The keys are stored in the room and in the phone.
  * `reach` is how far from the crosshair it paints everybody, and `shots` how many it has before it needs to reload.
+ * `returnsMs` is when the shot comes back and paints again. One without `price` is not for sale.
  */
 export const WEAPONS = {
   classic: { name: 'Clásica', price: 0, hint: 'Fiable. Perdona los fallos.', damage: 1, restMs: 300, drops: 1, spread: 0.15 },
@@ -14,6 +15,9 @@ export const WEAPONS = {
     damage: 1, restMs: 200, shots: 8, reloadMs: 1000, isAutomatic: true, drops: 0.8, spread: 0.12,
   },
   shower: { name: 'Regadera', price: 150, hint: 'Pinta a todos los que tengas delante.', damage: 1, restMs: 500, reach: 18 * DEGREE, drops: 1, spread: 0.7 },
+  freezer: { name: 'Congelador', price: 200, hint: 'Deja quieto al monstruo y no se escapa.', damage: 1, freezesMs: 1500, restMs: 400, drops: 1, spread: 0.2 },
+  boomerang: { name: 'Bumerán', price: 250, hint: 'Va y vuelve: sigue apuntando y da dos veces.', damage: 1, restMs: 700, returnsMs: 500, drops: 1, spread: 0.1 },
+  rainbow: { name: 'Arcoíris', hint: 'Cada disparo, de un color. Es el premio del álbum.', damage: 1, restMs: 300, isRainbow: true, drops: 1.3, spread: 0.25 },
 };
 
 export function createTrigger({ restMs, shots = Infinity, reloadMs = 0 }) {

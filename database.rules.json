@@ -23,7 +23,7 @@
               ".validate": "newData.isString() && newData.val().matches(/^(monsters|duel)$/)"
             },
             "weapon": {
-              ".validate": "newData.isString() && newData.val().matches(/^(classic|balloon|burst|shower)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^(classic|balloon|burst|shower|freezer|boomerang|rainbow)$/)"
             },
             "ready": {
               ".validate": "newData.isBoolean()"

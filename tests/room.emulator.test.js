@@ -2,6 +2,7 @@ import { deleteApp } from 'firebase/app';
 import { get, goOffline, ref, set } from 'firebase/database';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectToFirebase, createRoom, joinRoom } from '../src/firebaseRoom.js';
+import { WEAPONS } from '../src/weapons.js';
 
 const config = { apiKey: 'demo', projectId: 'demo-laser', databaseURL: 'https://demo-laser-default-rtdb.firebaseio.com' };
 const connections = [];
@@ -83,11 +84,11 @@ describe('rooms', () => {
     await vi.waitFor(() => expect(state.players.map(({ ready }) => ready)).toEqual([true, undefined]));
   });
 
-  it('tells friends which blaster each player carries in a round', async () => {
+  it.each(Object.keys(WEAPONS))('tells friends that a player carries the %s blaster', async (weapon) => {
     const ana = await createRoom(await device());
     const state = latestState(await joinRoom(await device(), ana.code));
-    ana.enterRound({ startsAt: 1, playerCount: 2, mode: 'monsters', weapon: 'balloon' });
-    await vi.waitFor(() => expect(state.players[0]).toMatchObject({ mode: 'monsters', weapon: 'balloon' }));
+    ana.enterRound({ startsAt: 1, playerCount: 2, mode: 'monsters', weapon });
+    await vi.waitFor(() => expect(state.players[0]).toMatchObject({ mode: 'monsters', weapon }));
   });
 
   it('forgets a player who leaves', async () => {

@@ -1,8 +1,8 @@
 import { BOOST_MS, BOSS_AT_MS } from './battle.js';
+import { isBoss } from './monsters.js';
 
 const SHOWN_AT_ONCE = 3;
 const QUICK_BOSS_MS = 10_000;
-const isBoss = ({ type }) => type === 'boss';
 const isGolden = ({ type }) => type === 'golden';
 const neverSpat = ({ spits }) => spits === 0;
 

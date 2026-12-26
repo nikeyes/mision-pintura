@@ -1,4 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
+import { SPECIES } from '../src/species.js';
 import { WEAPONS } from '../src/weapons.js';
 import { CHALLENGES } from '../src/challenges.js';
 import { coinsFor, openWallet } from '../src/wallet.js';
@@ -45,6 +46,35 @@ test('collects each species that the team defeats, and tells which ones are new'
   expect(wallet.finishMission({ defeated: [small, small], isRecord: false }).discovered).toEqual(['small']);
   expect(wallet.finishMission({ defeated: [small, ghost], isRecord: false }).discovered).toEqual(['ghost']);
   expect(open().album).toEqual({ small: 3, ghost: 1 });
+});
+
+test('remembers which giant and shiny ones it has, and tells which are new', () => {
+  const ghost = { type: 'small', look: 'ghost', at: 1000, spits: 0 };
+  const mission = { defeated: [ghost, { ...ghost, edition: 'giant' }], isRecord: false };
+  expect(open().finishMission(mission).newEditions).toEqual([{ species: 'ghost', edition: 'giant' }]);
+  expect(open().finishMission(mission).newEditions).toEqual([]);
+  expect(open().editions).toEqual({ ghost: ['giant'] });
+});
+
+test('gives the rainbow blaster, which is not for sale, to whoever completes the album', () => {
+  const wallet = open();
+  wallet.earn(10_000);
+  expect(wallet.buy('rainbow')).toBe(false);
+  const last = { type: 'small', at: 1000, spits: 0 };
+  storage.setItem('workshop', JSON.stringify({ album: Object.fromEntries(Object.keys(SPECIES).filter((key) => key !== 'small').map((key) => [key, 1])) }));
+  expect(open().finishMission({ defeated: [last], isRecord: false }).hasWonPrize).toBe(true);
+  expect(open().owned).toContain('rainbow');
+  expect(open().finishMission({ defeated: [last], isRecord: false }).hasWonPrize).toBe(false);
+});
+
+test('only a monster of the album can be the pet, and choosing it again sends it home', () => {
+  storage.setItem('workshop', JSON.stringify({ album: { ghost: 1 } }));
+  open().choosePet('unicorn');
+  expect(open().pet).toBeUndefined();
+  open().choosePet('ghost');
+  expect(open().pet).toBe('ghost');
+  open().choosePet('ghost');
+  expect(open().pet).toBeUndefined();
 });
 
 test('pays a completed challenge once', () => {

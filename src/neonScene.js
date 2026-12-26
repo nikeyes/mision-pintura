@@ -1,12 +1,13 @@
 import {
-  AdditiveBlending, AmbientLight, CanvasTexture, DirectionalLight, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PMREMGenerator,
-  PerspectiveCamera, Scene, Shape, ShapeGeometry, SphereGeometry, Sprite, SpriteMaterial, Vector3, WebGLRenderer,
+  AdditiveBlending, CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
+  PerspectiveCamera, Scene, Shape, ShapeGeometry, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector3, WebGLRenderer,
 } from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { TANK, createBlaster } from './blaster.js';
 import { alignTo, directionOf, eyeFrom, verticalFov } from './eye.js';
 import { MonsterModel } from './monsterModel.js';
+import { RAINBOW } from './species.js';
 import { splatShape } from './splat.js';
+import { lightUp } from './studioLight.js';
 
 const KICK_MS = 220;
 const FLIGHT_MS = 160;
@@ -28,6 +29,9 @@ const TRAIL_MS = 1100;
 
 const splatGeometries = Array.from({ length: 8 }, (_, index) => splatGeometry(index + 1));
 const dropGeometry = new SphereGeometry(0.06, 14, 10);
+const boomerangGeometry = new TorusGeometry(0.22, 0.06, 10, 24, Math.PI * 0.8);
+/** These burst into paint of all colours. */
+const CONFETTI_LOOKS = ['dragon', 'rainbow'];
 
 /** Transparent 3D layer over the camera image: the monster in the room, and the blaster and its paint in front. */
 export class NeonScene {
@@ -55,15 +59,8 @@ export class NeonScene {
   constructor(canvas) {
     this.#renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
     this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    const environment = new PMREMGenerator(this.#renderer).fromScene(new RoomEnvironment(), 0.04);
     this.#renderer.autoClear = false;
-    for (const scene of [this.#scene, this.#room]) {
-      scene.environment = environment.texture;
-      scene.environmentIntensity = 0.5;
-      const sun = new DirectionalLight(0xffffff, 1.5);
-      sun.position.set(-2, 4, 3);
-      scene.add(sun, new AmbientLight(0xffffff, 0.25));
-    }
+    lightUp(this.#renderer, [this.#scene, this.#room]);
     this.#blaster.node.scale.setScalar(0.6);
     this.#blaster.node.add(this.#glowSprite(1.3, [0, 0.4, 0.12]), this.#glowSprite(0.8, [0, 0, -0.95]));
     this.#scene.add(this.#blaster.node);
@@ -135,6 +132,7 @@ export class NeonScene {
     }, this.#room);
 
     const inks = monsterInks(monster.color);
+    const isConfetti = CONFETTI_LOOKS.includes(monster.look) || monster.edition === 'shiny';
     const stain = new Mesh(splatGeometries[monster.id % splatGeometries.length], inks.flat);
     stain.position.copy(position);
     stain.quaternion.copy(quaternion);
@@ -144,7 +142,7 @@ export class NeonScene {
     for (let chunk = 0; chunk < CHUNKS_PER_MONSTER; chunk += 1) {
       const flight = new Vector3(spread(1), spread(1) + 0.6, spread(1)).multiplyScalar(2.4);
       const size = scale.x * (2 + Math.random() * 3);
-      const piece = new Mesh(dropGeometry, inks.shiny);
+      const piece = new Mesh(dropGeometry, isConfetti ? monsterInks(RAINBOW[chunk % RAINBOW.length]).shiny : inks.shiny);
       this.#animate(piece, now + SWELL_MS, BURST_MS, (node, progress) => {
         const seconds = (progress * BURST_MS) / 1000;
         node.position.copy(position).addScaledVector(flight, seconds);
@@ -165,8 +163,8 @@ export class NeonScene {
     }, this.#room, onArrival);
   }
 
-  #addMonster({ id, type, look }) {
-    const model = new MonsterModel(type, look);
+  #addMonster({ id, type, look, edition }) {
+    const model = new MonsterModel(type, look, edition);
     this.#room.add(model.node);
     this.#monsters.set(id, model);
     return model;
@@ -196,9 +194,10 @@ export class NeonScene {
     return Math.hypot(x - middle.x, y - middle.y) <= radius;
   }
 
-  throwPaint({ isHit, now, drops, spread: width }) {
+  throwPaint({ isHit, now, drops, spread: width, returnsMs }) {
     this.#kickedAt = now;
     const from = this.#muzzle();
+    if (returnsMs) this.#throwBoomerang(from, now, FLIGHT_MS + returnsMs);
     for (let drop = 0; drop < DROPS_PER_SHOT; drop += 1) {
       const to = this.#aim.clone().add(new Vector3(spread(width), spread(width), 0));
       this.#animate(this.#createDrop(drops * (1.2 - drop * 0.1)), now + drop * 12, FLIGHT_MS, (node, progress) => {
@@ -207,6 +206,22 @@ export class NeonScene {
       });
     }
     if (isHit) this.#splash(now + FLIGHT_MS, Math.max(1, drops * 0.8));
+  }
+
+  /** It spins to the crosshair, waits there and comes back. */
+  #throwBoomerang(from, now, durationMs) {
+    const boomerang = new Mesh(boomerangGeometry, this.#thrownInk().paint);
+    this.#animate(boomerang, now, durationMs, (node, progress) => {
+      const away = Math.min(1, Math.sin(progress * Math.PI) * 1.6);
+      node.position.lerpVectors(from, this.#aim, away);
+      node.position.x += Math.sin(progress * Math.PI * 2) * 0.5;
+      node.rotation.z = progress * 40;
+    });
+  }
+
+  /** The paint of a shot that comes back. */
+  paintAgain(now) {
+    this.#splash(now, 1);
   }
 
   render(now) {

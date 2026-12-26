@@ -18,7 +18,7 @@ El texto para los jugadores está en `public/legal.html`. Si cambia lo que se gu
 
 - Las imágenes de la cámara ni se envían ni se guardan. En la batalla de pintura, el propio móvil las analiza para saber si hay una persona en la mira, pero no quién es.
 - Una sala son solo sus jugadores: color, aciertos y si están listos desaparecen de Firebase cuando salen o se desconectan.
-- El récord, las monedas, las pistolas, el álbum y los retos se guardan solo en cada móvil. El récord es el mejor resultado de los equipos en los que ha jugado.
+- El récord, las monedas, las pistolas, el álbum, la mascota y los retos se guardan solo en cada móvil. El récord es el mejor resultado de los equipos en los que ha jugado.
 - El usuario anónimo se borra al pulsar «Salir». Si se cierra el navegador sin salir, queda un identificador aleatorio con sus fechas.
 - La cabecera `Content-Security-Policy` de `firebase.json` solo permite conectar con la propia web y con Firebase.
 
@@ -45,7 +45,9 @@ El texto para los jugadores está en `public/legal.html`. Si cambia lo que se gu
 - Vencer monstruos da monedas para comprar pistolas en el taller (`src/weapons.js`). Un monstruo dorado dobla el daño de todos durante unos segundos.
 - La batalla de pintura no da monedas y siempre usa la pistola clásica.
 - Las pistolas son distintas, no mejores: si se cambia una, hay que comprobar que siguen igualadas.
-- El álbum colecciona especies, algunas raras (`src/species.js`). Los retos valen para todo el equipo y salen de tres en tres (`src/challenges.js`).
+- El álbum colecciona especies, algunas raras, y versiones gigantes y brillantes (`src/species.js`). Al completar las especies se gana la pistola Arcoíris, que no se vende.
+- Al tocar un monstruo del álbum se ve en 3D (`src/monsterViewer.js`) y se puede elegir de mascota.
+- En cada misión sale uno de los tres jefes (`src/monsters.js`). Los retos valen para todo el equipo y salen de tres en tres (`src/challenges.js`).
 - Todo se guarda solo en cada móvil (`src/wallet.js`).
 
 ## Licencia

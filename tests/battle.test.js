@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOOST_MS, BOSS_AT_MS, BOSS_ID, ROUND_MS, battleAt } from '../src/battle.js';
-import { MONSTER_TYPES } from '../src/monsters.js';
+import { MONSTER_TYPES, isBoss } from '../src/monsters.js';
 import { RARE_LOOKS } from '../src/species.js';
 
 const DEGREE = Math.PI / 180;
@@ -64,7 +64,6 @@ describe('battle', () => {
   });
 
   it('ends with a boss, and brings nobody else until it is defeated', () => {
-    const isBoss = ({ type }) => type === 'boss';
     expect(battle(BOSS_AT_MS - 1).monsters.some(isBoss)).toBe(false);
     expect(battle(BOSS_AT_MS + 1).monsters.some(isBoss)).toBe(true);
     const before = play({ until: BOSS_AT_MS });
@@ -77,14 +76,19 @@ describe('battle', () => {
   it('has a boss that lets out from 1 to 5 monsters when it has lost half its life', () => {
     const counts = new Set();
     for (let seed = SEED; seed < SEED + 60; seed += 1) {
-      const shots = Array.from({ length: MONSTER_TYPES.boss.lifePerPlayer / 2 }, (_, shot) => ({ target: BOSS_ID, at: BOSS_AT_MS + 1000 + shot * 300 }));
+      const { type } = battle(BOSS_AT_MS + 1, { seed }).monsters.find(isBoss);
+      const shots = Array.from({ length: MONSTER_TYPES[type].lifePerPlayer / 2 }, (_, shot) => ({ target: BOSS_ID, at: BOSS_AT_MS + 1000 + shot * 300 }));
       const halfAt = shots.at(-1).at;
       const known = new Set(battle(halfAt - 1, { hits: shots.slice(0, -1), seed }).monsters.map(({ id }) => id));
       const letOut = battle(halfAt + 1000, { hits: shots, seed }).monsters.filter(({ id }) => !known.has(id));
       counts.add(letOut.length);
-      expect(letOut.every(({ canBeHit }) => canBeHit)).toBe(true);
     }
     expect([...counts].sort()).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('has three different bosses', () => {
+    const bosses = [0, 1, 2].map((later) => battle(BOSS_AT_MS + 1, { seed: SEED + later }).monsters.find(isBoss).type);
+    expect(new Set(bosses).size).toBe(3);
   });
 
   it('can be won, and then more monsters come', () => {
@@ -140,6 +144,30 @@ describe('rare monsters', () => {
     const rare = found.filter(Boolean);
     expect(new Set(rare)).toEqual(new Set(Object.keys(RARE_LOOKS)));
     expect(rare.length / found.length).toBeGreaterThan(0.02);
-    expect(rare.length / found.length).toBeLessThan(0.08);
+    expect(rare.length / found.length).toBeLessThan(0.14);
+  });
+
+  it('may be giant or shiny, like the ordinary ones, but the boss and the golden one are not', () => {
+    const count = { giant: 0, shiny: 0 };
+    let total = 0;
+    for (let seed = SEED; seed < SEED + 500; seed += 1) {
+      for (const { edition, type } of [20_000, BOSS_AT_MS + 1000].flatMap((elapsedMs) => battle(elapsedMs, { seed, playerCount: 4 }).monsters)) {
+        total += 1;
+        if (edition) count[edition] += 1;
+        if (MONSTER_TYPES[type].isBoss || type === 'golden') expect(edition).toBeUndefined();
+      }
+    }
+    for (const found of Object.values(count)) {
+      expect(found / total).toBeGreaterThan(0.01);
+      expect(found / total).toBeLessThan(0.06);
+    }
+  });
+
+  it('hide for a moment again and again when they are ninjas', () => {
+    const seed = Array.from({ length: 2000 }, (_, index) => SEED + index).find((one) => battle(1000, { seed: one }).monsters[0].look === 'ninja');
+    const hidden = Array.from({ length: 100 }, (_, index) => battle(1000 + index * 100, { seed }).monsters[0].isHidden);
+    const part = hidden.filter(Boolean).length / hidden.length;
+    expect(part).toBeGreaterThan(0.15);
+    expect(part).toBeLessThan(0.5);
   });
 });

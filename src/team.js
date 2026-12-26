@@ -8,7 +8,7 @@ import { isRoundActive } from './round.js';
 import { element, showGame, showScreen } from './screens.js';
 import { playPop, playVictory } from './sound.js';
 import { buildTower } from './tower.js';
-import { finishMission, nextChallenge, ownWeapon, renderWorkshop } from './workshop.js';
+import { finishMission, nextChallenge, ownWeapon, renderAlbum, renderPet, renderWorkshop } from './workshop.js';
 import { WEAPONS } from './weapons.js';
 
 const firebaseConfig = import.meta.env.VITE_FIREBASE_CONFIG;
@@ -79,7 +79,10 @@ export function visitWorkshop() {
   showScreen('workshop');
 }
 
-export const leaveWorkshop = changeGame;
+export function visitAlbum() {
+  renderAlbum();
+  showScreen('album');
+}
 
 /** Friends may have come or gone since the last duel, and the lobby tells who is there. */
 export const playAgain = () =>
@@ -169,8 +172,9 @@ const isDuelOfOthers = ({ mode, startsAt, playerCount }) =>
 function rememberHits() {
   for (const player of state.players) {
     if (player.round !== currentRound.startsAt) continue;
+    const weapon = WEAPONS[player.weapon ?? 'classic'];
     currentRound.hits.set(player.uid, player.hits.map((hit) => ({
-      ...hit, shooter: numberOf(player), damage: WEAPONS[player.weapon ?? 'classic'].damage,
+      ...hit, shooter: numberOf(player), damage: weapon.damage, freezesMs: weapon.freezesMs,
     })));
   }
 }
@@ -184,6 +188,7 @@ function countDown({ mode, startsAt, playerCount }) {
   currentRound = thisRound;
   room.enterRound({ mode, startsAt, playerCount, weapon });
   showGame(mode);
+  renderPet();
   element('next-challenge').textContent = nextChallenge() ? `Reto: ${nextChallenge()}` : '';
   showScreen('countdown');
   let shown;

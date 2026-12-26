@@ -52,7 +52,7 @@ input { width: 100%; min-width: 0; min-height: 52px; padding: 0 14px; border: 2p
 body[data-screen="countdown"] #menus { background: none; }
 body[data-screen="countdown"] :is(#ink, #notice) { display: none; }
 #room-label { position: fixed; z-index: 1; left: var(--side); bottom: calc(env(safe-area-inset-bottom) + 14px); margin: 0; font: 16px var(--display); color: #fff; text-shadow: 0 0 4px var(--night), 0 0 8px var(--night); pointer-events: none; }
-body:is([data-screen="menu"], [data-screen="lobby"], [data-screen="workshop"]) #room-label { display: none; }
+body:is([data-screen="menu"], [data-screen="lobby"], [data-screen="workshop"], [data-screen="album"], [data-screen="monster"]) #room-label { display: none; }
 #menus #countdown-number { position: fixed; inset: 0; display: grid; place-items: center; font: 150px/1 var(--display); color: #fff; text-shadow: 0 0 12px var(--magenta), 0 0 50px var(--magenta); }
 #menus [data-for="countdown"] > [data-mode] { position: fixed; inset: calc(env(safe-area-inset-top) + 24px) var(--side) auto; font: 20px/1.4 var(--display); }
 #colors { display: flex; gap: 14px; }
@@ -64,6 +64,8 @@ body:is([data-screen="menu"], [data-screen="lobby"], [data-screen="workshop"]) #
 #ranking li { padding: 14px 18px; border: 2px solid var(--paint); border-radius: 14px; background: var(--panel); text-align: left; }
 #ranking strong { display: block; font: 22px/1.4 var(--display); color: var(--paint); }
 
+.pair { display: flex; align-items: center; gap: 12px; width: 100%; }
+.pair > * { flex: 1; }
 #coins, #earned { font: 24px var(--display); color: var(--gold); }
 .weapon { display: grid; grid-template-columns: 104px 1fr; gap: 2px 14px; align-items: center; padding: 10px 14px; background: var(--panel); border-color: #4a3f86; color: #fff; box-shadow: none; text-align: left; }
 .weapon svg { grid-row: 1 / 4; width: 100%; color: var(--magenta); }
@@ -78,12 +80,20 @@ body:is([data-screen="menu"], [data-screen="lobby"], [data-screen="workshop"]) #
 #challenges, #album, #news { width: 100%; margin: 0; padding: 0; list-style: none; }
 #challenges { display: grid; gap: 8px; }
 #challenges li { padding: 10px 14px; border-radius: 12px; background: var(--panel); text-align: left; }
-#album { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.card { display: grid; justify-items: center; padding: 18px 4px 8px; border-radius: 12px; background: var(--panel); }
+#album { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 8px; }
+.card, .card:disabled { display: grid; justify-items: center; align-content: start; min-height: 0; padding: 16px 0 6px; border: 0; border-radius: 12px; background: var(--panel); color: #fff; box-shadow: none; }
 .card svg { width: 60%; overflow: visible; }
-.card strong { margin-top: 6px; font: 14px var(--display); }
-.card small { font-size: 12px; color: #cfc9ea; }
-.is-missing svg { opacity: .6; }
+.card strong { margin-top: 6px; font: 12px var(--display); }
+.card small { min-height: 15px; font: 12px system-ui, sans-serif; color: #cfc9ea; }
+.card b { color: var(--gold); }
+.card:disabled svg { opacity: .6; }
+#monster-canvas { width: 100%; height: min(320px, 45dvh); touch-action: none; }
+#editions button { min-height: 48px; padding: 8px 4px; font-size: 15px; }
+#editions button:disabled { background: var(--panel); color: #8f88b8; }
+#editions button[aria-pressed="true"], #choose-pet[aria-pressed="true"] { border-color: var(--gold); background: var(--panel); color: var(--gold); }
+#pet { position: absolute; left: var(--side); bottom: calc(env(safe-area-inset-bottom) + 48px); width: 76px; pointer-events: none; }
+#pet svg { display: block; overflow: visible; animation: breathe 1.4s ease-in-out infinite alternate; transform-origin: bottom; }
+@keyframes breathe { to { transform: scale(1.05, .94); } }
 #news { display: grid; gap: 4px; font-size: 15px; color: var(--green); text-shadow: 0 0 4px var(--night), 0 0 4px var(--night), 0 0 8px var(--night); }
 #news:empty { display: none; }
 #next-challenge { display: block; margin-top: 12px; font-weight: 400; color: var(--gold); }
@@ -106,6 +116,7 @@ body:is([data-screen="menu"], [data-screen="lobby"], [data-screen="workshop"]) #
 /* Nothing moves, but everything still appears at its moment. */
 @media (prefers-reduced-motion: reduce) {
   .brick, .record-line, .total, #result, #menus .is-record::before { animation-name: appear !important; }
+  #pet svg { animation: none; }
 }
 @keyframes appear { from { opacity: 0; } }
 
@@ -113,7 +124,7 @@ body:is([data-screen="menu"], [data-screen="lobby"], [data-screen="workshop"]) #
 /* The game with coins is also against monsters. */
 body:not([data-mode="duel"]) [data-mode="duel"], body[data-mode="duel"] [data-mode="monsters"] { display: none !important; }
 body[data-screen="playing"] #menus { display: none; }
-body:not([data-screen="playing"]) :is(#hud, #scene, #slime, #overlay, #life-bar) { visibility: hidden; }
+body:not([data-screen="playing"]) :is(#hud, #scene, #slime, #overlay, #life-bar, #pet) { visibility: hidden; }
 
 /* A phone turned on its side: two columns, so everything fits without scrolling. */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -131,5 +142,6 @@ body:not([data-screen="playing"]) :is(#hud, #scene, #slime, #overlay, #life-bar)
   #menus h1 { margin: 0; font-size: 32px; }
   #menus h1 br { display: none; }
   #menus #room-code { font-size: 44px; }
+  #monster-canvas { height: calc(100dvh - 90px); }
   button, input { min-height: 48px; padding-block: 8px; }
 }

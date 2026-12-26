@@ -1,6 +1,6 @@
-import { comfortablePitch, liveMonster, monsterAt, placeAt } from './monsters.js';
+import { MONSTER_TYPES, comfortablePitch, liveMonster, monsterAt, placeAt } from './monsters.js';
 import { seededRandom } from './seededRandom.js';
-import { RARE_LOOKS, rareLook } from './species.js';
+import { EDITIONS, RARE_LOOKS, pickByChance } from './species.js';
 
 export const ROUND_MS = 60_000;
 export const BOSS_AT_MS = 38_000;
@@ -14,27 +14,40 @@ const GOLDEN_ID = 9500;
 const DEGREE = Math.PI / 180;
 const EASY_TYPES = ['small', 'scared', 'fast'];
 const MIXED_TYPES = ['fat', 'fast', 'scared', 'fat', 'small'];
+const BOSS_TYPES = Object.keys(MONSTER_TYPES).filter((type) => MONSTER_TYPES[type].isBoss);
+// A ninja disappears for a moment, again and again, but it can still be hit.
+const NINJA_EVERY_MS = 2600;
+const NINJA_HIDES_MS = 900;
 
 /**
- * All the monsters at a moment. It depends only on the hits, `{ target, at, damage }`, that all phones share,
+ * All the monsters at a moment. It depends only on the hits, `{ target, at, damage, freezesMs }`, that all phones share,
  * so every phone shows the same battle and nobody has to send it.
- * A few monsters have a rare look, and a golden one passes by. Whoever catches it doubles the damage of everybody for `boostMs`.
+ * A few monsters have a rare look or are giant or shiny, and a golden one passes by. Whoever catches it doubles the damage of everybody for `boostMs`.
  */
 export function battleAt({ seed, playerCount, hits, elapsedMs }) {
   const golden = goldenStory({ seed, playerCount, hits });
   const boostedFrom = golden.defeatedAt ?? Infinity;
   const isBoosted = (at) => at > boostedFrom && at <= boostedFrom + BOOST_MS;
   const hitsOf = {};
-  for (const { target, at, damage = 1 } of hits) (hitsOf[target] ??= []).push({ at, damage: isBoosted(at) ? damage * 2 : damage });
+  for (const { target, at, damage = 1, freezesMs = 0 } of hits) (hitsOf[target] ??= []).push({ at, damage: isBoosted(at) ? damage * 2 : damage, freezesMs });
   const live = (monster) =>
-    liveMonster({ seed, playerCount, ...monster, hits: (hitsOf[monster.id] ?? []).sort((a, b) => a.at - b.at || a.damage - b.damage) });
+    liveMonster({ seed, playerCount, ...monster, hits: (hitsOf[monster.id] ?? []).sort(byTime) });
   const appearance = (story, at) => {
     const monster = monsterAt(story, at);
-    const isOrdinary = story !== boss && story !== golden;
-    const look = isOrdinary ? rareLook(seededRandom(seed - story.id)()) : undefined;
-    return look ? { ...monster, look, color: RARE_LOOKS[look].color } : monster;
+    if (story === boss || story === golden) return monster;
+    const random = seededRandom(seed - story.id);
+    const look = pickByChance(RARE_LOOKS, random());
+    const edition = pickByChance(EDITIONS, random());
+    return {
+      ...monster,
+      look,
+      edition,
+      color: RARE_LOOKS[look]?.color ?? monster.color,
+      radius: monster.radius * (EDITIONS[edition]?.growth ?? 1),
+      isHidden: look === 'ninja' && at % NINJA_EVERY_MS < NINJA_HIDES_MS,
+    };
   };
-  const boss = live({ id: BOSS_ID, type: 'boss', arrivesAt: BOSS_AT_MS, place: { yaw: 0, pitch: 8 * DEGREE } });
+  const boss = live({ id: BOSS_ID, type: BOSS_TYPES[seed % BOSS_TYPES.length], arrivesAt: BOSS_AT_MS, place: { yaw: 0, pitch: 8 * DEGREE } });
   const stories = laneOpenings(playerCount).flatMap((opensAt, lane, { length }) =>
     laneStories({ lane, opensAt, middle: (lane / length) * 360, seed, live, elapsedMs, bossDefeatedAt: boss.defeatedAt }));
   if (elapsedMs >= BOSS_AT_MS) stories.push(boss, ...letOutBy(boss, seed, live));
@@ -49,6 +62,8 @@ export function battleAt({ seed, playerCount, hits, elapsedMs }) {
   };
 }
 
+const byTime = (a, b) => a.at - b.at || a.damage - b.damage || a.freezesMs - b.freezesMs;
+
 function goldenStory({ seed, playerCount, hits }) {
   const random = seededRandom(seed + GOLDEN_ID);
   const arrivesAt = GOLDEN_AT_MS + Math.round(random() * 4000);
@@ -57,8 +72,8 @@ function goldenStory({ seed, playerCount, hits }) {
     place: { yaw: (random() - 0.5) * 120 * DEGREE, pitch: comfortablePitch(random) },
     hits: hits
       .filter(({ target, at }) => target === GOLDEN_ID && at < arrivesAt + GOLDEN_STAYS_MS)
-      .map(({ at, damage = 1 }) => ({ at, damage }))
-      .sort((a, b) => a.at - b.at || a.damage - b.damage),
+      .map(({ at, damage = 1, freezesMs = 0 }) => ({ at, damage, freezesMs }))
+      .sort(byTime),
   });
 }
 

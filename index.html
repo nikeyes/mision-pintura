@@ -19,6 +19,7 @@
       <div data-mode="duel"><small>Vida</small><span id="own-life">150</span></div>
       <div><small>Tiempo</small><span id="time">60</span></div>
     </div>
+    <div id="pet" data-mode="monsters" aria-hidden="true"></div>
     <div id="life-bar"><div id="life"></div></div>
   </main>
 
@@ -54,7 +55,10 @@
       </div>
       <div class="column">
         <button id="start-mission">Contra monstruos</button>
-        <button class="secondary" data-workshop>Taller y álbum</button>
+        <div class="pair">
+          <button class="secondary" data-go="workshop">Taller</button>
+          <button class="secondary" data-go="album">Álbum</button>
+        </div>
         <p>Si un monstruo hincha los mofletes, dale antes de que escupa. Toca el tanque de la pistola para cambiar de color. Si te manchan, frota la pantalla.</p>
         <div class="column" id="duel">
           <button id="start-duel">Batalla de pintura</button>
@@ -78,8 +82,11 @@
       <ul id="ranking" data-mode="duel"></ul>
       <div class="column">
         <button id="mission-again">Otra vez</button>
-        <button class="secondary" data-workshop data-mode="monsters">Taller y álbum</button>
-        <button id="change-game" class="secondary">Cambiar de juego</button>
+        <div class="pair" data-mode="monsters">
+          <button class="secondary" data-go="workshop">Taller</button>
+          <button class="secondary" data-go="album">Álbum</button>
+        </div>
+        <button id="change-game" class="secondary" data-go="lobby">Cambiar de juego</button>
         <button class="link" data-back>Salir</button>
       </div>
     </section>
@@ -88,15 +95,34 @@
       <div class="column">
         <h2>Taller</h2>
         <p id="coins"></p>
-        <button id="leave-workshop">Listo</button>
+        <button data-go="lobby">Listo</button>
         <h2>Retos</h2>
         <ul id="challenges"></ul>
       </div>
       <div class="column">
         <h2>Pistolas</h2>
         <div class="column" id="weapons"></div>
-        <h2>Álbum: <span id="album-count"></span></h2>
-        <ul id="album"></ul>
+      </div>
+    </section>
+
+    <section data-for="album" hidden>
+      <div class="pair">
+        <h2>Álbum <span id="album-count"></span></h2>
+        <button data-go="lobby">Listo</button>
+      </div>
+      <div id="album"></div>
+    </section>
+
+    <section data-for="monster" hidden>
+      <div class="column">
+        <h2 id="monster-name"></h2>
+        <canvas id="monster-canvas" aria-label="Monstruo en 3D. Gíralo con el dedo."></canvas>
+      </div>
+      <div class="column">
+        <p>Gíralo con el dedo. ¡Y tócalo!</p>
+        <div class="pair" id="editions"></div>
+        <button id="choose-pet"></button>
+        <button class="secondary" data-go="album">Volver al álbum</button>
       </div>
     </section>
 
