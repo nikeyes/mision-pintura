@@ -2,7 +2,8 @@ import { ROUND_MS, battleAt } from './battle.js';
 import { angleBetween, isAimedAt } from './monsters.js';
 import { element } from './screens.js';
 import { playBurst, playEscape, playPuff, playRoar, playSpit, playSplat, playVictory } from './sound.js';
-import { crosshair, enterStage, firePaint, leaveStage, overlay, scene, slime, turnEye } from './stage.js';
+import { WEAPONS } from './weapons.js';
+import { blasterCharge, crosshair, enterStage, firePaint, leaveStage, overlay, scene, slime, turnEye } from './stage.js';
 
 export { closeCamera, openCamera } from './stage.js';
 
@@ -14,12 +15,14 @@ const IN_FRONT = Math.PI / 6;
 
 /**
  * Starts with the phone aiming at the place that everybody chose.
+ * `weapon` is the blaster of this player. With `hasSurprises`, there are rare monsters and a golden one.
  * `elapsedMs()` and `teamHits()` are shared, so every phone shows the same battle.
  */
-export function playRound({ seed, playerCount, color, elapsedMs, teamHits, onHit, onTankTouched, onOver }) {
-  const battleNow = () => battleAt({ seed, playerCount, hits: teamHits(), elapsedMs: Math.min(elapsedMs(), ROUND_MS) });
+export function playRound({ seed, playerCount, color, weapon, hasSurprises, elapsedMs, teamHits, onHit, onTankTouched, onOver }) {
+  const battleNow = () => battleAt({ seed, playerCount, hasSurprises, hits: teamHits(), elapsedMs: Math.min(elapsedMs(), ROUND_MS) });
   const round = { pullTrigger, onTankTouched };
-  let target;
+  const { reach } = WEAPONS[weapon];
+  let targets = [];
   let shown = battleNow();
   let sawMonsterAt = performance.now();
   let isTimeUp = false;
@@ -30,7 +33,7 @@ export function playRound({ seed, playerCount, color, elapsedMs, teamHits, onHit
       scene.burstMonster(monster, now);
       overlay.showMessage(monster.type === 'boss' ? '¡Jefe vencido!' : '+1', now);
       playBurst();
-      if (monster.type === 'boss') playVictory();
+      if (['boss', 'golden'].includes(monster.type)) playVictory();
     }
     for (const monster of monsters) {
       const before = shown.monsters.find(({ id }) => id === monster.id);
@@ -39,6 +42,14 @@ export function playRound({ seed, playerCount, color, elapsedMs, teamHits, onHit
         if (monster.type === 'boss') {
           overlay.showMessage('¡Llega el jefe!', now);
           playRoar();
+        }
+        if (monster.look) {
+          overlay.showMessage('¡Un monstruo raro!', now);
+          playEscape();
+        }
+        if (monster.type === 'golden') {
+          overlay.showMessage('¡Dorado! ¡A por él!', now);
+          playEscape();
         }
         continue;
       }
@@ -66,7 +77,9 @@ export function playRound({ seed, playerCount, color, elapsedMs, teamHits, onHit
   }
 
   function pullTrigger() {
-    if (firePaint({ isHit: Boolean(target) }) && target) onHit({ target: target.id, at: Math.round(elapsedMs()) });
+    if (!firePaint({ isHit: targets.length > 0 })) return;
+    // The room keeps one hit for each millisecond.
+    targets.forEach(({ id }, index) => onHit({ target: id, at: Math.round(elapsedMs()) + index }));
   }
 
   function playFrame(now) {
@@ -76,7 +89,7 @@ export function playRound({ seed, playerCount, color, elapsedMs, teamHits, onHit
       return;
     }
     const battle = battleNow();
-    const { monsters, defeated } = battle;
+    const { monsters, defeated, boostMs } = battle;
     const eye = turnEye();
     announceChanges(battle, eye, now);
     shown = battle;
@@ -88,20 +101,27 @@ export function playRound({ seed, playerCount, color, elapsedMs, teamHits, onHit
     const nearestFirst = [...monsters].sort((a, b) => angleBetween(eye, a) - angleBetween(eye, b));
     const [nearest] = nearestFirst;
     if (!nearest || angleBetween(eye, nearest) < IN_FRONT) sawMonsterAt = now;
-    target = isTimeUp ? undefined : nearestFirst.find((monster) => monster.canBeHit && isAimedAt(eye, monster));
+    const inCrosshair = isTimeUp ? [] : nearestFirst.filter((monster) => monster.canBeHit && isAimedAt(eye, monster, reach));
+    targets = reach ? inCrosshair : inCrosshair.slice(0, 1);
+    const [target] = targets;
+    const golden = monsters.find(({ type }) => type === 'golden');
+    const isGoldenAway = golden && angleBetween(eye, golden) > IN_FRONT;
+    const guide = isGoldenAway ? golden : (now - sawMonsterAt > ARROW_AFTER_MS ? nearest : undefined);
     scene.placeMonsters(monsters, now);
     scene.render(now);
     overlay.draw({
       crosshair: crosshair(),
-      arrowAngle: now - sawMonsterAt > ARROW_AFTER_MS ? angleOnScreen(eye, nearest) : undefined,
+      arrowAngle: guide && angleOnScreen(eye, guide),
       color: target?.color,
+      charge: blasterCharge(now),
+      banner: boostMs ? `¡Doble daño! ${Math.ceil(boostMs / 1000)}` : undefined,
       now,
     });
     element('defeated').textContent = defeated.length;
     element('time').textContent = Math.max(0, Math.ceil((ROUND_MS - elapsedMs()) / 1000));
     showLife(target ?? monsters.find(({ type }) => type === 'boss'));
   }
-  enterStage(round, { color, playFrame });
+  enterStage(round, { color, weapon, playFrame });
   return {
     stop: () => leaveStage(round),
     setColor: (newColor) => scene.setColor(newColor),

@@ -1,35 +1,66 @@
 import { comfortablePitch, liveMonster, monsterAt, placeAt } from './monsters.js';
 import { seededRandom } from './seededRandom.js';
+import { RARE_LOOKS, rareLook } from './species.js';
 
 export const ROUND_MS = 60_000;
 export const BOSS_AT_MS = 38_000;
+const GOLDEN_AT_MS = 23_000;
+const GOLDEN_STAYS_MS = 8000;
+export const BOOST_MS = 8000;
 const MIX_AT_MS = 15_000;
 const NEXT_AFTER_MS = 900;
 export const BOSS_ID = 9000;
+const GOLDEN_ID = 9500;
 const DEGREE = Math.PI / 180;
 const EASY_TYPES = ['small', 'scared', 'fast'];
 const MIXED_TYPES = ['fat', 'fast', 'scared', 'fat', 'small'];
 
 /**
- * All the monsters at a moment. It depends only on the hits, `{ target, at }`, that all phones share,
+ * All the monsters at a moment. It depends only on the hits, `{ target, at, damage }`, that all phones share,
  * so every phone shows the same battle and nobody has to send it.
+ * With `hasSurprises`, a few monsters have a rare look, and a golden one passes by.
+ * Whoever catches it doubles the damage of everybody for `boostMs`.
  */
-export function battleAt({ seed, playerCount, hits, elapsedMs }) {
-  const hitTimes = {};
-  for (const { target, at } of hits) (hitTimes[target] ??= []).push(at);
+export function battleAt({ seed, playerCount, hits, elapsedMs, hasSurprises = false }) {
+  const golden = hasSurprises ? goldenStory({ seed, playerCount, hits }) : undefined;
+  const boostedFrom = golden?.defeatedAt ?? Infinity;
+  const isBoosted = (at) => at > boostedFrom && at <= boostedFrom + BOOST_MS;
+  const hitsOf = {};
+  for (const { target, at, damage = 1 } of hits) (hitsOf[target] ??= []).push({ at, damage: isBoosted(at) ? damage * 2 : damage });
   const live = (monster) =>
-    liveMonster({ seed, playerCount, ...monster, hits: (hitTimes[monster.id] ?? []).sort((a, b) => a - b) });
+    liveMonster({ seed, playerCount, ...monster, hits: (hitsOf[monster.id] ?? []).sort((a, b) => a.at - b.at || a.damage - b.damage) });
+  const appearance = (story, at) => {
+    const monster = monsterAt(story, at);
+    const isOrdinary = story !== boss && story !== golden;
+    const look = hasSurprises && isOrdinary ? rareLook(seededRandom(seed - story.id)()) : undefined;
+    return look ? { ...monster, look, color: RARE_LOOKS[look].color } : monster;
+  };
   const boss = live({ id: BOSS_ID, type: 'boss', arrivesAt: BOSS_AT_MS, place: { yaw: 0, pitch: 8 * DEGREE } });
   const stories = laneOpenings(playerCount).flatMap((opensAt, lane, { length }) =>
     laneStories({ lane, opensAt, middle: (lane / length) * 360, seed, live, elapsedMs, bossDefeatedAt: boss.defeatedAt }));
   if (elapsedMs >= BOSS_AT_MS) stories.push(boss, ...letOutBy(boss, seed, live));
+  if (golden && elapsedMs >= golden.leavesAt && (golden.defeatedAt || elapsedMs < golden.leavesAt + GOLDEN_STAYS_MS)) stories.push(golden);
   return {
-    monsters: stories.filter(({ defeatedAt }) => defeatedAt === undefined).map((story) => monsterAt(story, elapsedMs)),
+    boostMs: isBoosted(elapsedMs) ? boostedFrom + BOOST_MS - elapsedMs : 0,
+    monsters: stories.filter(({ defeatedAt }) => defeatedAt === undefined).map((story) => appearance(story, elapsedMs)),
     defeated: stories
       .filter(({ defeatedAt }) => defeatedAt !== undefined)
-      .map((story) => ({ ...monsterAt(story, story.defeatedAt), at: story.defeatedAt }))
+      .map((story) => ({ ...appearance(story, story.defeatedAt), at: story.defeatedAt }))
       .sort((a, b) => a.at - b.at || a.id - b.id),
   };
+}
+
+function goldenStory({ seed, playerCount, hits }) {
+  const random = seededRandom(seed + GOLDEN_ID);
+  const arrivesAt = GOLDEN_AT_MS + Math.round(random() * 4000);
+  return liveMonster({
+    id: GOLDEN_ID, type: 'golden', seed, playerCount, arrivesAt,
+    place: { yaw: (random() - 0.5) * 120 * DEGREE, pitch: comfortablePitch(random) },
+    hits: hits
+      .filter(({ target, at }) => target === GOLDEN_ID && at < arrivesAt + GOLDEN_STAYS_MS)
+      .map(({ at, damage = 1 }) => ({ at, damage }))
+      .sort((a, b) => a.at - b.at || a.damage - b.damage),
+  });
 }
 
 /** Each lane is a part of the room where one monster follows another: one for each player, and two more later. */
@@ -62,7 +93,7 @@ function typeOf({ lane, turn, arrivesAt, random }) {
 
 /** From 1 to 5 monsters of any easy type, once the boss has lost half its life. */
 function letOutBy(boss, seed, live) {
-  const arrivesAt = boss.hits[boss.fullLife / 2 - 1];
+  const arrivesAt = boss.halfLifeAt;
   if (!arrivesAt) return [];
   const from = placeAt(boss, arrivesAt);
   const random = seededRandom(seed + boss.id);

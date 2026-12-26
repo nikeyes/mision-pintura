@@ -19,16 +19,16 @@ export function createLocalRoom() {
       player = { ...player, ...changes };
       publish();
     },
-    enterRound({ startsAt }) {
-      player = { ...player, round: startsAt, hits: [] };
+    enterRound({ startsAt, weapon }) {
+      player = { ...player, round: startsAt, weapon, hits: [] };
       publish();
     },
     addHit(hit) {
       player = { ...player, hits: [...player.hits, hit] };
       publish();
     },
-    async startRound() {
-      round = { mode: 'monsters', startsAt: Date.now() + COUNTDOWN_MS, playerCount: 1 };
+    async startRound(mode) {
+      round = { mode, startsAt: Date.now() + COUNTDOWN_MS, playerCount: 1 };
       publish();
     },
     async leave() {

@@ -3,8 +3,9 @@ import { FLEE_MS, MONSTER_TYPES, angleBetween, isAimedAt, liveMonster, monsterAt
 
 const DEGREE = Math.PI / 180;
 const LANDED = 1000;
-const born = (type, hits = [], options) =>
-  liveMonster({ id: 10, type, seed: 1_800_000_000_123, playerCount: 1, arrivesAt: 0, place: { yaw: 0, pitch: 0 }, hits, ...options });
+const shots = (times, damage = 1) => times.map((at) => ({ at, damage }));
+const born = (type, times = [], { damage, ...options } = {}) =>
+  liveMonster({ id: 10, type, seed: 1_800_000_000_123, playerCount: 1, arrivesAt: 0, place: { yaw: 0, pitch: 0 }, hits: shots(times, damage), ...options });
 const every = (step, count, start = LANDED) => Array.from({ length: count }, (_, index) => start + index * step);
 
 describe('monster', () => {
@@ -18,6 +19,11 @@ describe('monster', () => {
   it('cannot be hit before it has arrived', () => {
     expect(monsterAt(born('small', [100]), 2000).life).toBe(1);
     expect(monsterAt(born('small'), 100).canBeHit).toBe(false);
+  });
+
+  it('loses more life with a stronger hit', () => {
+    expect(born('small', [LANDED], { damage: 3 }).defeatedAt).toBe(LANDED);
+    expect(monsterAt(born('fat', [LANDED], { damage: 3 }), 2000).life).toBeCloseTo(0.5);
   });
 
   it('needs more hits from more friends only when it is the boss', () => {
@@ -47,6 +53,11 @@ describe('scared monster', () => {
     expect(flying.life).toBeCloseTo(lifeLeft);
     expect(after).toMatchObject({ isFleeing: false, canBeHit: true });
     expect(after.life).toBeCloseTo(lifeLeft);
+  });
+
+  it('flees also when a strong hit takes more life than needed', () => {
+    const strong = born('scared', [LANDED], { damage: 3 });
+    expect(monsterAt(strong, LANDED + 100).isFleeing).toBe(true);
   });
 
   it('flees again to another place when it is found', () => {
@@ -86,6 +97,11 @@ describe('attack', () => {
 
   it('is not stopped by an earlier hit', () => {
     expect(monsterAt(born('fat', [landsAt + 100]), spitsAt + 100).spits).toBe(1);
+  });
+
+  it('of the boss is stopped by one strong hit', () => {
+    const bossSpitsAt = born('boss').landsAt + MONSTER_TYPES.boss.attackEveryMs;
+    expect(monsterAt(born('boss', [bossSpitsAt - 1000], { damage: 3 }), bossSpitsAt + 1).spits).toBe(0);
   });
 
   it('of the boss needs several hits to stop', () => {

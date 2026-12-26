@@ -4,8 +4,8 @@ import { Overlay } from './overlay.js';
 import { element } from './screens.js';
 import { Slime } from './slime.js';
 import { playPop, playSplat } from './sound.js';
+import { WEAPONS, createTrigger } from './weapons.js';
 
-const FIRE_COOLDOWN_MS = 300;
 const CAMERA_CHECK_MS = 1000;
 
 const video = element('camera');
@@ -16,8 +16,10 @@ export const slime = new Slime(element('slime'));
 
 // The round being played: { pullTrigger, onTankTouched }.
 let current;
-let firedAt;
+let blaster;
+let trigger;
 let finger;
+let isPressed = false;
 
 export const stageSize = () => ({ width: stage.clientWidth, height: stage.clientHeight });
 export const crosshair = () => ({ x: stage.clientWidth / 2, y: stage.clientHeight / 2 });
@@ -66,14 +68,17 @@ export function closeCamera() {
 }
 
 /** Starts a round with the phone aiming at its front, and calls `playFrame` until the round is left. */
-export function enterStage(round, { color, playFrame }) {
+export function enterStage(round, { color, weapon = 'classic', playFrame }) {
   current = round;
-  firedAt = -Infinity;
+  blaster = WEAPONS[weapon];
+  trigger = createTrigger(blaster);
+  isPressed = false;
   slime.clear();
-  scene.reset(color, phoneTurn(), screenAngle());
+  scene.reset({ color, weapon }, phoneTurn(), screenAngle());
   resize();
   (function frame() {
     if (current !== round) return;
+    if (isPressed && blaster.isAutomatic) round.pullTrigger();
     playFrame(performance.now());
     requestAnimationFrame(frame);
   })();
@@ -88,9 +93,8 @@ export const isOnStage = (round) => current === round;
 /** Throws paint and returns whether it could, because the blaster needs a moment between shots. */
 export function firePaint({ isHit }) {
   const now = performance.now();
-  if (now - firedAt < FIRE_COOLDOWN_MS) return false;
-  firedAt = now;
-  scene.throwPaint({ isHit, now });
+  if (!trigger.fire(now)) return false;
+  scene.throwPaint({ isHit, now, ...blaster });
   playPop();
   if (isHit) {
     playSplat();
@@ -98,6 +102,9 @@ export function firePaint({ isHit }) {
   }
   return true;
 }
+
+/** From 0 to 1, how ready the blaster is to shoot again. */
+export const blasterCharge = (now) => trigger.charge(now);
 
 /** Copies the square of the camera image around the crosshair, as wide as the screen. */
 export function squareInCrosshair(side) {
@@ -113,7 +120,10 @@ function touchStage({ clientX, clientY }) {
   if (!current) return;
   finger = { x: clientX, y: clientY };
   if (current.onTankTouched && scene.isTankAt(finger)) current.onTankTouched();
-  else current.pullTrigger();
+  else {
+    isPressed = true;
+    current.pullTrigger();
+  }
 }
 
 function rubStage({ clientX, clientY, buttons }) {
@@ -130,6 +140,7 @@ function resize() {
 
 stage.addEventListener('pointerdown', touchStage);
 stage.addEventListener('pointermove', rubStage);
+for (const end of ['pointerup', 'pointercancel']) stage.addEventListener(end, () => { isPressed = false; });
 window.addEventListener('resize', resize);
 // The video changes its shape a moment after the screen when the phone is turned.
 video.addEventListener('resize', resize);

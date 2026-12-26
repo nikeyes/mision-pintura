@@ -83,6 +83,13 @@ describe('rooms', () => {
     await vi.waitFor(() => expect(state.players.map(({ ready }) => ready)).toEqual([true, undefined]));
   });
 
+  it('tells friends which blaster each player carries in a round', async () => {
+    const ana = await createRoom(await device());
+    const state = latestState(await joinRoom(await device(), ana.code));
+    ana.enterRound({ startsAt: 1, playerCount: 2, mode: 'workshop', weapon: 'balloon' });
+    await vi.waitFor(() => expect(state.players[0]).toMatchObject({ mode: 'workshop', weapon: 'balloon' }));
+  });
+
   it('forgets a player who leaves', async () => {
     const ana = await createRoom(await device());
     const leo = await joinRoom(await device(), ana.code);

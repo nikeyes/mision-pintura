@@ -18,7 +18,7 @@ El texto para los jugadores está en `public/legal.html`. Si cambia lo que se gu
 
 - Las imágenes de la cámara ni se envían ni se guardan. En la batalla de pintura, el propio móvil las analiza para saber si hay una persona en la mira, pero no quién es.
 - Una sala son solo sus jugadores: color, aciertos y si están listos desaparecen de Firebase cuando salen o se desconectan.
-- El récord se guarda solo en cada móvil: el mejor resultado de los equipos en los que ha jugado.
+- El récord, las monedas, las pistolas, el álbum y los retos se guardan solo en cada móvil. El récord es el mejor resultado de los equipos en los que ha jugado.
 - El usuario anónimo se borra al pulsar «Salir». Si se cierra el navegador sin salir, queda un identificador aleatorio con sus fechas.
 - La cabecera `Content-Security-Policy` de `firebase.json` solo permite conectar con la propia web y con Firebase.
 
@@ -39,6 +39,14 @@ El texto para los jugadores está en `public/legal.html`. Si cambia lo que se gu
 - Cada móvil mide si va más rápido con el procesador o con la gráfica (`src/personFinder.worker.js`). Algunas gráficas calculan mal sin avisar, así que solo se usa si su resultado coincide con el del procesador.
 - Para usar varios núcleos, la página necesita las cabeceras `Cross-Origin-*` de `firebase.json`.
 - Los móviles comparten a quién ha dado cada disparo y cuándo, y cada uno calcula el mismo resultado (`src/duel.js`).
+
+## Misión con monedas (a prueba)
+
+- Es la misión contra monstruos con monedas, un taller con cuatro pistolas (`src/weapons.js`) y un monstruo dorado que dobla el daño de todos durante unos segundos.
+- Solo puede empezarla quien abre la web con `?taller`. Los amigos entran con el código de siempre.
+- Las pistolas son distintas, no mejores: si se cambia una, hay que comprobar que siguen igualadas.
+- El álbum colecciona especies, algunas raras (`src/species.js`). Los retos valen para todo el equipo y salen de tres en tres (`src/challenges.js`).
+- Todo se guarda solo en cada móvil (`src/wallet.js`), y su récord es aparte.
 
 ## Licencia
 

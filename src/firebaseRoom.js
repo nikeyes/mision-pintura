@@ -91,7 +91,9 @@ async function enterRoom({ auth, database }, code) {
     set(at(`players/${slot}`), player).catch(console.error);
   }
 
-  const enterRound = ({ startsAt, playerCount, mode }) => update({ round: startsAt, playerCount, mode, hits: {} });
+  /** The blaster is shared here, so that it stays the same during the whole round. */
+  const enterRound = ({ startsAt, playerCount, mode, weapon = 'classic' }) =>
+    update({ round: startsAt, playerCount, mode, weapon, hits: {} });
 
   function addHit({ target, at: time }) {
     const key = `t${time}`;

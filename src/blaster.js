@@ -7,7 +7,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 /** Where the paint tank is, so it can be touched. */
 export const TANK = { center: new Vector3(0, 0.52, 0.12), radius: 0.24 };
 
-/** Toy paint blaster whose barrel points to -z. Everything made of `paint` glows in the player's colour. */
+/** Toy paint blaster whose barrel points to -z. Everything made of `paint` glows in the player's colour. `carry` changes its front. */
 export function createBlaster(paint) {
   const plastic = (color, options) =>
     new MeshPhysicalMaterial({ color, roughness: 0.35, metalness: 0.5, clearcoat: 1, ...options });
@@ -18,11 +18,13 @@ export function createBlaster(paint) {
   const light = new MeshBasicMaterial({ color: 0x5ffbff });
 
   const blaster = new Group();
-  const add = (geometry, material, position = [0, 0, 0], rotation = [0, 0, 0]) => {
+  const fronts = Object.fromEntries(['classic', 'balloon', 'burst', 'shower'].map((weapon) => [weapon, new Group()]));
+  blaster.add(...Object.values(fronts));
+  const add = (geometry, material, position = [0, 0, 0], rotation = [0, 0, 0], parent = blaster) => {
     const part = new Mesh(geometry, material);
     part.position.set(...position);
     part.rotation.set(...rotation);
-    blaster.add(part);
+    parent.add(part);
   };
   const quarterTurn = Math.PI / 2;
 
@@ -36,10 +38,26 @@ export function createBlaster(paint) {
   // Barrel
   const barrel = lathe([[0, 0.4], [0.13, 0.4], [0.15, 0.46], [0.15, 0.54], [0.1, 0.58], [0.085, 0.78], [0.12, 0.84], [0.14, 0.92], [0.12, 0.97], [0.075, 0.97], [0.065, 0.8], [0, 0.8]]);
   barrel.rotateX(-quarterTurn);
-  add(barrel, dark);
+  add(barrel, dark, undefined, undefined, fronts.classic);
   add(new TorusGeometry(0.148, 0.022, 12, 40), light, [0, 0, -0.5]);
-  add(new TorusGeometry(0.13, 0.024, 12, 40), paint, [0, 0, -0.92]);
-  for (const z of [-0.62, -0.68, -0.74]) add(new TorusGeometry(0.098, 0.014, 10, 32), paint, [0, 0, z]);
+  add(new TorusGeometry(0.13, 0.024, 12, 40), paint, [0, 0, -0.92], undefined, fronts.classic);
+  for (const z of [-0.62, -0.68, -0.74]) add(new TorusGeometry(0.098, 0.014, 10, 32), paint, [0, 0, z], undefined, fronts.classic);
+
+  // A cup that holds a big balloon
+  add(new CylinderGeometry(0.17, 0.11, 0.22, 32), dark, [0, 0, -0.62], [-quarterTurn, 0, 0], fronts.balloon);
+  add(new SphereGeometry(0.32, 32, 24), paint, [0, 0, -0.9], undefined, fronts.balloon);
+
+  // Three thin barrels
+  for (const angle of [quarterTurn, quarterTurn + (Math.PI * 2) / 3, quarterTurn + (Math.PI * 4) / 3]) {
+    const [x, y] = [Math.cos(angle) * 0.17, Math.sin(angle) * 0.17];
+    add(new CylinderGeometry(0.07, 0.07, 0.5, 20), dark, [x, y, -0.7], [quarterTurn, 0, 0], fronts.burst);
+    add(new TorusGeometry(0.075, 0.028, 10, 28), paint, [x, y, -0.95], undefined, fronts.burst);
+  }
+
+  // The head of a watering can
+  add(new CylinderGeometry(0.07, 0.07, 0.24, 24), dark, [0, 0, -0.6], [quarterTurn, 0, 0], fronts.shower);
+  add(new CylinderGeometry(0.27, 0.07, 0.22, 32), dark, [0, 0, -0.8], [-quarterTurn, 0, 0], fronts.shower);
+  add(new TorusGeometry(0.26, 0.03, 12, 40), paint, [0, 0, -0.91], undefined, fronts.shower);
 
   // Paint tank
   add(new CylinderGeometry(0.09, 0.11, 0.08, 32), dark, [0, 0.25, 0.12]);
@@ -57,7 +75,12 @@ export function createBlaster(paint) {
     add(new CylinderGeometry(0.07, 0.07, 0.03, 32), light, [side * 0.155, 0.02, 0.22], [0, 0, quarterTurn]);
     add(new CylinderGeometry(0.045, 0.045, 0.04, 32), paint, [side * 0.16, 0.02, 0.22], [0, 0, quarterTurn]);
   }
-  return blaster;
+  return {
+    node: blaster,
+    carry(weapon) {
+      for (const [name, front] of Object.entries(fronts)) front.visible = name === weapon;
+    },
+  };
 }
 
 const lathe = (points) => new LatheGeometry(points.map(([x, y]) => new Vector2(x, y)), 40);

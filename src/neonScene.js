@@ -64,9 +64,9 @@ export class NeonScene {
       sun.position.set(-2, 4, 3);
       scene.add(sun, new AmbientLight(0xffffff, 0.25));
     }
-    this.#blaster.scale.setScalar(0.6);
-    this.#blaster.add(this.#glowSprite(1.3, [0, 0.4, 0.12]), this.#glowSprite(0.8, [0, 0, -0.95]));
-    this.#scene.add(this.#blaster);
+    this.#blaster.node.scale.setScalar(0.6);
+    this.#blaster.node.add(this.#glowSprite(1.3, [0, 0.4, 0.12]), this.#glowSprite(0.8, [0, 0, -0.95]));
+    this.#scene.add(this.#blaster.node);
   }
 
   setColor(color) {
@@ -77,9 +77,10 @@ export class NeonScene {
   }
 
   /** The way the phone is turned now becomes the front of the room. */
-  reset(color, phoneTurn, screenAngle) {
+  reset({ color, weapon }, phoneTurn, screenAngle) {
     this.#align = alignTo(eyeFrom(phoneTurn, screenAngle));
     this.setColor(color);
+    this.#blaster.carry(weapon);
     this.#moving.splice(0).forEach(({ node }) => node.removeFromParent());
     for (const id of this.#monsters.keys()) this.#removeMonster(id);
     this.#kickedAt = -Infinity;
@@ -133,7 +134,7 @@ export class NeonScene {
       node.scale.copy(scale).multiplyScalar(1 + progress * 0.35);
     }, this.#room);
 
-    const inks = monsterInks(monster.type, monster.color);
+    const inks = monsterInks(monster.color);
     const stain = new Mesh(splatGeometries[monster.id % splatGeometries.length], inks.flat);
     stain.position.copy(position);
     stain.quaternion.copy(quaternion);
@@ -155,7 +156,7 @@ export class NeonScene {
 
   /** Throws slime from the monster to the screen, and calls `onArrival` when it gets there. */
   spit(monster, now, onArrival) {
-    const ball = new Mesh(dropGeometry, monsterInks(monster.type, monster.color).shiny);
+    const ball = new Mesh(dropGeometry, monsterInks(monster.color).shiny);
     const from = placeInRoom(ball, monster).position.clone();
     const front = new Vector3(0, 0, -0.4);
     this.#animate(ball, now, SPIT_MS, (node, progress) => {
@@ -164,8 +165,8 @@ export class NeonScene {
     }, this.#room, onArrival);
   }
 
-  #addMonster({ id, type }) {
-    const model = new MonsterModel(type);
+  #addMonster({ id, type, look }) {
+    const model = new MonsterModel(type, look);
     this.#room.add(model.node);
     this.#monsters.set(id, model);
     return model;
@@ -176,8 +177,8 @@ export class NeonScene {
     this.#monsters.delete(id);
   }
 
-  #leaveTrail({ position, scale }, { type, color }, now) {
-    const drop = new Mesh(dropGeometry, monsterInks(type, color).shiny);
+  #leaveTrail({ position, scale }, { color }, now) {
+    const drop = new Mesh(dropGeometry, monsterInks(color).shiny);
     const from = position.clone().add(new Vector3(spread(0.2), spread(0.2), 0));
     const size = scale.x * (4 + Math.random() * 3);
     this.#animate(drop, now, TRAIL_MS, (node, progress) => {
@@ -188,24 +189,24 @@ export class NeonScene {
   }
 
   isTankAt({ x, y }) {
-    const center = this.#blaster.localToWorld(TANK.center.clone());
-    const top = center.clone().add(new Vector3(0, TANK.radius * this.#blaster.scale.y, 0));
+    const center = this.#blaster.node.localToWorld(TANK.center.clone());
+    const top = center.clone().add(new Vector3(0, TANK.radius * this.#blaster.node.scale.y, 0));
     const middle = this.#toScreen(center);
     const radius = Math.max(MIN_TOUCH_RADIUS, middle.y - this.#toScreen(top).y);
     return Math.hypot(x - middle.x, y - middle.y) <= radius;
   }
 
-  throwPaint({ isHit, now }) {
+  throwPaint({ isHit, now, drops, spread: width }) {
     this.#kickedAt = now;
     const from = this.#muzzle();
     for (let drop = 0; drop < DROPS_PER_SHOT; drop += 1) {
-      const to = this.#aim.clone().add(new Vector3(spread(0.15), spread(0.15), 0));
-      this.#animate(this.#createDrop(1.2 - drop * 0.1), now + drop * 12, FLIGHT_MS, (node, progress) => {
+      const to = this.#aim.clone().add(new Vector3(spread(width), spread(width), 0));
+      this.#animate(this.#createDrop(drops * (1.2 - drop * 0.1)), now + drop * 12, FLIGHT_MS, (node, progress) => {
         node.position.lerpVectors(from, to, progress);
         node.position.y += Math.sin(progress * Math.PI) * 0.12;
       });
     }
-    if (isHit) this.#splash(now + FLIGHT_MS);
+    if (isHit) this.#splash(now + FLIGHT_MS, Math.max(1, drops * 0.8));
   }
 
   render(now) {
@@ -228,10 +229,10 @@ export class NeonScene {
     this.#renderer.render(this.#scene, this.#camera);
   }
 
-  #splash(startsAt) {
+  #splash(startsAt, scale) {
     // Push earlier paint back so the newest stain is always on top.
     for (const { node } of this.#moving) if (node.parent === this.#scene) node.position.z -= STAIN_THICKNESS;
-    const size = 0.42 + Math.random() * 0.18;
+    const size = scale * (0.42 + Math.random() * 0.18);
     const stain = this.#createStain();
     stain.position.copy(this.#aim).add(new Vector3(spread(0.12), spread(0.12), 0));
     stain.rotation.z = Math.random() * Math.PI * 2;
@@ -287,7 +288,7 @@ export class NeonScene {
   }
 
   #poseBlaster(kick) {
-    const blaster = this.#blaster;
+    const blaster = this.#blaster.node;
     blaster.position.copy(this.#restPosition).add(new Vector3(kick * 0.03, -kick * 0.03, kick * 0.16));
     // Objects look along +z, but the barrel points to -z, so look at the opposite side of the aim.
     blaster.lookAt(blaster.position.clone().multiplyScalar(2).sub(this.#aim));
@@ -309,7 +310,7 @@ export class NeonScene {
   }
 
   #muzzle() {
-    return this.#blaster.localToWorld(new Vector3(0, 0, -1));
+    return this.#blaster.node.localToWorld(new Vector3(0, 0, -1));
   }
 
   #visibleHalfSize(depth) {
@@ -327,7 +328,7 @@ function placeInRoom(node, { yaw, pitch, radius }) {
 
 const inksOfMonsters = {};
 
-const monsterInks = (type, color) => (inksOfMonsters[type] ??= {
+const monsterInks = (color) => (inksOfMonsters[color] ??= {
   flat: new MeshBasicMaterial({ color, side: DoubleSide }),
   shiny: new MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.5, roughness: 0.15, clearcoat: 1 }),
 });

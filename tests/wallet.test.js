@@ -1,0 +1,78 @@
+import { beforeEach, expect, test } from 'vitest';
+import { WEAPONS } from '../src/weapons.js';
+import { CHALLENGES } from '../src/challenges.js';
+import { coinsFor, openWallet } from '../src/wallet.js';
+
+let storage;
+const open = () => openWallet(() => storage);
+const { price } = WEAPONS.balloon;
+
+beforeEach(() => {
+  const saved = new Map();
+  storage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, String(value)) };
+});
+
+test('starts with the classic blaster and no coins', () => {
+  expect(open()).toMatchObject({ coins: 0, owned: ['classic'], weapon: 'classic' });
+});
+
+test('keeps the coins and the blasters for another day', () => {
+  open().earn(price + 5);
+  expect(open().buy('balloon')).toBe(true);
+  expect(open()).toMatchObject({ coins: 5, owned: ['classic', 'balloon'], weapon: 'balloon' });
+});
+
+test('sells nothing without enough coins, and nothing twice', () => {
+  const wallet = open();
+  wallet.earn(price - 1);
+  expect(wallet.buy('balloon')).toBe(false);
+  wallet.earn(price + 1);
+  wallet.buy('balloon');
+  expect(wallet.buy('balloon')).toBe(false);
+  expect(wallet.coins).toBe(price);
+});
+
+test('lets the player carry only a blaster of their own', () => {
+  const wallet = open();
+  wallet.choose('shower');
+  expect(wallet.weapon).toBe('classic');
+});
+
+test('collects each species that the team defeats, and tells which ones are new', () => {
+  const small = { type: 'small', at: 1000, spits: 0 };
+  const ghost = { ...small, look: 'ghost' };
+  const wallet = open();
+  expect(wallet.finishMission({ defeated: [small, small], isRecord: false }).discovered).toEqual(['small']);
+  expect(wallet.finishMission({ defeated: [small, ghost], isRecord: false }).discovered).toEqual(['ghost']);
+  expect(open().album).toEqual({ small: 3, ghost: 1 });
+});
+
+test('pays a completed challenge once', () => {
+  const boss = { type: 'boss', at: 59_000, spits: 2 };
+  const mission = { defeated: [boss], isRecord: false };
+  const { reward } = CHALLENGES.find(({ id }) => id === 'boss');
+  const first = open().finishMission(mission);
+  expect(first.completed.map(({ id }) => id)).toEqual(['boss']);
+  expect(first.coins).toBe(coinsFor(mission) + reward);
+  const second = open().finishMission(mission);
+  expect(second).toMatchObject({ completed: [], coins: coinsFor(mission) });
+  expect(open().coins).toBe(first.coins + second.coins);
+});
+
+test('opens what was saved before there were an album and challenges', () => {
+  storage.setItem('workshop', JSON.stringify({ coins: 7, owned: ['classic'], weapon: 'classic' }));
+  expect(open()).toMatchObject({ coins: 7, album: {}, challengesDone: [] });
+});
+
+test('works for one session when the phone blocks storage', () => {
+  const wallet = openWallet(() => { throw new Error('blocked'); });
+  wallet.earn(3);
+  expect(wallet.coins).toBe(3);
+});
+
+test('every monster is a coin, and the boss and the record give more', () => {
+  const small = { type: 'small' };
+  expect(coinsFor({ defeated: [], isRecord: false })).toBe(0);
+  expect(coinsFor({ defeated: [small, small], isRecord: false })).toBe(2);
+  expect(coinsFor({ defeated: [small, { type: 'boss' }], isRecord: true })).toBe(12);
+});

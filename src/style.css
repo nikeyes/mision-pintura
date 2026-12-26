@@ -1,5 +1,5 @@
 :root {
-  --night: #0a0620; --panel: #17103a; --cyan: #5ffbff; --magenta: #ff2bd6; --green: #39ff88; --amber: #ffb02e;
+  --night: #0a0620; --panel: #17103a; --cyan: #5ffbff; --magenta: #ff2bd6; --green: #39ff88; --amber: #ffb02e; --gold: #ffd84a;
   /* Keeps clear of the notch, which is at the side when the phone is turned. */
   --side: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
   --display: Audiowide, system-ui, sans-serif;
@@ -52,9 +52,9 @@ input { width: 100%; min-width: 0; min-height: 52px; padding: 0 14px; border: 2p
 body[data-screen="countdown"] #menus { background: none; }
 body[data-screen="countdown"] :is(#ink, #notice) { display: none; }
 #room-label { position: fixed; z-index: 1; left: var(--side); bottom: calc(env(safe-area-inset-bottom) + 14px); margin: 0; font: 16px var(--display); color: #fff; text-shadow: 0 0 4px var(--night), 0 0 8px var(--night); pointer-events: none; }
-body:is([data-screen="menu"], [data-screen="lobby"]) #room-label { display: none; }
+body:is([data-screen="menu"], [data-screen="lobby"], [data-screen="workshop"]) #room-label { display: none; }
 #menus #countdown-number { position: fixed; inset: 0; display: grid; place-items: center; font: 150px/1 var(--display); color: #fff; text-shadow: 0 0 12px var(--magenta), 0 0 50px var(--magenta); }
-#menus [data-for="countdown"] [data-mode] { position: fixed; inset: calc(env(safe-area-inset-top) + 24px) var(--side) auto; font: 20px/1.4 var(--display); }
+#menus [data-for="countdown"] > [data-mode] { position: fixed; inset: calc(env(safe-area-inset-top) + 24px) var(--side) auto; font: 20px/1.4 var(--display); }
 #colors { display: flex; gap: 14px; }
 #colors button { width: 52px; min-height: 52px; padding: 0; border: 4px solid var(--night); border-radius: 50%; background: var(--paint); box-shadow: 0 0 12px var(--paint); opacity: .7; }
 #colors button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 22px var(--paint); opacity: 1; }
@@ -64,8 +64,33 @@ body:is([data-screen="menu"], [data-screen="lobby"]) #room-label { display: none
 #ranking li { padding: 14px 18px; border: 2px solid var(--paint); border-radius: 14px; background: var(--panel); text-align: left; }
 #ranking strong { display: block; font: 22px/1.4 var(--display); color: var(--paint); }
 
+#coins, #earned { font: 24px var(--display); color: var(--gold); }
+.weapon { display: grid; grid-template-columns: 104px 1fr; gap: 2px 14px; align-items: center; padding: 10px 14px; background: var(--panel); border-color: #4a3f86; color: #fff; box-shadow: none; text-align: left; }
+.weapon svg { grid-row: 1 / 4; width: 100%; color: var(--magenta); }
+.weapon strong { font-weight: 400; }
+.weapon span { font: 15px/1.3 system-ui, sans-serif; }
+.weapon small { font-size: 14px; color: var(--gold); }
+.weapon[aria-pressed="true"] { border-color: var(--cyan); box-shadow: 0 0 18px #5ffbff70; }
+.weapon[aria-pressed="true"] small { color: var(--cyan); }
+.weapon:disabled { background: var(--panel); border-color: #4a3f86; }
+.weapon:disabled svg { opacity: .45; }
+
+#challenges, #album, #news { width: 100%; margin: 0; padding: 0; list-style: none; }
+#challenges { display: grid; gap: 8px; }
+#challenges li { padding: 10px 14px; border-radius: 12px; background: var(--panel); text-align: left; }
+#album { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.card { display: grid; justify-items: center; padding: 18px 4px 8px; border-radius: 12px; background: var(--panel); }
+.card svg { width: 60%; overflow: visible; }
+.card strong { margin-top: 6px; font: 14px var(--display); }
+.card small { font-size: 12px; color: #cfc9ea; }
+.is-missing svg { opacity: .6; }
+#news { display: grid; gap: 4px; font-size: 15px; color: var(--green); text-shadow: 0 0 4px var(--night), 0 0 4px var(--night), 0 0 8px var(--night); }
+#news:empty { display: none; }
+#next-challenge { display: block; margin-top: 12px; font-weight: 400; color: var(--gold); }
+
 /* The tower of defeated monsters. --unit is what each one adds to its height. When there are many, each peeks out behind the one below. */
 #tower { position: relative; width: 100%; height: clamp(170px, 100dvh - 400px, 480px); container-type: size; font-family: var(--display); -webkit-text-stroke: 6px var(--night); paint-order: stroke fill; }
+body[data-mode="workshop"] #tower { height: clamp(150px, 100dvh - 590px, 480px); }
 #tower > * { --unit: min((100cqh - 60px) / var(--slots), 80px); --size: max(1.44 * var(--unit), 50px); position: absolute; }
 .brick { z-index: calc(var(--slots) - var(--index)); left: calc(50% - var(--size) / 2); bottom: calc(var(--index) * var(--unit)); width: var(--size); animation: fall .35s cubic-bezier(.5, 0, .9, .6) both; }
 .brick svg { display: block; overflow: visible; }
@@ -86,7 +111,8 @@ body:is([data-screen="menu"], [data-screen="lobby"]) #room-label { display: none
 @keyframes appear { from { opacity: 0; } }
 
 [hidden] { display: none !important; }
-body[data-mode="monsters"] [data-mode="duel"], body[data-mode="duel"] [data-mode="monsters"] { display: none !important; }
+/* The game with coins is also against monsters. */
+body:not([data-mode="duel"]) [data-mode="duel"], body[data-mode="duel"] [data-mode="monsters"], body:not([data-mode="workshop"]) [data-mode="workshop"] { display: none !important; }
 body[data-screen="playing"] #menus { display: none; }
 body:not([data-screen="playing"]) :is(#hud, #scene, #slime, #overlay, #life-bar) { visibility: hidden; }
 
@@ -98,9 +124,10 @@ body:not([data-screen="playing"]) :is(#hud, #scene, #slime, #overlay, #life-bar)
   #menus section[data-for="countdown"] { display: block; }
   .column { gap: 10px; }
   .column { align-self: start; }
-  #menus section[data-for="results"] { grid-template-rows: auto 1fr; }
-  #menus #tower { grid-area: 1 / 1 / 3 / 2; height: calc(100dvh - 84px); }
-  #menus #ranking { grid-area: 1 / 1 / 3 / 2; align-content: start; }
+  #menus section[data-for="results"] { grid-template-rows: auto auto auto 1fr; }
+  #menus :is(#earnings, #news) { grid-column: 2; }
+  #menus #tower { grid-area: 1 / 1 / 5 / 2; align-self: start; height: calc(100dvh - 84px); }
+  #menus #ranking { grid-area: 1 / 1 / 5 / 2; align-content: start; }
   #menus #result { grid-column: 2; }
   #menus h1 { margin: 0; font-size: 32px; }
   #menus h1 br { display: none; }

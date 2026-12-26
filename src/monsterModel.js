@@ -2,6 +2,7 @@ import {
   ConeGeometry, Group, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, SphereGeometry, TorusGeometry,
 } from 'three';
 import { MONSTER_TYPES } from './monsters.js';
+import { RARE_LOOKS } from './species.js';
 
 const HURT_MS = 450;
 const ball = new SphereGeometry(1, 40, 30);
@@ -16,6 +17,32 @@ const DRIPS = [[-0.6, -0.72, 0.3], [-0.15, -0.95, 0.38], [0.35, -0.85, 0.3], [0.
 const slimes = Object.fromEntries(Object.entries(MONSTER_TYPES).map(([type, { color }]) =>
   [type, new MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.45, roughness: 0.15, clearcoat: 1 })]));
 
+const RARE_SURFACES = {
+  ghost: { transparent: true, opacity: 0.55 },
+  lava: { emissiveIntensity: 0.9 },
+  ice: { transparent: true, opacity: 0.8, roughness: 0.02 },
+  robot: { metalness: 0.9, roughness: 0.3, emissiveIntensity: 0.15 },
+  unicorn: {},
+  galaxy: { emissiveIntensity: 0.6 },
+};
+const rareSlimes = Object.fromEntries(Object.entries(RARE_SURFACES).map(([look, surface]) => {
+  const { color } = RARE_LOOKS[look];
+  return [look, new MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.35, roughness: 0.15, clearcoat: 1, ...surface })];
+}));
+const gold = new MeshPhysicalMaterial({ color: 0xffd84a, emissive: 0x996600, roughness: 0.2, metalness: 0.4 });
+const red = new MeshBasicMaterial({ color: 0xff3355 });
+
+/** What each rare look has on its head or body: `[geometry, material, position, scale, tilt]`. */
+const RARE_PARTS = {
+  ghost: [],
+  lava: [-1, 1].map((side) => [horn, gold, [side * 0.55, 1.05, 0], 1, side * -0.45]),
+  ice: [-0.4, 0, 0.4].map((x) => [spike, white, [x, 1.1 - Math.abs(x) * 0.4, 0], 1.3, -x]),
+  robot: [[spike, black, [0, 1.15, 0], [0.4, 1.2, 0.4], 0], [ball, red, [0, 1.5, 0], 0.16, 0]],
+  unicorn: [[horn, gold, [0, 1.25, 0.2], [0.9, 1.3, 0.9], 0]],
+  galaxy: [[-0.8, 0.35, 0.5], [0.75, 0.55, 0.45], [0, 0.85, 0.4], [-0.6, -0.5, 0.62], [0.65, -0.4, 0.62], [0.1, -0.7, 0.62]]
+    .map((position, index) => [ball, white, position, 0.05 + (index % 3) * 0.02, 0]),
+};
+
 /** A funny ball of slime with a radius of 1 that looks to +z. */
 export class MonsterModel {
   node = new Group();
@@ -26,8 +53,8 @@ export class MonsterModel {
   #tongue;
   #hurtAt = -Infinity;
 
-  constructor(type) {
-    const slime = slimes[type];
+  constructor(type, look) {
+    const slime = look ? rareSlimes[look] : slimes[type];
     this.node.add(this.#body);
     const add = (parent, geometry, material, position, scale = 1) => {
       const part = new Mesh(geometry, material);
@@ -49,6 +76,12 @@ export class MonsterModel {
       this.#eyes.push(eye);
       this.#cheeks.push(add(this.#body, ball, slime, [side * 0.62, -0.18, 0.55], 0.01));
       if (type === 'boss') add(this.#body, horn, white, [side * 0.55, 1.05, 0]).rotation.z = side * -0.45;
+    }
+    for (const [geometry, material, position, scale, tilt] of RARE_PARTS[look] ?? []) {
+      add(this.#body, geometry, material, position, scale).rotation.z = tilt;
+    }
+    if (type === 'golden') {
+      for (const x of [-0.4, 0, 0.4]) add(this.#body, spike, white, [x, 1.1 - Math.abs(x) * 0.3, 0], [1.3, 1.3, 1.3]).rotation.z = -x * 0.6;
     }
     if (type === 'fast') {
       for (const x of [-0.3, 0, 0.3]) add(this.#body, spike, slime, [x, 1.05 - Math.abs(x) * 0.4, 0]).rotation.z = -x * 1.5;
