@@ -19,9 +19,15 @@
             "playerCount": {
               ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4"
             },
+            "mode": {
+              ".validate": "newData.isString() && newData.val().matches(/^(monsters|duel)$/)"
+            },
+            "ready": {
+              ".validate": "newData.isBoolean()"
+            },
             "hits": {
               "$time": {
-                ".validate": "$time.matches(/^t[0-9]{1,5}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() < 10000"
+                ".validate": "$time.matches(/^t[0-9]{1,6}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() < 10000"
               }
             },
             "$other": {

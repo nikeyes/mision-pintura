@@ -46,7 +46,7 @@ describe('rooms', () => {
     const ana = await createRoom(await device());
     const leo = await joinRoom(await device(), ana.code);
     const state = latestState(ana);
-    const hits = [{ monster: 1000, at: 1200 }, { monster: 9000, at: 45_300 }];
+    const hits = [{ target: 1000, at: 1200 }, { target: 2, at: 179_300 }];
     hits.forEach(leo.addHit);
     await vi.waitFor(() => expect(state.players.find(({ slot }) => slot === 'p2').hits).toEqual(hits));
   });
@@ -54,9 +54,9 @@ describe('rooms', () => {
   it('forgets the hits of the previous round', async () => {
     const ana = await createRoom(await device());
     const state = latestState(ana);
-    ana.addHit({ monster: 1000, at: 1200 });
+    ana.addHit({ target: 1000, at: 1200 });
     await vi.waitFor(() => expect(state.players[0].hits).toHaveLength(1));
-    ana.enterRound({ startsAt: 1, playerCount: 1 });
+    ana.enterRound({ startsAt: 1, playerCount: 1, mode: 'monsters' });
     await vi.waitFor(() => expect(state.players[0].hits).toEqual([]));
   });
 
@@ -71,9 +71,16 @@ describe('rooms', () => {
     const ana = await createRoom(await device());
     const leo = await joinRoom(await device(), ana.code);
     const [anaState, leoState] = [latestState(ana), latestState(leo)];
-    await Promise.all([ana.startRound(), leo.startRound()]);
+    await Promise.all([ana.startRound('duel'), leo.startRound('duel')]);
     await vi.waitFor(() => expect(leoState.round?.startsAt).toBe(anaState.round.startsAt));
-    expect(anaState.round.playerCount).toBe(2);
+    expect(anaState.round).toMatchObject({ playerCount: 2, mode: 'duel' });
+  });
+
+  it('tells friends who is ready for a duel', async () => {
+    const ana = await createRoom(await device());
+    const state = latestState(await joinRoom(await device(), ana.code));
+    ana.update({ ready: true });
+    await vi.waitFor(() => expect(state.players.map(({ ready }) => ready)).toEqual([true, undefined]));
   });
 
   it('forgets a player who leaves', async () => {
@@ -88,7 +95,7 @@ describe('rooms', () => {
     const [anaDevice, leoDevice, observer] = [await device(), await device(), await device()];
     const ana = await createRoom(anaDevice);
     const leo = await joinRoom(leoDevice, ana.code);
-    await leo.startRound();
+    await leo.startRound('monsters');
     await Promise.all([ana.leave(), leo.leave()]);
     await createRoom(observer);
     expect((await get(ref(observer.database, `rooms/${ana.code}`))).exists()).toBe(false);
@@ -98,7 +105,7 @@ describe('rooms', () => {
   it('leaves no room behind when the phone just disconnects', async () => {
     const [anaDevice, observer] = [await device(), await device()];
     const ana = await createRoom(anaDevice);
-    await ana.startRound();
+    await ana.startRound('monsters');
     goOffline(anaDevice.database);
     await createRoom(observer);
     await vi.waitFor(async () =>

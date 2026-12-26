@@ -6,9 +6,9 @@ test('a new round starts without the hits of the previous one', () => {
   let state;
   room.subscribe((newState) => { state = newState; });
   room.enterRound({ startsAt: 1, playerCount: 1 });
-  room.addHit({ monster: 1000, at: 1200 });
-  expect(state.players[0]).toMatchObject({ round: 1, hits: [{ monster: 1000, at: 1200 }] });
+  room.addHit({ target: 1000, at: 1200 });
+  expect(state.players[0]).toMatchObject({ round: 1, hits: [{ target: 1000, at: 1200 }] });
   room.enterRound({ startsAt: 2, playerCount: 1 });
-  room.addHit({ monster: 2000, at: 900 });
-  expect(state.players[0]).toMatchObject({ round: 2, hits: [{ monster: 2000, at: 900 }] });
+  room.addHit({ target: 2000, at: 900 });
+  expect(state.players[0]).toMatchObject({ round: 2, hits: [{ target: 2000, at: 900 }] });
 });

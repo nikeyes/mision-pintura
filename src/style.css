@@ -18,6 +18,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night)
 #hud { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 14px) var(--side) 0; font: 28px/1.15 var(--display); color: var(--cyan); text-shadow: 0 0 12px var(--cyan), 0 1px 4px var(--night); }
 #hud small { display: block; font-size: 14px; }
 #hud div:last-child { text-align: right; }
+#hud [data-mode] { text-align: center; }
+#own-life.is-little { color: #fff; text-shadow: 0 0 6px var(--magenta), 0 0 18px var(--magenta), 0 0 30px var(--magenta); }
 #life-bar { position: absolute; left: var(--side); right: var(--side); top: calc(env(safe-area-inset-top) + 76px); height: 16px; padding: 3px; border: 2px solid var(--cyan); border-radius: 8px; background: #0a0620b0; box-shadow: 0 0 12px #5ffbff80; pointer-events: none; }
 #life { height: 100%; width: 0; border-radius: 4px; transition: width .2s; }
 
@@ -50,12 +52,15 @@ input { width: 100%; min-width: 0; min-height: 52px; padding: 0 14px; border: 2p
 body[data-screen="countdown"] #menus { background: none; }
 body[data-screen="countdown"] :is(#ink, #notice) { display: none; }
 #menus #countdown-number { position: fixed; inset: 0; display: grid; place-items: center; font: 150px/1 var(--display); color: #fff; text-shadow: 0 0 12px var(--magenta), 0 0 50px var(--magenta); }
-#menus [data-for="countdown"] p:first-child { position: fixed; inset: calc(env(safe-area-inset-top) + 24px) var(--side) auto; font: 20px/1.4 var(--display); }
+#menus [data-for="countdown"] [data-mode] { position: fixed; inset: calc(env(safe-area-inset-top) + 24px) var(--side) auto; font: 20px/1.4 var(--display); }
 #colors { display: flex; gap: 14px; }
 #colors button { width: 52px; min-height: 52px; padding: 0; border: 4px solid var(--night); border-radius: 50%; background: var(--paint); box-shadow: 0 0 12px var(--paint); opacity: .7; }
 #colors button[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 22px var(--paint); opacity: 1; }
 #lobby-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; padding: 0; list-style: none; }
 #lobby-players li { padding: 8px 16px; border: 2px solid var(--paint); border-radius: 14px; background: var(--panel); color: var(--paint); font: 18px var(--display); }
+#ranking { display: grid; gap: 12px; width: 100%; margin: 0; padding: 0; list-style: none; }
+#ranking li { padding: 14px 18px; border: 2px solid var(--paint); border-radius: 14px; background: var(--panel); text-align: left; }
+#ranking strong { display: block; font: 22px/1.4 var(--display); color: var(--paint); }
 
 /* The tower of defeated monsters. --unit is what each one adds to its height. When there are many, each peeks out behind the one below. */
 #tower { position: relative; width: 100%; height: clamp(170px, 100dvh - 400px, 480px); container-type: size; font-family: var(--display); -webkit-text-stroke: 6px var(--night); paint-order: stroke fill; }
@@ -79,6 +84,7 @@ body[data-screen="countdown"] :is(#ink, #notice) { display: none; }
 @keyframes appear { from { opacity: 0; } }
 
 [hidden] { display: none !important; }
+body[data-mode="monsters"] [data-mode="duel"], body[data-mode="duel"] [data-mode="monsters"] { display: none !important; }
 body[data-screen="playing"] #menus { display: none; }
 body:not([data-screen="playing"]) :is(#hud, #scene, #slime, #overlay, #life-bar) { visibility: hidden; }
 
@@ -92,6 +98,7 @@ body:not([data-screen="playing"]) :is(#hud, #scene, #slime, #overlay, #life-bar)
   .column { align-self: start; }
   #menus section[data-for="results"] { grid-template-rows: auto 1fr; }
   #menus #tower { grid-area: 1 / 1 / 3 / 2; height: calc(100dvh - 84px); }
+  #menus #ranking { grid-area: 1 / 1 / 3 / 2; align-content: start; }
   #menus #result { grid-column: 2; }
   #menus h1 { margin: 0; font-size: 32px; }
   #menus h1 br { display: none; }

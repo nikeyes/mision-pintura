@@ -14,25 +14,44 @@ export class Slime {
     canvas.addEventListener('animationend', () => this.clear());
   }
 
+  /** Covers most of the screen. */
   splat(color) {
-    const { clientWidth: width, clientHeight: height } = this.#canvas;
-    this.#canvas.width = width;
-    this.#canvas.height = height;
-    const context = this.#context;
-    const size = Math.min(width, height) * 0.3;
+    this.#wipe();
     for (let blotch = 0; blotch < BLOTCHES; blotch += 1) {
-      const angle = (blotch / BLOTCHES + Math.random() * 0.1) * Math.PI * 2;
-      context.save();
-      context.translate(width / 2 + Math.cos(angle) * width * 0.27, height / 2 + Math.sin(angle) * height * 0.24);
-      context.scale(size, size);
-      context.fillStyle = color;
-      context.strokeStyle = '#0a062060';
-      context.lineWidth = 0.05;
-      const shape = new Path2D(splatPath(1 + Math.floor(Math.random() * 20)));
-      context.stroke(shape);
-      context.fill(shape);
-      context.restore();
+      this.#drawBlotch(color, (blotch / BLOTCHES + Math.random() * 0.1) * Math.PI * 2, 0.3);
     }
+    this.#slide();
+  }
+
+  /** Adds a small blotch at one side, which leaves the middle clear. */
+  stain(color) {
+    if (!this.#canvas.classList.contains('sliding')) this.#wipe();
+    this.#drawBlotch(color, Math.random() * Math.PI * 2, 0.2);
+    this.#slide();
+  }
+
+  #wipe() {
+    this.#canvas.width = this.#canvas.clientWidth;
+    this.#canvas.height = this.#canvas.clientHeight;
+  }
+
+  #drawBlotch(color, angle, part) {
+    const { width, height } = this.#canvas;
+    const context = this.#context;
+    const size = Math.min(width, height) * part;
+    context.save();
+    context.translate(width / 2 + Math.cos(angle) * width * 0.27, height / 2 + Math.sin(angle) * height * 0.24);
+    context.scale(size, size);
+    context.fillStyle = color;
+    context.strokeStyle = '#0a062060';
+    context.lineWidth = 0.05;
+    const shape = new Path2D(splatPath(1 + Math.floor(Math.random() * 20)));
+    context.stroke(shape);
+    context.fill(shape);
+    context.restore();
+  }
+
+  #slide() {
     this.#canvas.classList.remove('sliding');
     void this.#canvas.offsetWidth; // Restarts the animation.
     this.#canvas.classList.add('sliding');

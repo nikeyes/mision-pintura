@@ -4,7 +4,8 @@ import { paintBackdrop } from './inkBackdrop.js';
 import { clearError, element, showScreen, whileBusy } from './screens.js';
 import { unlockSound } from './sound.js';
 import {
-  backToMenu, createColorPicker, createTeamRoom, joinTeamRoom, playAlone, roomsAvailable, shareRoom, startMission,
+  backToMenu, changeGame, createColorPicker, createTeamRoom, joinTeamRoom, playAgain, playAlone, roomsAvailable, shareRoom, startDuel,
+  startMission,
 } from './team.js';
 
 const codeInput = element('code-input');
@@ -20,7 +21,9 @@ function onClick(id, action) {
 onClick('play-alone', playAlone);
 onClick('create-room', createTeamRoom);
 onClick('start-mission', startMission);
-onClick('mission-again', startMission);
+onClick('start-duel', startDuel);
+onClick('mission-again', playAgain);
+onClick('change-game', changeGame);
 element('join-form').addEventListener('submit', (event) => {
   event.preventDefault();
   unlockSound();

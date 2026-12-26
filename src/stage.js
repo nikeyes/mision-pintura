@@ -1,0 +1,135 @@
+import { phoneTurn } from './motionSensor.js';
+import { NeonScene } from './neonScene.js';
+import { Overlay } from './overlay.js';
+import { element } from './screens.js';
+import { Slime } from './slime.js';
+import { playPop, playSplat } from './sound.js';
+
+const FIRE_COOLDOWN_MS = 300;
+const CAMERA_CHECK_MS = 1000;
+
+const video = element('camera');
+const stage = element('stage');
+export const overlay = new Overlay(element('overlay'));
+export const scene = new NeonScene(element('scene'));
+export const slime = new Slime(element('slime'));
+
+// The round being played: { pullTrigger, onTankTouched }.
+let current;
+let firedAt;
+let finger;
+
+export const stageSize = () => ({ width: stage.clientWidth, height: stage.clientHeight });
+export const crosshair = () => ({ x: stage.clientWidth / 2, y: stage.clientHeight / 2 });
+export const turnEye = () => scene.turnEye(phoneTurn(), screenAngle());
+const screenAngle = () => screen.orientation?.angle ?? 0;
+
+export async function openCamera() {
+  if (video.srcObject) return;
+  await startCamera();
+  watchCamera();
+}
+
+async function startCamera() {
+  const previous = video.srcObject;
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: false,
+    video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+  });
+  if (video.srcObject !== previous) { // The player left while the camera was opening.
+    stop(stream);
+    return;
+  }
+  video.srcObject = stream;
+  await video.play();
+}
+
+const stop = (stream) => stream?.getTracks().forEach((track) => track.stop());
+
+/** Phones may cut the camera, for example when they lock or another app uses it, so open it again when the image stops. */
+async function watchCamera() {
+  let imagesBefore;
+  while (video.srcObject) {
+    await new Promise((resolve) => { setTimeout(resolve, CAMERA_CHECK_MS); });
+    const images = video.getVideoPlaybackQuality().totalVideoFrames;
+    const hasStopped = images === imagesBefore;
+    imagesBefore = images;
+    if (!hasStopped || !video.srcObject || document.hidden) continue;
+    stop(video.srcObject);
+    await startCamera().catch(console.error);
+  }
+}
+
+export function closeCamera() {
+  stop(video.srcObject);
+  video.srcObject = null;
+}
+
+/** Starts a round with the phone aiming at its front, and calls `playFrame` until the round is left. */
+export function enterStage(round, { color, playFrame }) {
+  current = round;
+  firedAt = -Infinity;
+  slime.clear();
+  scene.reset(color, phoneTurn(), screenAngle());
+  resize();
+  (function frame() {
+    if (current !== round) return;
+    playFrame(performance.now());
+    requestAnimationFrame(frame);
+  })();
+}
+
+export function leaveStage(round) {
+  if (current === round) current = undefined;
+}
+
+export const isOnStage = (round) => current === round;
+
+/** Throws paint and returns whether it could, because the blaster needs a moment between shots. */
+export function firePaint({ isHit }) {
+  const now = performance.now();
+  if (now - firedAt < FIRE_COOLDOWN_MS) return false;
+  firedAt = now;
+  scene.throwPaint({ isHit, now });
+  playPop();
+  if (isHit) {
+    playSplat();
+    navigator.vibrate?.(60);
+  }
+  return true;
+}
+
+/** Copies the square of the camera image around the crosshair, as wide as the screen. */
+export function squareInCrosshair(side) {
+  const { videoWidth, videoHeight } = video;
+  const { width, height } = stageSize();
+  const scale = Math.max(width / videoWidth, height / videoHeight);
+  const square = Math.min(width, height) / scale;
+  const [x, y] = [(videoWidth - square) / 2, (videoHeight - square) / 2];
+  return createImageBitmap(video, x, y, square, square, { resizeWidth: side, resizeHeight: side });
+}
+
+function touchStage({ clientX, clientY }) {
+  if (!current) return;
+  finger = { x: clientX, y: clientY };
+  if (current.onTankTouched && scene.isTankAt(finger)) current.onTankTouched();
+  else current.pullTrigger();
+}
+
+function rubStage({ clientX, clientY, buttons }) {
+  if (!buttons || !finger) return;
+  const from = finger;
+  finger = { x: clientX, y: clientY };
+  slime.rub(from, finger);
+}
+
+function resize() {
+  overlay.resize(stageSize());
+  scene.resize(stageSize(), { width: video.videoWidth, height: video.videoHeight });
+}
+
+stage.addEventListener('pointerdown', touchStage);
+stage.addEventListener('pointermove', rubStage);
+window.addEventListener('resize', resize);
+// The video changes its shape a moment after the screen when the phone is turned.
+video.addEventListener('resize', resize);

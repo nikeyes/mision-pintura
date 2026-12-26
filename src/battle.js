@@ -11,12 +11,12 @@ const EASY_TYPES = ['small', 'scared', 'fast'];
 const MIXED_TYPES = ['fat', 'fast', 'scared', 'fat', 'small'];
 
 /**
- * All the monsters at a moment. It depends only on the hits, `{ monster, at }`, that all phones share,
+ * All the monsters at a moment. It depends only on the hits, `{ target, at }`, that all phones share,
  * so every phone shows the same battle and nobody has to send it.
  */
 export function battleAt({ seed, playerCount, hits, elapsedMs }) {
   const hitTimes = {};
-  for (const { monster, at } of hits) (hitTimes[monster] ??= []).push(at);
+  for (const { target, at } of hits) (hitTimes[target] ??= []).push(at);
   const live = (monster) =>
     liveMonster({ seed, playerCount, ...monster, hits: (hitTimes[monster.id] ?? []).sort((a, b) => a - b) });
   const boss = live({ id: BOSS_ID, type: 'boss', arrivesAt: BOSS_AT_MS, place: { yaw: 0, pitch: 8 * DEGREE } });

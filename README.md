@@ -1,6 +1,6 @@
 # Misión pintura
 
-Juego web de realidad aumentada para 1 a 4 niños. Juntos en el centro de la habitación, buscan monstruos de moco con el móvil y los pintan. Todos ven el mismo monstruo en la misma dirección y comparten su barra de vida.
+Juego web de realidad aumentada para 1 a 4 niños. Juntos en el centro de la habitación, buscan monstruos de moco con el móvil y los pintan. Todos ven el mismo monstruo en la misma dirección y comparten su barra de vida. También hay una batalla de pintura para 2 jugadores, que se buscan por la casa y se disparan entre ellos.
 
 ## Desarrollo
 
@@ -14,8 +14,10 @@ Necesitan un proyecto de Firebase propio con acceso anónimo y Realtime Database
 
 ## Privacidad
 
-- La cámara solo se usa de fondo: las imágenes no se analizan, ni se envían, ni se guardan.
-- Una sala son solo sus jugadores: color y aciertos desaparecen de Firebase cuando salen o se desconectan.
+El texto para los jugadores está en `public/legal.html`. Si cambia lo que se guarda o se envía, hay que actualizarlo.
+
+- Las imágenes de la cámara ni se envían ni se guardan. En la batalla de pintura, el propio móvil las analiza para saber si hay una persona en la mira, pero no quién es.
+- Una sala son solo sus jugadores: color, aciertos y si están listos desaparecen de Firebase cuando salen o se desconectan.
 - El récord se guarda solo en cada móvil: el mejor resultado de los equipos en los que ha jugado.
 - El usuario anónimo se borra al pulsar «Salir». Si se cierra el navegador sin salir, queda un identificador aleatorio con sus fechas.
 - La cabecera `Content-Security-Policy` de `firebase.json` solo permite conectar con la propia web y con Firebase.
@@ -24,11 +26,19 @@ Necesitan un proyecto de Firebase propio con acceso anónimo y Realtime Database
 
 `npm run deploy` pasa los tests y publica la web, las reglas de la base de datos y el acceso anónimo en el proyecto `mision-pintura` (https://mision-pintura.web.app). Ese proyecto es solo para este juego: el despliegue reemplaza sus reglas.
 
-## Batalla compartida
+## Monstruos compartidos
 
 - Durante la cuenta atrás todos apuntan al mismo sitio, y esa dirección pasa a ser el frente en cada móvil (`src/eye.js`).
 - Los móviles solo comparten la hora de inicio y a qué monstruo ha dado cada disparo, y cuándo. Con eso, cada uno calcula la misma batalla (`src/battle.js`, `src/monsters.js`).
 - Se comparte la dirección, no el punto exacto de la habitación, así que hay que jugar juntos.
+
+## Batalla de pintura
+
+- Cualquier persona en la mira es el rival, porque solo juegan 2. Por eso nadie más debe ponerse en medio.
+- La encuentra YOLO26 nano (`public/models/yolo26n-320.onnx`, de Ultralytics, AGPL-3.0) en el cuadrado de la imagen que rodea la mira (`src/people.js`).
+- Cada móvil mide si va más rápido con el procesador o con la gráfica (`src/personFinder.worker.js`). Algunas gráficas calculan mal sin avisar, así que solo se usa si su resultado coincide con el del procesador.
+- Para usar varios núcleos, la página necesita las cabeceras `Cross-Origin-*` de `firebase.json`.
+- Los móviles comparten a quién ha dado cada disparo y cuándo, y cada uno calcula el mismo resultado (`src/duel.js`).
 
 ## Licencia
 

@@ -26,13 +26,43 @@ export class Overlay {
     this.#message = { text, startedAt: now };
   }
 
-  /** `arrowAngle` points to the nearest monster, or is undefined to show no arrow. `color` is the one of the monster in the crosshair. */
-  draw({ crosshair, arrowAngle, color = CYAN, now }) {
+  /**
+   * `arrowAngle` points to the nearest monster, or is undefined to show no arrow. `color` is the one of the target in the crosshair.
+   * `frame` goes around the rival, and `cover` hides everything from a player who is out.
+   */
+  draw({ crosshair, arrowAngle, color = CYAN, frame, cover, now }) {
     this.#context.clearRect(0, 0, this.#canvas.width, this.#canvas.height);
+    if (cover) {
+      this.#drawCover(cover, crosshair);
+      return;
+    }
+    if (frame) this.#drawFrame(frame, color);
     this.#drawCrosshair(crosshair, color);
     if (arrowAngle !== undefined) this.#drawArrow(crosshair, arrowAngle);
     const progress = this.#message ? (now - this.#message.startedAt) / MESSAGE_MS : 1;
     if (progress < 1) this.#drawText(this.#message.text, { x: crosshair.x, y: Math.max(HIGHEST_MESSAGE, crosshair.y - 90 - progress * 40) }, 1 - progress ** 3);
+  }
+
+  #drawCover({ color, text }, center) {
+    const context = this.#context;
+    context.globalAlpha = 0.92;
+    context.fillStyle = color;
+    context.fillRect(0, 0, this.#canvas.width, this.#canvas.height);
+    this.#drawText(text, center, 1);
+  }
+
+  /** It glows in white while the rival cannot be hurt. */
+  #drawFrame({ x, y, width, height, isGlowing }, color) {
+    const context = this.#context;
+    context.save();
+    context.strokeStyle = isGlowing ? '#fff' : color;
+    context.lineWidth = isGlowing ? 8 : 4;
+    context.shadowColor = context.strokeStyle;
+    context.shadowBlur = isGlowing ? 40 : 12;
+    context.beginPath();
+    context.roundRect(x, y, width, height, 16);
+    context.stroke();
+    context.restore();
   }
 
   #drawCrosshair({ x, y }, color) {

@@ -12,7 +12,7 @@ function play({ playerCount = 1, seed = SEED, until = ROUND_MS, choose = (monste
     const now = battle(at, { hits, playerCount, seed });
     watch(now, at);
     const target = choose(now.monsters.filter(({ canBeHit }) => canBeHit));
-    if (target) hits.push({ monster: target.id, at });
+    if (target) hits.push({ target: target.id, at });
   }
   return hits;
 }
@@ -36,7 +36,7 @@ describe('battle', () => {
 
   it('counts every monster once, also when two friends give the last hit', () => {
     const hits = play({ until: 6000 });
-    const doubled = hits.flatMap(({ monster, at }) => [{ monster, at }, { monster, at: at + 1 }]);
+    const doubled = hits.flatMap(({ target, at }) => [{ target, at }, { target, at: at + 1 }]);
     const { defeated } = battle(6000, { hits: doubled });
     expect(defeated.length).toBeGreaterThan(0);
     expect(new Set(defeated.map(({ id }) => id)).size).toBe(defeated.length);

@@ -28,7 +28,7 @@ export function createLocalRoom() {
       publish();
     },
     async startRound() {
-      round = { startsAt: Date.now() + COUNTDOWN_MS, playerCount: 1 };
+      round = { mode: 'monsters', startsAt: Date.now() + COUNTDOWN_MS, playerCount: 1 };
       publish();
     },
     async leave() {

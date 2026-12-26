@@ -15,7 +15,8 @@
     <canvas id="slime"></canvas>
     <canvas id="overlay"></canvas>
     <div id="hud">
-      <div><small>Vencidos</small><span id="defeated">0</span></div>
+      <div><small id="defeated-title">Vencidos</small><span id="defeated">0</span></div>
+      <div data-mode="duel"><small>Vida</small><span id="own-life">150</span></div>
       <div><small>Tiempo</small><span id="time">60</span></div>
     </div>
     <div id="life-bar"><div id="life"></div></div>
@@ -46,33 +47,39 @@
           <button id="share" class="secondary">Compartir enlace</button>
         </div>
         <ul id="lobby-players"></ul>
+        <p>Elige tu color.</p>
+        <div id="colors" role="group" aria-label="Color de tu pintura"></div>
       </div>
       <div class="column">
-        <p>Elige tu color. Para cambiarlo jugando, toca el tanque de la pistola.</p>
-        <div id="colors" role="group" aria-label="Color de tu pintura"></div>
-        <p>Si un monstruo hincha los mofletes, dale antes de que escupa. Si te mancha, frota la pantalla.</p>
-        <p><strong>Jugad juntos, girando sin correr.</strong></p>
-        <button id="start-mission">¡Empezar!</button>
+        <button id="start-mission">Contra monstruos</button>
+        <p>Si un monstruo hincha los mofletes, dale antes de que escupa. Toca el tanque de la pistola para cambiar de color. Si te manchan, frota la pantalla.</p>
+        <div class="column" id="duel">
+          <button id="start-duel">Batalla de pintura</button>
+          <p id="duel-hint"></p>
+        </div>
         <button class="link" data-back>Salir</button>
       </div>
     </section>
 
     <section data-for="countdown" hidden>
-      <p>Apuntad todos al mismo sitio, por ejemplo la tele, y no os mováis.</p>
+      <p data-mode="monsters">Apuntad todos al mismo sitio, por ejemplo la tele, y no os mováis. Se juega girando, sin correr.</p>
+      <p data-mode="duel">¡Escóndete de tu rival! Sin correr, y cuidado con escaleras y cristales.</p>
       <p id="countdown-number" aria-live="assertive"></p>
     </section>
 
     <section data-for="results" hidden>
       <h1 id="result"></h1>
-      <div id="tower"></div>
+      <div id="tower" data-mode="monsters"></div>
+      <ul id="ranking" data-mode="duel"></ul>
       <div class="column">
         <button id="mission-again">Otra vez</button>
+        <button id="change-game" class="secondary">Cambiar de juego</button>
         <button class="link" data-back>Salir</button>
       </div>
     </section>
 
     <p id="error" role="alert"></p>
-    <p id="notice"><small>El vídeo no sale de tu móvil. <a href="https://github.com/nikeyes/mision-pintura">Código abierto</a>.</small></p>
+    <p id="notice"><small>El vídeo no sale de tu móvil. <a href="/legal.html" target="_blank">Privacidad y aviso legal</a>. <a href="https://github.com/nikeyes/mision-pintura" target="_blank">Código abierto</a>.</small></p>
   </div>
   <script type="module" src="/src/main.js"></script>
 </body>

@@ -5,6 +5,12 @@ export function showScreen(name) {
   for (const section of document.querySelectorAll('[data-for]')) section.hidden = section.dataset.for !== name;
 }
 
+/** Shows the parts of the page that belong to one game only: 'monsters' or 'duel'. */
+export function showGame(mode) {
+  document.body.dataset.mode = mode;
+  element('defeated-title').textContent = mode === 'duel' ? 'Eliminados' : 'Vencidos';
+}
+
 export function showError(error) {
   console.error(error);
   element('error').textContent = describeError(error);

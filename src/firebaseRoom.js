@@ -1,7 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { connectAuthEmulator, deleteUser, inMemoryPersistence, initializeAuth, signInAnonymously } from 'firebase/auth';
 import {
-  connectDatabaseEmulator, get, getDatabase, onDisconnect, onValue, ref, remove, runTransaction, set,
+  connectDatabaseEmulator, forceWebSockets, get, getDatabase, onDisconnect, onValue, ref, remove, runTransaction, set,
 } from 'firebase/database';
 import { PlayerError } from './playerError.js';
 import { COUNTDOWN_MS, isRoundActive } from './round.js';
@@ -9,6 +9,9 @@ import { COUNTDOWN_MS, isRoundActive } from './round.js';
 const SLOTS = ['p1', 'p2', 'p3', 'p4'];
 // Without letters that are easy to confuse when read aloud or typed.
 const CODE_LETTERS = 'ACDEFGHJKLMNPRTUXYZ';
+
+// Isolated pages block the other way to connect, which Firebase would try after losing the connection.
+forceWebSockets();
 
 export async function connectToFirebase(config, { emulatorHost, name } = {}) {
   const app = initializeApp(config, name);
@@ -41,10 +44,10 @@ const exists = async ({ database }, code) => (await get(ref(database, `rooms/${c
 
 // Every player carries the round, so it survives when the one who started it leaves.
 const latestRound = (players) =>
-  players.map(({ round, playerCount }) => ({ startsAt: round, playerCount })).sort((a, b) => b.startsAt - a.startsAt)[0];
+  players.map(({ round, playerCount, mode = 'monsters' }) => ({ startsAt: round, playerCount, mode })).sort((a, b) => b.startsAt - a.startsAt)[0];
 
-/** The database keeps every hit as `t<milliseconds>: <monster>`, and nothing at all when there are none. */
-const listHits = ({ hits = {} }) => Object.entries(hits).map(([key, monster]) => ({ monster, at: Number(key.slice(1)) }));
+/** The database keeps every hit as `t<milliseconds>: <target>`, and nothing at all when there are none. */
+const listHits = ({ hits = {} }) => Object.entries(hits).map(([key, target]) => ({ target, at: Number(key.slice(1)) }));
 
 /** The room is only its players, so nothing stays in the database when the last one leaves or disconnects. */
 async function enterRoom({ auth, database }, code) {
@@ -52,7 +55,7 @@ async function enterRoom({ auth, database }, code) {
   const { uid } = user;
   const at = (path) => ref(database, `rooms/${code}/${path}`);
   const stops = [];
-  let player = { uid, round: 0, playerCount: 1, hits: {} };
+  let player = { uid, round: 0, mode: 'monsters', playerCount: 1, hits: {} };
   let slot;
   let clockOffset = 0;
   const now = () => Date.now() + clockOffset;
@@ -88,12 +91,12 @@ async function enterRoom({ auth, database }, code) {
     set(at(`players/${slot}`), player).catch(console.error);
   }
 
-  const enterRound = ({ startsAt, playerCount }) => update({ round: startsAt, playerCount, hits: {} });
+  const enterRound = ({ startsAt, playerCount, mode }) => update({ round: startsAt, playerCount, mode, hits: {} });
 
-  function addHit({ monster, at: time }) {
+  function addHit({ target, at: time }) {
     const key = `t${time}`;
-    player = { ...player, hits: { ...player.hits, [key]: monster } };
-    set(at(`players/${slot}/hits/${key}`), monster).catch(console.error);
+    player = { ...player, hits: { ...player.hits, [key]: target } };
+    set(at(`players/${slot}/hits/${key}`), target).catch(console.error);
   }
 
   stops.push(onValue(ref(database, '.info/serverTimeOffset'), (offset) => { clockOffset = offset.val(); }));
@@ -119,10 +122,10 @@ async function enterRoom({ auth, database }, code) {
     update,
     enterRound,
     addHit,
-    async startRound() {
+    async startRound(mode) {
       const players = Object.values((await get(at('players'))).val());
       if (isRoundActive(latestRound(players), now())) return;
-      enterRound({ startsAt: Math.round(now() + COUNTDOWN_MS), playerCount: players.length });
+      enterRound({ startsAt: Math.round(now() + COUNTDOWN_MS), playerCount: players.length, mode });
     },
     async leave() {
       stops.forEach((stop) => stop());
