@@ -16,6 +16,7 @@ Necesitan un proyecto de Firebase propio con acceso anónimo y Realtime Database
 
 - La cámara solo se usa de fondo: las imágenes no se analizan, ni se envían, ni se guardan.
 - Una sala son solo sus jugadores: color y aciertos desaparecen de Firebase cuando salen o se desconectan.
+- El récord se guarda solo en cada móvil: el mejor resultado de los equipos en los que ha jugado.
 - El usuario anónimo se borra al pulsar «Salir». Si se cierra el navegador sin salir, queda un identificador aleatorio con sus fechas.
 - La cabecera `Content-Security-Policy` de `firebase.json` solo permite conectar con la propia web y con Firebase.
 

@@ -3,6 +3,7 @@ import { loadOnce } from './loadOnce.js';
 import { monsterAt } from './monsters.js';
 import { startMotionSensor } from './motionSensor.js';
 import { PAINT_COLORS, colorOf, nextColor, paintOf } from './paintColors.js';
+import { saveRecord } from './record.js';
 import { isRoundActive } from './round.js';
 import { element, showScreen } from './screens.js';
 import { playPop } from './sound.js';
@@ -145,6 +146,8 @@ function playMission() {
       const { defeated } = monsterAt({ seed: startsAt, playerCount, teamHits: teamHits(), elapsedMs: elapsedMs() });
       element('result').textContent = `${defeated} ${defeated === 1 ? 'monstruo vencido' : 'monstruos vencidos'}`;
       showScreen('results');
+      const { best, isNew } = saveRecord(localStorage, defeated); // Last, because a browser may block storage.
+      element('record').textContent = isNew ? '¡Nuevo récord!' : `Tu récord: ${best}`;
     },
   });
 }

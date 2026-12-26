@@ -66,6 +66,7 @@ body:not([data-screen="playing"]) :is(#hud, #scene, #overlay, #life-bar) { visib
   #menus section[data-for="countdown"] { display: block; }
   .column { gap: 10px; }
   .column { align-self: start; }
+  #menus section > .column:only-of-type { grid-column: 1 / -1; justify-self: center; max-width: 340px; }
   #menus h1 { margin: 0; font-size: 32px; }
   #menus h1 br { display: none; }
   #menus #room-code { font-size: 44px; }
