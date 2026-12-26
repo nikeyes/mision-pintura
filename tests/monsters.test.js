@@ -28,7 +28,9 @@ describe('monster', () => {
 });
 
 describe('scared monster', () => {
-  const hits = every(300, MONSTER_TYPES.scared.life / 2);
+  const { life, flees } = MONSTER_TYPES.scared;
+  const lifeLeft = 1 - 1 / (flees + 1);
+  const hits = every(300, life / (flees + 1));
   const fledAt = hits.at(-1);
   const story = born('scared', hits);
 
@@ -41,8 +43,27 @@ describe('scared monster', () => {
   it('ends far away, alive and with the same life', () => {
     const [before, flying, after] = [fledAt, fledAt + FLEE_MS / 2, fledAt + FLEE_MS].map((time) => monsterAt(story, time));
     expect(angleBetween(before, after)).toBeGreaterThan(60 * DEGREE);
-    expect(flying).toMatchObject({ isFleeing: true, canBeHit: false, life: 0.5 });
-    expect(after).toMatchObject({ isFleeing: false, canBeHit: true, life: 0.5 });
+    expect(flying).toMatchObject({ isFleeing: true, canBeHit: false });
+    expect(flying.life).toBeCloseTo(lifeLeft);
+    expect(after).toMatchObject({ isFleeing: false, canBeHit: true });
+    expect(after.life).toBeCloseTo(lifeLeft);
+  });
+
+  it('flees again to another place when it is found', () => {
+    const foundAt = fledAt + FLEE_MS;
+    const again = [...hits, ...every(300, hits.length, foundAt)];
+    const flying = monsterAt(born('scared', again), again.at(-1) + 100);
+    const landed = monsterAt(born('scared', again), again.at(-1) + FLEE_MS);
+    expect(flying.isFleeing).toBe(true);
+    expect(angleBetween(landed, monsterAt(story, foundAt))).toBeGreaterThan(60 * DEGREE);
+  });
+});
+
+describe('fast monster', () => {
+  it('flees once before it is defeated', () => {
+    const story = born('fast', [LANDED]);
+    expect(monsterAt(story, LANDED + 100).isFleeing).toBe(true);
+    expect(born('fast', [LANDED, LANDED + FLEE_MS]).defeatedAt).toBe(LANDED + FLEE_MS);
   });
 });
 

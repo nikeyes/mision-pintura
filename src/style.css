@@ -51,6 +51,8 @@ input { width: 100%; min-width: 0; min-height: 52px; padding: 0 14px; border: 2p
 /* The camera is visible, and the number in the middle marks where the phone aims. */
 body[data-screen="countdown"] #menus { background: none; }
 body[data-screen="countdown"] :is(#ink, #notice) { display: none; }
+#room-label { position: fixed; z-index: 1; left: var(--side); bottom: calc(env(safe-area-inset-bottom) + 14px); margin: 0; font: 16px var(--display); color: #fff; text-shadow: 0 0 4px var(--night), 0 0 8px var(--night); pointer-events: none; }
+body:is([data-screen="menu"], [data-screen="lobby"]) #room-label { display: none; }
 #menus #countdown-number { position: fixed; inset: 0; display: grid; place-items: center; font: 150px/1 var(--display); color: #fff; text-shadow: 0 0 12px var(--magenta), 0 0 50px var(--magenta); }
 #menus [data-for="countdown"] [data-mode] { position: fixed; inset: calc(env(safe-area-inset-top) + 24px) var(--side) auto; font: 20px/1.4 var(--display); }
 #colors { display: flex; gap: 14px; }

@@ -7,11 +7,11 @@ const PUFF_MS = 1500;
 // Children aim with a moving phone, so hits near the edge also count.
 const AIM_HELP = 2 * DEGREE;
 
-/** `sway` is how far it moves around its place, in degrees, and `speed` how fast. */
+/** `sway` is how far it moves around its place, in degrees, and `speed` how fast. `flees` is how many times it flies away. */
 export const MONSTER_TYPES = {
   small: { life: 3, radius: 6, color: '#ff6bd9', sway: 5, speed: 1.3 },
-  fast: { life: 2, radius: 6, color: '#4fd8ff', sway: 20, speed: 1.6 },
-  scared: { life: 6, radius: 8, color: '#ffc93a', sway: 4, speed: 1.6, isScared: true },
+  fast: { life: 2, radius: 6, color: '#4fd8ff', sway: 20, speed: 1.6, flees: 1 },
+  scared: { life: 6, radius: 8, color: '#ffc93a', sway: 4, speed: 1.6, flees: 2 },
   fat: { life: 6, radius: 12, color: '#7dff3a', sway: 3, speed: 0.8, attackEveryMs: 5000, hitsToStop: 1 },
   boss: { lifePerPlayer: 14, radius: 18, color: '#b58cff', sway: 30, speed: 0.5, attackEveryMs: 4500, hitsToStop: 3 },
 };
@@ -22,7 +22,7 @@ export const MONSTER_TYPES = {
  * With `from`, it enters flying from there.
  */
 export function liveMonster({ id, type, seed, playerCount, arrivesAt, place, from, hits }) {
-  const { life, lifePerPlayer, isScared } = MONSTER_TYPES[type];
+  const { life, lifePerPlayer, flees = 0 } = MONSTER_TYPES[type];
   const fullLife = life ?? lifePerPlayer * playerCount;
   const story = { id, type, fullLife, place, from, leavesAt: arrivesAt, landsAt: arrivesAt + ENTER_MS, isFleeing: false, hits: [] };
   for (const at of hits) {
@@ -32,9 +32,9 @@ export function liveMonster({ id, type, seed, playerCount, arrivesAt, place, fro
       story.defeatedAt = at;
       break;
     }
-    if (isScared && story.hits.length === fullLife / 2) {
+    if (flees && story.hits.length % (fullLife / (flees + 1)) === 0) {
       const here = placeAt(story, at);
-      Object.assign(story, { from: here, place: farFrom(here, seed + id), leavesAt: at, landsAt: at + FLEE_MS, isFleeing: true });
+      Object.assign(story, { from: here, place: farFrom(here, seed + id + story.hits.length), leavesAt: at, landsAt: at + FLEE_MS, isFleeing: true });
     }
   }
   return story;

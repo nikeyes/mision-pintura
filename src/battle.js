@@ -5,7 +5,7 @@ export const ROUND_MS = 60_000;
 export const BOSS_AT_MS = 38_000;
 const MIX_AT_MS = 15_000;
 const NEXT_AFTER_MS = 900;
-const BOSS_ID = 9000;
+export const BOSS_ID = 9000;
 const DEGREE = Math.PI / 180;
 const EASY_TYPES = ['small', 'scared', 'fast'];
 const MIXED_TYPES = ['fat', 'fast', 'scared', 'fat', 'small'];
@@ -22,7 +22,7 @@ export function battleAt({ seed, playerCount, hits, elapsedMs }) {
   const boss = live({ id: BOSS_ID, type: 'boss', arrivesAt: BOSS_AT_MS, place: { yaw: 0, pitch: 8 * DEGREE } });
   const stories = laneOpenings(playerCount).flatMap((opensAt, lane, { length }) =>
     laneStories({ lane, opensAt, middle: (lane / length) * 360, seed, live, elapsedMs, bossDefeatedAt: boss.defeatedAt }));
-  if (elapsedMs >= BOSS_AT_MS) stories.push(boss);
+  if (elapsedMs >= BOSS_AT_MS) stories.push(boss, ...letOutBy(boss, seed, live));
   return {
     monsters: stories.filter(({ defeatedAt }) => defeatedAt === undefined).map((story) => monsterAt(story, elapsedMs)),
     defeated: stories
@@ -58,6 +58,22 @@ function typeOf({ lane, turn, arrivesAt, random }) {
   if (arrivesAt === MIX_AT_MS) return 'fat';
   const types = arrivesAt < MIX_AT_MS ? EASY_TYPES : MIXED_TYPES;
   return types[Math.floor(random() * types.length)];
+}
+
+/** From 1 to 5 monsters of any easy type, once the boss has lost half its life. */
+function letOutBy(boss, seed, live) {
+  const arrivesAt = boss.hits[boss.fullLife / 2 - 1];
+  if (!arrivesAt) return [];
+  const from = placeAt(boss, arrivesAt);
+  const random = seededRandom(seed + boss.id);
+  const count = 1 + Math.floor(random() * 5);
+  return Array.from({ length: count }, (_, index) => live({
+    id: boss.id + index + 1,
+    type: EASY_TYPES[Math.floor(random() * EASY_TYPES.length)],
+    arrivesAt,
+    from,
+    place: { yaw: from.yaw + (index - (count - 1) / 2) * 30 * DEGREE, pitch: comfortablePitch(random) },
+  }));
 }
 
 function childrenOf(fat, live) {

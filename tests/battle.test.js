@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BOSS_AT_MS, ROUND_MS, battleAt } from '../src/battle.js';
+import { BOSS_AT_MS, BOSS_ID, ROUND_MS, battleAt } from '../src/battle.js';
+import { MONSTER_TYPES } from '../src/monsters.js';
 
 const DEGREE = Math.PI / 180;
 const SEED = 1_800_000_000_123;
@@ -70,6 +71,19 @@ describe('battle', () => {
     const hits = play({ choose: (monsters) => monsters.find((monster) => !isBoss(monster)) });
     const late = battle(ROUND_MS - 1, { hits }).monsters.filter((monster) => !isBoss(monster) && monster.type !== 'small');
     for (const { id } of late) expect(known).toContain(id);
+  });
+
+  it('has a boss that lets out from 1 to 5 monsters when it has lost half its life', () => {
+    const counts = new Set();
+    for (let seed = SEED; seed < SEED + 60; seed += 1) {
+      const shots = Array.from({ length: MONSTER_TYPES.boss.lifePerPlayer / 2 }, (_, shot) => ({ target: BOSS_ID, at: BOSS_AT_MS + 1000 + shot * 300 }));
+      const halfAt = shots.at(-1).at;
+      const known = new Set(battle(halfAt - 1, { hits: shots.slice(0, -1), seed }).monsters.map(({ id }) => id));
+      const letOut = battle(halfAt + 1000, { hits: shots, seed }).monsters.filter(({ id }) => !known.has(id));
+      counts.add(letOut.length);
+      expect(letOut.every(({ canBeHit }) => canBeHit)).toBe(true);
+    }
+    expect([...counts].sort()).toEqual([1, 2, 3, 4, 5]);
   });
 
   it('can be won, and then more monsters come', () => {

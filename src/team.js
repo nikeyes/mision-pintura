@@ -46,11 +46,20 @@ async function enter(connecting, openRoom) {
   currentRound = undefined;
   element('invitation').hidden = !room.code;
   element('room-code').textContent = room.code ?? '';
+  element('room-label').hidden = !room.code;
+  if (room.code) rememberCode(room.code);
   element('duel').hidden = !room.code;
   element('change-game').hidden = !room.code;
   element('start-mission').textContent = room.code ? 'Contra monstruos' : '¡Empezar!';
   showScreen('lobby');
   room.subscribe(onRoomChange);
+}
+
+/** Leaves the code ready to join again after leaving or reloading. */
+function rememberCode(code) {
+  element('room-label').textContent = `Sala ${code}`;
+  element('code-input').value = code;
+  history.replaceState(null, '', `?sala=${code}`);
 }
 
 const chooseColor = (color) => room.update({ color });
@@ -59,9 +68,11 @@ export const startMission = () => room.startRound('monsters');
 
 export const startDuel = () => room.startRound('duel');
 
-export const playAgain = () => room.startRound(currentRound.mode);
-
 export const changeGame = () => showScreen('lobby');
+
+/** Friends may have come or gone since the last duel, and the lobby tells who is there. */
+export const playAgain = () =>
+  (currentRound.mode === 'duel' && state.players.length !== 2 ? changeGame() : room.startRound(currentRound.mode));
 
 /** The model is big, so it is loaded only once there is somebody to play a duel with. */
 const prepareDuel = loadOnce(async () => {
