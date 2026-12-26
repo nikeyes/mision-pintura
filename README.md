@@ -40,13 +40,13 @@ El texto para los jugadores está en `public/legal.html`. Si cambia lo que se gu
 - Para usar varios núcleos, la página necesita las cabeceras `Cross-Origin-*` de `firebase.json`.
 - Los móviles comparten a quién ha dado cada disparo y cuándo, y cada uno calcula el mismo resultado (`src/duel.js`).
 
-## Misión con monedas (a prueba)
+## Monedas, pistolas, álbum y retos
 
-- Es la misión contra monstruos con monedas, un taller con cuatro pistolas (`src/weapons.js`) y un monstruo dorado que dobla el daño de todos durante unos segundos.
-- Solo puede empezarla quien abre la web con `?taller`. Los amigos entran con el código de siempre.
+- Vencer monstruos da monedas para comprar pistolas en el taller (`src/weapons.js`). Un monstruo dorado dobla el daño de todos durante unos segundos.
+- La batalla de pintura no da monedas y siempre usa la pistola clásica.
 - Las pistolas son distintas, no mejores: si se cambia una, hay que comprobar que siguen igualadas.
 - El álbum colecciona especies, algunas raras (`src/species.js`). Los retos valen para todo el equipo y salen de tres en tres (`src/challenges.js`).
-- Todo se guarda solo en cada móvil (`src/wallet.js`), y su récord es aparte.
+- Todo se guarda solo en cada móvil (`src/wallet.js`).
 
 ## Licencia
 

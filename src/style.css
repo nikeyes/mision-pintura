@@ -89,8 +89,7 @@ body:is([data-screen="menu"], [data-screen="lobby"], [data-screen="workshop"]) #
 #next-challenge { display: block; margin-top: 12px; font-weight: 400; color: var(--gold); }
 
 /* The tower of defeated monsters. --unit is what each one adds to its height. When there are many, each peeks out behind the one below. */
-#tower { position: relative; width: 100%; height: clamp(170px, 100dvh - 400px, 480px); container-type: size; font-family: var(--display); -webkit-text-stroke: 6px var(--night); paint-order: stroke fill; }
-body[data-mode="workshop"] #tower { height: clamp(150px, 100dvh - 590px, 480px); }
+#tower { position: relative; width: 100%; height: clamp(150px, 100dvh - 590px, 480px); container-type: size; font-family: var(--display); -webkit-text-stroke: 6px var(--night); paint-order: stroke fill; }
 #tower > * { --unit: min((100cqh - 60px) / var(--slots), 80px); --size: max(1.44 * var(--unit), 50px); position: absolute; }
 .brick { z-index: calc(var(--slots) - var(--index)); left: calc(50% - var(--size) / 2); bottom: calc(var(--index) * var(--unit)); width: var(--size); animation: fall .35s cubic-bezier(.5, 0, .9, .6) both; }
 .brick svg { display: block; overflow: visible; }
@@ -112,7 +111,7 @@ body[data-mode="workshop"] #tower { height: clamp(150px, 100dvh - 590px, 480px);
 
 [hidden] { display: none !important; }
 /* The game with coins is also against monsters. */
-body:not([data-mode="duel"]) [data-mode="duel"], body[data-mode="duel"] [data-mode="monsters"], body:not([data-mode="workshop"]) [data-mode="workshop"] { display: none !important; }
+body:not([data-mode="duel"]) [data-mode="duel"], body[data-mode="duel"] [data-mode="monsters"] { display: none !important; }
 body[data-screen="playing"] #menus { display: none; }
 body:not([data-screen="playing"]) :is(#hud, #scene, #slime, #overlay, #life-bar) { visibility: hidden; }
 

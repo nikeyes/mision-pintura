@@ -15,11 +15,11 @@ const IN_FRONT = Math.PI / 6;
 
 /**
  * Starts with the phone aiming at the place that everybody chose.
- * `weapon` is the blaster of this player. With `hasSurprises`, there are rare monsters and a golden one.
+ * `weapon` is the blaster of this player.
  * `elapsedMs()` and `teamHits()` are shared, so every phone shows the same battle.
  */
-export function playRound({ seed, playerCount, color, weapon, hasSurprises, elapsedMs, teamHits, onHit, onTankTouched, onOver }) {
-  const battleNow = () => battleAt({ seed, playerCount, hasSurprises, hits: teamHits(), elapsedMs: Math.min(elapsedMs(), ROUND_MS) });
+export function playRound({ seed, playerCount, color, weapon, elapsedMs, teamHits, onHit, onTankTouched, onOver }) {
+  const battleNow = () => battleAt({ seed, playerCount, hits: teamHits(), elapsedMs: Math.min(elapsedMs(), ROUND_MS) });
   const round = { pullTrigger, onTankTouched };
   const { reach } = WEAPONS[weapon];
   let targets = [];

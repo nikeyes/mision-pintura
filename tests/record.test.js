@@ -3,7 +3,7 @@ import { saveRecord } from '../src/record.js';
 
 let storage;
 
-const save = (defeated) => saveRecord(defeated, 'record', () => storage);
+const save = (defeated) => saveRecord(defeated, () => storage);
 
 beforeEach(() => {
   const saved = new Map();
@@ -23,10 +23,5 @@ test('the best mission is the one to beat', () => {
 
 test('a phone that blocks storage never announces a record', () => {
   const blocked = () => { throw new Error('blocked'); };
-  expect(saveRecord(3, 'record', blocked)).toBe(3);
-});
-
-test('each game has its own record', () => {
-  save(9);
-  expect(saveRecord(4, 'workshop-record', () => storage)).toBe(0);
+  expect(saveRecord(3, blocked)).toBe(3);
 });

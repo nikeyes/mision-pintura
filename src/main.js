@@ -5,7 +5,7 @@ import { clearError, element, showScreen, whileBusy } from './screens.js';
 import { unlockSound } from './sound.js';
 import {
   backToMenu, changeGame, createColorPicker, createTeamRoom, joinTeamRoom, leaveWorkshop, playAgain, playAlone, roomsAvailable, shareRoom,
-  startDuel, startMission, startWorkshopGame, visitWorkshop,
+  startDuel, startMission, visitWorkshop,
 } from './team.js';
 
 const codeInput = element('code-input');
@@ -22,7 +22,6 @@ onClick('play-alone', playAlone);
 onClick('create-room', createTeamRoom);
 onClick('start-mission', startMission);
 onClick('start-duel', startDuel);
-onClick('start-workshop-game', startWorkshopGame);
 onClick('leave-workshop', leaveWorkshop);
 onClick('mission-again', playAgain);
 onClick('change-game', changeGame);

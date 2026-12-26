@@ -18,12 +18,11 @@ const MIXED_TYPES = ['fat', 'fast', 'scared', 'fat', 'small'];
 /**
  * All the monsters at a moment. It depends only on the hits, `{ target, at, damage }`, that all phones share,
  * so every phone shows the same battle and nobody has to send it.
- * With `hasSurprises`, a few monsters have a rare look, and a golden one passes by.
- * Whoever catches it doubles the damage of everybody for `boostMs`.
+ * A few monsters have a rare look, and a golden one passes by. Whoever catches it doubles the damage of everybody for `boostMs`.
  */
-export function battleAt({ seed, playerCount, hits, elapsedMs, hasSurprises = false }) {
-  const golden = hasSurprises ? goldenStory({ seed, playerCount, hits }) : undefined;
-  const boostedFrom = golden?.defeatedAt ?? Infinity;
+export function battleAt({ seed, playerCount, hits, elapsedMs }) {
+  const golden = goldenStory({ seed, playerCount, hits });
+  const boostedFrom = golden.defeatedAt ?? Infinity;
   const isBoosted = (at) => at > boostedFrom && at <= boostedFrom + BOOST_MS;
   const hitsOf = {};
   for (const { target, at, damage = 1 } of hits) (hitsOf[target] ??= []).push({ at, damage: isBoosted(at) ? damage * 2 : damage });
@@ -32,14 +31,14 @@ export function battleAt({ seed, playerCount, hits, elapsedMs, hasSurprises = fa
   const appearance = (story, at) => {
     const monster = monsterAt(story, at);
     const isOrdinary = story !== boss && story !== golden;
-    const look = hasSurprises && isOrdinary ? rareLook(seededRandom(seed - story.id)()) : undefined;
+    const look = isOrdinary ? rareLook(seededRandom(seed - story.id)()) : undefined;
     return look ? { ...monster, look, color: RARE_LOOKS[look].color } : monster;
   };
   const boss = live({ id: BOSS_ID, type: 'boss', arrivesAt: BOSS_AT_MS, place: { yaw: 0, pitch: 8 * DEGREE } });
   const stories = laneOpenings(playerCount).flatMap((opensAt, lane, { length }) =>
     laneStories({ lane, opensAt, middle: (lane / length) * 360, seed, live, elapsedMs, bossDefeatedAt: boss.defeatedAt }));
   if (elapsedMs >= BOSS_AT_MS) stories.push(boss, ...letOutBy(boss, seed, live));
-  if (golden && elapsedMs >= golden.leavesAt && (golden.defeatedAt || elapsedMs < golden.leavesAt + GOLDEN_STAYS_MS)) stories.push(golden);
+  if (elapsedMs >= golden.leavesAt && (golden.defeatedAt || elapsedMs < golden.leavesAt + GOLDEN_STAYS_MS)) stories.push(golden);
   return {
     boostMs: isBoosted(elapsedMs) ? boostedFrom + BOOST_MS - elapsedMs : 0,
     monsters: stories.filter(({ defeatedAt }) => defeatedAt === undefined).map((story) => appearance(story, elapsedMs)),

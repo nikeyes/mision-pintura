@@ -9,9 +9,6 @@ import { WEAPONS } from './weapons.js';
 
 const wallet = openWallet();
 
-/** This game is still being tried out, so only those with a special link can start it. */
-export const canStartWorkshopGame = new URLSearchParams(location.search).has('taller');
-
 export const ownWeapon = () => wallet.weapon;
 
 export const nextChallenge = () => activeChallenges(wallet.challengesDone)[0]?.text;

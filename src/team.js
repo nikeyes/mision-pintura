@@ -8,7 +8,7 @@ import { isRoundActive } from './round.js';
 import { element, showGame, showScreen } from './screens.js';
 import { playPop, playVictory } from './sound.js';
 import { buildTower } from './tower.js';
-import { canStartWorkshopGame, finishMission, nextChallenge, ownWeapon, renderWorkshop } from './workshop.js';
+import { finishMission, nextChallenge, ownWeapon, renderWorkshop } from './workshop.js';
 import { WEAPONS } from './weapons.js';
 
 const firebaseConfig = import.meta.env.VITE_FIREBASE_CONFIG;
@@ -51,7 +51,6 @@ async function enter(connecting, openRoom) {
   element('room-label').hidden = !room.code;
   if (room.code) rememberCode(room.code);
   element('duel').hidden = !room.code;
-  element('workshop-game').hidden = !canStartWorkshopGame;
   element('change-game').hidden = !room.code;
   element('start-mission').textContent = room.code ? 'Contra monstruos' : '¡Empezar!';
   showScreen('lobby');
@@ -65,20 +64,13 @@ function rememberCode(code) {
   history.replaceState(null, '', addressOf(code));
 }
 
-/** Keeps the rest of the address, so that friends get the same games. */
-function addressOf(code) {
-  const address = new URL(location.href);
-  address.searchParams.set('sala', code);
-  return address.href;
-}
+const addressOf = (code) => `${location.origin}/?sala=${code}`;
 
 const chooseColor = (color) => room.update({ color });
 
 export const startMission = () => room.startRound('monsters');
 
 export const startDuel = () => room.startRound('duel');
-
-export const startWorkshopGame = () => room.startRound('workshop');
 
 export const changeGame = () => showScreen('lobby');
 
@@ -187,7 +179,7 @@ const sharedHits = () => [...currentRound.hits.values()].flat();
 
 function countDown({ mode, startsAt, playerCount }) {
   currentRound?.controls?.stop();
-  const weapon = mode === 'workshop' ? ownWeapon() : 'classic';
+  const weapon = mode === 'duel' ? 'classic' : ownWeapon();
   const thisRound = { mode, startsAt, playerCount, weapon, hits: new Map() };
   currentRound = thisRound;
   room.enterRound({ mode, startsAt, playerCount, weapon });
@@ -212,8 +204,7 @@ function countDown({ mode, startsAt, playerCount }) {
 }
 
 function playMission() {
-  const { mode, startsAt, playerCount, weapon } = currentRound;
-  const hasCoins = mode === 'workshop';
+  const { startsAt, playerCount, weapon } = currentRound;
   const elapsedMs = () => room.now() - startsAt;
   showScreen('playing');
   currentRound.controls = play.playRound({
@@ -221,7 +212,6 @@ function playMission() {
     playerCount,
     color: paintOf(ownPlayer),
     weapon,
-    hasSurprises: hasCoins,
     elapsedMs,
     teamHits: sharedHits,
     onHit: (hit) => room.addHit(hit),
@@ -230,9 +220,9 @@ function playMission() {
       chooseColor(nextColor(colorOf(ownPlayer)));
     },
     onOver(defeated) {
-      const previousRecord = saveRecord(defeated.length, hasCoins ? 'workshop-record' : 'record');
+      const previousRecord = saveRecord(defeated.length);
       const isRecord = defeated.length > previousRecord;
-      if (hasCoins) finishMission({ defeated, isRecord });
+      finishMission({ defeated, isRecord });
       element('result').textContent = isRecord ? '¡Nuevo récord!' : 'Monstruos vencidos';
       buildTower(element('tower'), { colors: defeated.map(({ color }) => color), previousRecord });
       showScreen('results');

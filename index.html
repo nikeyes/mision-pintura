@@ -54,11 +54,8 @@
       </div>
       <div class="column">
         <button id="start-mission">Contra monstruos</button>
+        <button class="secondary" data-workshop>Taller y álbum</button>
         <p>Si un monstruo hincha los mofletes, dale antes de que escupa. Toca el tanque de la pistola para cambiar de color. Si te manchan, frota la pantalla.</p>
-        <div class="column" id="workshop-game" hidden>
-          <button id="start-workshop-game">Misión con monedas</button>
-          <button class="secondary" data-workshop>Taller y álbum</button>
-        </div>
         <div class="column" id="duel">
           <button id="start-duel">Batalla de pintura</button>
           <p id="duel-hint"></p>
@@ -68,7 +65,7 @@
     </section>
 
     <section data-for="countdown" hidden>
-      <p data-mode="monsters">Apuntad todos al mismo sitio, por ejemplo la tele, y no os mováis. Se juega girando, sin correr. <strong id="next-challenge" data-mode="workshop"></strong></p>
+      <p data-mode="monsters">Apuntad todos al mismo sitio, por ejemplo la tele, y no os mováis. Se juega girando, sin correr. <strong id="next-challenge"></strong></p>
       <p data-mode="duel">¡Escóndete de tu rival! Sin correr, y cuidado con escaleras y cristales.</p>
       <p id="countdown-number" aria-live="assertive"></p>
     </section>
@@ -76,12 +73,12 @@
     <section data-for="results" hidden>
       <h1 id="result"></h1>
       <div id="tower" data-mode="monsters"></div>
-      <p id="earnings" data-mode="workshop"><strong id="earned"></strong> <span id="savings"></span></p>
-      <ul id="news" data-mode="workshop"></ul>
+      <p id="earnings" data-mode="monsters"><strong id="earned"></strong> <span id="savings"></span></p>
+      <ul id="news" data-mode="monsters"></ul>
       <ul id="ranking" data-mode="duel"></ul>
       <div class="column">
         <button id="mission-again">Otra vez</button>
-        <button class="secondary" data-workshop data-mode="workshop">Taller y álbum</button>
+        <button class="secondary" data-workshop data-mode="monsters">Taller y álbum</button>
         <button id="change-game" class="secondary">Cambiar de juego</button>
         <button class="link" data-back>Salir</button>
       </div>

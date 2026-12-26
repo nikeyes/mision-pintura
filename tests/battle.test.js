@@ -60,7 +60,7 @@ describe('battle', () => {
   it('shows all the types to somebody who plays well', () => {
     const types = new Set();
     play({ playerCount: 2, watch: ({ monsters }) => monsters.forEach(({ type }) => types.add(type)) });
-    expect([...types].sort()).toEqual(['boss', 'fast', 'fat', 'scared', 'small']);
+    expect([...types].sort()).toEqual(['boss', 'fast', 'fat', 'golden', 'scared', 'small']);
   });
 
   it('ends with a boss, and brings nobody else until it is defeated', () => {
@@ -109,14 +109,13 @@ describe('battle', () => {
 
 describe('golden monster', () => {
   const isGolden = ({ type }) => type === 'golden';
-  const golden = (elapsedMs, options = {}) => battleAt({ seed: SEED, playerCount: 1, hits: [], elapsedMs, hasSurprises: true, ...options });
+  const golden = (elapsedMs, options = {}) => battleAt({ seed: SEED, playerCount: 1, hits: [], elapsedMs, ...options });
   const times = Array.from({ length: ROUND_MS / 100 }, (_, index) => index * 100).filter((at) => golden(at).monsters.some(isGolden));
   const caughtAt = times[0] + 1000;
   const [{ id }] = golden(caughtAt).monsters.filter(isGolden);
   const catching = { target: id, at: caughtAt, damage: MONSTER_TYPES.golden.life };
 
-  it('comes only when the game asks for it, and leaves if nobody catches it', () => {
-    expect(battle(caughtAt).monsters.some(isGolden)).toBe(false);
+  it('leaves before the boss comes if nobody catches it', () => {
     expect(times.at(-1) - times[0]).toBeGreaterThan(4000);
     expect(times.at(-1)).toBeLessThan(BOSS_AT_MS);
   });
@@ -133,24 +132,10 @@ describe('golden monster', () => {
 });
 
 describe('rare monsters', () => {
-  const looksIn = (options) => {
-    const found = [];
-    for (let seed = SEED; seed < SEED + 150; seed += 1) {
-      for (const at of [1000, 20_000]) found.push(...battle(at, { seed, playerCount: 4, ...options }).monsters.map(({ look }) => look));
-    }
-    return found;
-  };
-
-  it('are the same on every phone, and only where the game has surprises', () => {
-    const surprises = (at) => battleAt({ seed: SEED, playerCount: 4, hits: [], elapsedMs: at, hasSurprises: true });
-    expect(surprises(20_000)).toEqual(surprises(20_000));
-    expect(looksIn().every((look) => look === undefined)).toBe(true);
-  });
-
   it('are few, but all of them exist', () => {
     const found = [];
     for (let seed = SEED; seed < SEED + 1500; seed += 1) {
-      found.push(...battleAt({ seed, playerCount: 4, hits: [], elapsedMs: 20_000, hasSurprises: true }).monsters.map(({ look }) => look));
+      found.push(...battleAt({ seed, playerCount: 4, hits: [], elapsedMs: 20_000 }).monsters.map(({ look }) => look));
     }
     const rare = found.filter(Boolean);
     expect(new Set(rare)).toEqual(new Set(Object.keys(RARE_LOOKS)));
