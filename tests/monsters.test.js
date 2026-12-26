@@ -1,59 +1,83 @@
 import { describe, expect, it } from 'vitest';
-import { HITS_PER_PLAYER, angleBetween, isAimedAt, monsterAt, monsterLook } from '../src/monsters.js';
+import { FLEE_MS, MONSTER_TYPES, angleBetween, isAimedAt, liveMonster, monsterAt } from '../src/monsters.js';
 
-const SEED = 1_800_000_000_123;
 const DEGREE = Math.PI / 180;
-const monster = (teamHits, options) => monsterAt({ seed: SEED, teamHits, playerCount: 1, elapsedMs: 0, ...options });
+const LANDED = 1000;
+const born = (type, hits = [], options) =>
+  liveMonster({ id: 10, type, seed: 1_800_000_000_123, playerCount: 1, arrivesAt: 0, place: { yaw: 0, pitch: 0 }, hits, ...options });
+const every = (step, count, start = LANDED) => Array.from({ length: count }, (_, index) => start + index * step);
 
-describe('shared monster', () => {
-  it('is the same on every phone that knows the same hits', () => {
-    expect(monster(4, { elapsedMs: 5000 })).toEqual(monster(4, { elapsedMs: 5000 }));
+describe('monster', () => {
+  it('loses life with every hit until it is defeated', () => {
+    const { life } = MONSTER_TYPES.small;
+    expect(monsterAt(born('small', [LANDED]), 2000).life).toBeCloseTo(1 - 1 / life);
+    expect(born('small', every(300, life - 1)).defeatedAt).toBeUndefined();
+    expect(born('small', every(300, life)).defeatedAt).toBe(LANDED + 300 * (life - 1));
   });
 
-  it('is somewhere else in another round', () => {
-    expect(monster(0).yaw).not.toBeCloseTo(monster(0, { seed: SEED + 70_000 }).yaw);
+  it('cannot be hit before it has arrived', () => {
+    expect(monsterAt(born('small', [100]), 2000).life).toBe(1);
+    expect(monsterAt(born('small'), 100).canBeHit).toBe(false);
   });
 
-  it('loses life with the hits of anybody', () => {
-    expect(monster(0).life).toBe(1);
-    expect(monster(HITS_PER_PLAYER / 2).life).toBe(0.5);
+  it('needs more hits from more friends only when it is the boss', () => {
+    const hits = every(300, MONSTER_TYPES.boss.lifePerPlayer);
+    expect(born('boss', hits).defeatedAt).toBeDefined();
+    expect(born('boss', hits, { playerCount: 2 }).defeatedAt).toBeUndefined();
   });
+});
 
-  it('is defeated and followed by a new one', () => {
-    expect(monster(HITS_PER_PLAYER - 1).defeated).toBe(0);
-    expect(monster(HITS_PER_PLAYER)).toMatchObject({ defeated: 1, life: 1 });
-  });
+describe('scared monster', () => {
+  const hits = every(300, MONSTER_TYPES.scared.life / 2);
+  const fledAt = hits.at(-1);
+  const story = born('scared', hits);
 
-  it('is remembered with its own look', () => {
-    for (const number of [0, 1, 2, 3]) {
-      expect(monster(HITS_PER_PLAYER * number)).toMatchObject(monsterLook(SEED, number));
+  it('flies away without jumping from one place to another', () => {
+    for (let time = fledAt - 200; time < fledAt + FLEE_MS + 200; time += 16) {
+      expect(angleBetween(monsterAt(story, time), monsterAt(story, time + 16))).toBeLessThan(6 * DEGREE);
     }
   });
 
-  it('needs more hits when more friends play', () => {
-    expect(monster(HITS_PER_PLAYER, { playerCount: 3 })).toMatchObject({ defeated: 0 });
-    expect(monster(HITS_PER_PLAYER * 3, { playerCount: 3 })).toMatchObject({ defeated: 1 });
-  });
-
-  it('stays the same monster but far away after losing half its life', () => {
-    const [before, after] = [monster(HITS_PER_PLAYER / 2 - 1), monster(HITS_PER_PLAYER / 2)];
-    expect(after.leaps).toBe(before.leaps + 1);
-    expect([after.color, after.radius]).toEqual([before.color, before.radius]);
+  it('ends far away, alive and with the same life', () => {
+    const [before, flying, after] = [fledAt, fledAt + FLEE_MS / 2, fledAt + FLEE_MS].map((time) => monsterAt(story, time));
     expect(angleBetween(before, after)).toBeGreaterThan(60 * DEGREE);
+    expect(flying).toMatchObject({ isFleeing: true, canBeHit: false, life: 0.5 });
+    expect(after).toMatchObject({ isFleeing: false, canBeHit: true, life: 0.5 });
+  });
+});
+
+describe('attack', () => {
+  const { attackEveryMs } = MONSTER_TYPES.fat;
+  const landsAt = born('fat').landsAt;
+  const spitsAt = landsAt + attackEveryMs;
+
+  it('warns by puffing its cheeks before it spits', () => {
+    expect(monsterAt(born('fat'), spitsAt - 100)).toMatchObject({ spits: 0 });
+    expect(monsterAt(born('fat'), spitsAt - 100).puff).toBeGreaterThan(0.8);
+    expect(monsterAt(born('fat'), spitsAt + 100)).toMatchObject({ spits: 1, puff: 0 });
   });
 
-  it('never makes children look at the floor or the ceiling', () => {
-    for (let teamHits = 0; teamHits < 300; teamHits += 3) {
-      const { pitch } = monster(teamHits, { elapsedMs: teamHits * 171 });
-      expect(pitch).toBeGreaterThan(-15 * DEGREE);
-      expect(pitch).toBeLessThan(35 * DEGREE);
-    }
+  it('is stopped by a hit while it puffs', () => {
+    const story = born('fat', [spitsAt - 500]);
+    expect(monsterAt(story, spitsAt - 100).puff).toBe(0);
+    expect(monsterAt(story, spitsAt + 100).spits).toBe(0);
+  });
+
+  it('is not stopped by an earlier hit', () => {
+    expect(monsterAt(born('fat', [landsAt + 100]), spitsAt + 100).spits).toBe(1);
+  });
+
+  it('of the boss needs several hits to stop', () => {
+    const bossSpitsAt = born('boss').landsAt + MONSTER_TYPES.boss.attackEveryMs;
+    expect(monsterAt(born('boss', every(300, 1, bossSpitsAt - 1000)), bossSpitsAt + 1).spits).toBe(1);
+    expect(monsterAt(born('boss', every(300, 3, bossSpitsAt - 1000)), bossSpitsAt + 1).spits).toBe(0);
   });
 });
 
 describe('aiming', () => {
+  const target = monsterAt(born('small'), 2000);
+
   it('hits the monster in front of the phone and misses it to the side', () => {
-    const target = monster(0);
     expect(isAimedAt(target, target)).toBe(true);
     expect(isAimedAt({ yaw: target.yaw + 30 * DEGREE, pitch: target.pitch }, target)).toBe(false);
   });

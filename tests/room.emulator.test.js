@@ -46,8 +46,18 @@ describe('rooms', () => {
     const ana = await createRoom(await device());
     const leo = await joinRoom(await device(), ana.code);
     const state = latestState(ana);
-    leo.update({ hits: 3 });
-    await vi.waitFor(() => expect(state.players.find(({ slot }) => slot === 'p2').hits).toBe(3));
+    const hits = [{ monster: 1000, at: 1200 }, { monster: 9000, at: 45_300 }];
+    hits.forEach(leo.addHit);
+    await vi.waitFor(() => expect(state.players.find(({ slot }) => slot === 'p2').hits).toEqual(hits));
+  });
+
+  it('forgets the hits of the previous round', async () => {
+    const ana = await createRoom(await device());
+    const state = latestState(ana);
+    ana.addHit({ monster: 1000, at: 1200 });
+    await vi.waitFor(() => expect(state.players[0].hits).toHaveLength(1));
+    ana.enterRound({ startsAt: 1, playerCount: 1 });
+    await vi.waitFor(() => expect(state.players[0].hits).toEqual([]));
   });
 
   it('shows friends the colour a player chose', async () => {
@@ -107,6 +117,6 @@ describe('rooms', () => {
     const intruder = await device();
     await createRoom(intruder);
     const anaSlot = ref(intruder.database, `rooms/${ana.code}/players/p1`);
-    await expect(set(anaSlot, { ...(await get(anaSlot)).val(), hits: 9999 })).rejects.toThrow(/permission/i);
+    await expect(set(anaSlot, { ...(await get(anaSlot)).val(), hits: { t1200: 1000 } })).rejects.toThrow(/permission/i);
   });
 });

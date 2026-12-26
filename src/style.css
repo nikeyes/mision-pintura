@@ -7,11 +7,14 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: #fff; font-family: system-ui, sans-serif; }
 #stage { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#camera, #darkness, #scene, #overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
+#camera, #darkness, #scene, #slime, #overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
 #camera { object-fit: cover; }
 /* Dark enough for the paint to glow, light enough to see where you walk. */
 #darkness { background: var(--night); opacity: .55; }
-#scene, #overlay, #hud { pointer-events: none; }
+#scene, #slime, #overlay, #hud { pointer-events: none; }
+#slime { opacity: .94; }
+#slime.sliding { animation: slide-off 4s ease-in both; }
+@keyframes slide-off { 75% { opacity: .94; transform: none; } to { opacity: 0; transform: translateY(30%); } }
 #hud { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 14px) var(--side) 0; font: 28px/1.15 var(--display); color: var(--cyan); text-shadow: 0 0 12px var(--cyan), 0 1px 4px var(--night); }
 #hud small { display: block; font-size: 14px; }
 #hud div:last-child { text-align: right; }
@@ -54,12 +57,12 @@ body[data-screen="countdown"] :is(#ink, #notice) { display: none; }
 #lobby-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 0; padding: 0; list-style: none; }
 #lobby-players li { padding: 8px 16px; border: 2px solid var(--paint); border-radius: 14px; background: var(--panel); color: var(--paint); font: 18px var(--display); }
 
-/* The tower of defeated monsters. --unit is what each monster adds to its height; the last one also needs its head and crown. */
+/* The tower of defeated monsters. --unit is what each one adds to its height. When there are many, each peeks out behind the one below. */
 #tower { position: relative; width: 100%; height: clamp(170px, 100dvh - 400px, 480px); container-type: size; font-family: var(--display); -webkit-text-stroke: 6px var(--night); paint-order: stroke fill; }
-#tower > * { --unit: min(100cqh / (var(--slots) + 1), 80px); position: absolute; }
-.brick { left: calc(50% - .72 * var(--unit)); bottom: calc(var(--index) * var(--unit)); width: calc(1.44 * var(--unit)); animation: fall .35s cubic-bezier(.5, 0, .9, .6) both; }
+#tower > * { --unit: min((100cqh - 60px) / var(--slots), 80px); --size: max(1.44 * var(--unit), 50px); position: absolute; }
+.brick { z-index: calc(var(--slots) - var(--index)); left: calc(50% - var(--size) / 2); bottom: calc(var(--index) * var(--unit)); width: var(--size); animation: fall .35s cubic-bezier(.5, 0, .9, .6) both; }
 .brick svg { display: block; overflow: visible; }
-.record-line { inset: calc(100% - (var(--previous) + .4) * var(--unit)) 0 auto; border-top: 4px dashed #fff; font-size: 16px; text-align: left; }
+.record-line { z-index: calc(var(--slots) + 1); inset: calc(100% - (var(--previous) - 1) * var(--unit) - .96 * var(--size)) 0 auto; border-top: 4px dashed #fff; font-size: 16px; text-align: left; }
 .is-record .record-line { opacity: .35; transform: rotate(-7deg) translateY(12px); animation: break-line .6s var(--beaten) both; }
 .total { right: 0; bottom: 0; font-size: 84px; line-height: 1; animation: stamp .5s var(--finale) cubic-bezier(.2, 1.5, .4, 1) both; }
 #result { animation: stamp .5s var(--finale) cubic-bezier(.2, 1.5, .4, 1) both; }
@@ -77,7 +80,7 @@ body[data-screen="countdown"] :is(#ink, #notice) { display: none; }
 
 [hidden] { display: none !important; }
 body[data-screen="playing"] #menus { display: none; }
-body:not([data-screen="playing"]) :is(#hud, #scene, #overlay, #life-bar) { visibility: hidden; }
+body:not([data-screen="playing"]) :is(#hud, #scene, #slime, #overlay, #life-bar) { visibility: hidden; }
 
 /* A phone turned on its side: two columns, so everything fits without scrolling. */
 @media (orientation: landscape) and (max-height: 500px) {

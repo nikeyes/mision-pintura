@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, AmbientLight, CanvasTexture, DirectionalLight, Group, Mesh, MeshBasicMaterial, PMREMGenerator,
+  AdditiveBlending, AmbientLight, CanvasTexture, DirectionalLight, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, PMREMGenerator,
   PerspectiveCamera, Scene, Shape, ShapeGeometry, SphereGeometry, Sprite, SpriteMaterial, Vector3, WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -19,6 +19,12 @@ const MIN_TOUCH_RADIUS = 26;
 const PAINT_DEPTH = 4;
 const BLASTER_DEPTH = 1.75;
 const MONSTER_DISTANCE = 5;
+const SWELL_MS = 280;
+const BURST_MS = 1100;
+const CHUNKS_PER_MONSTER = 22;
+const SPIT_MS = 380;
+const TRAIL_EVERY_MS = 35;
+const TRAIL_MS = 1100;
 
 const splatGeometries = Array.from({ length: 8 }, (_, index) => splatGeometry(index + 1));
 const dropGeometry = new SphereGeometry(0.06, 14, 10);
@@ -32,7 +38,8 @@ export class NeonScene {
   #room = new Scene();
   #eye = new PerspectiveCamera(65, 1, 0.1, 20);
   #align;
-  #monster = new MonsterModel();
+  #monsters = new Map();
+  #trailedAt = -Infinity;
   #paint = new MeshBasicMaterial();
   #paintCore = new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
   #glow = new SpriteMaterial({ map: glowTexture(), blending: AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.4 });
@@ -57,8 +64,6 @@ export class NeonScene {
       sun.position.set(-2, 4, 3);
       scene.add(sun, new AmbientLight(0xffffff, 0.25));
     }
-    this.#room.add(this.#monster.node);
-
     this.#blaster.scale.setScalar(0.6);
     this.#blaster.add(this.#glowSprite(1.3, [0, 0.4, 0.12]), this.#glowSprite(0.8, [0, 0, -0.95]));
     this.#scene.add(this.#blaster);
@@ -75,7 +80,8 @@ export class NeonScene {
   reset(color, phoneTurn, screenAngle) {
     this.#align = alignTo(eyeFrom(phoneTurn, screenAngle));
     this.setColor(color);
-    this.#moving.splice(0).forEach(({ node }) => this.#scene.remove(node));
+    this.#moving.splice(0).forEach(({ node }) => node.removeFromParent());
+    for (const id of this.#monsters.keys()) this.#removeMonster(id);
     this.#kickedAt = -Infinity;
   }
 
@@ -98,16 +104,87 @@ export class NeonScene {
     return directionOf(this.#eye.quaternion);
   }
 
-  placeMonster({ yaw, pitch, radius, color }) {
-    const { node } = this.#monster;
-    node.position.setFromSphericalCoords(MONSTER_DISTANCE, Math.PI / 2 - pitch, yaw + Math.PI);
-    node.scale.setScalar(Math.sin(radius) * MONSTER_DISTANCE);
-    node.lookAt(0, 0, 0);
-    this.#monster.setColor(color);
+  placeMonsters(monsters, now) {
+    for (const id of this.#monsters.keys()) if (!monsters.some((monster) => monster.id === id)) this.#removeMonster(id);
+    const isTrailTime = now - this.#trailedAt > TRAIL_EVERY_MS;
+    if (isTrailTime) this.#trailedAt = now;
+    for (const monster of monsters) {
+      if (!this.#monsters.has(monster.id)) this.#addMonster(monster);
+      const model = this.#monsters.get(monster.id);
+      placeInRoom(model.node, monster);
+      model.move(now, monster);
+      if (monster.isFleeing && isTrailTime) this.#leaveTrail(model.node, monster, now);
+    }
   }
 
-  hurtMonster(now) {
-    this.#monster.hurt(now);
+  hurtMonster({ id }, now) {
+    this.#monsters.get(id)?.hurt(now);
+  }
+
+  /** The monster swells and trembles until it bursts into paint. */
+  burstMonster(monster, now) {
+    const model = this.#monsters.get(monster.id) ?? this.#addMonster(monster);
+    this.#monsters.delete(monster.id);
+    placeInRoom(model.node, monster);
+    const [position, scale, quaternion] = [model.node.position, model.node.scale, model.node.quaternion].map((part) => part.clone());
+    model.hurt(now);
+    this.#animate(model.node, now, SWELL_MS, (node, progress) => {
+      model.move(now + progress * SWELL_MS, { puff: progress, isFleeing: false });
+      node.scale.copy(scale).multiplyScalar(1 + progress * 0.35);
+    }, this.#room);
+
+    const inks = monsterInks(monster.type, monster.color);
+    const stain = new Mesh(splatGeometries[monster.id % splatGeometries.length], inks.flat);
+    stain.position.copy(position);
+    stain.quaternion.copy(quaternion);
+    this.#animate(stain, now + SWELL_MS, BURST_MS, (node, progress) => {
+      node.scale.setScalar(scale.x * 1.9 * Math.min(1, progress * 6) * Math.min(1, (1 - progress) * 2.5));
+    }, this.#room);
+    for (let chunk = 0; chunk < CHUNKS_PER_MONSTER; chunk += 1) {
+      const flight = new Vector3(spread(1), spread(1) + 0.6, spread(1)).multiplyScalar(2.4);
+      const size = scale.x * (2 + Math.random() * 3);
+      const piece = new Mesh(dropGeometry, inks.shiny);
+      this.#animate(piece, now + SWELL_MS, BURST_MS, (node, progress) => {
+        const seconds = (progress * BURST_MS) / 1000;
+        node.position.copy(position).addScaledVector(flight, seconds);
+        node.position.y -= 4 * seconds ** 2;
+        node.scale.setScalar(size * (1 - progress ** 3));
+      }, this.#room);
+    }
+  }
+
+  /** Throws slime from the monster to the screen, and calls `onArrival` when it gets there. */
+  spit(monster, now, onArrival) {
+    const ball = new Mesh(dropGeometry, monsterInks(monster.type, monster.color).shiny);
+    const from = placeInRoom(ball, monster).position.clone();
+    const front = new Vector3(0, 0, -0.4);
+    this.#animate(ball, now, SPIT_MS, (node, progress) => {
+      node.position.lerpVectors(from, front.clone().applyQuaternion(this.#eye.quaternion), progress);
+      node.scale.setScalar(4);
+    }, this.#room, onArrival);
+  }
+
+  #addMonster({ id, type }) {
+    const model = new MonsterModel(type);
+    this.#room.add(model.node);
+    this.#monsters.set(id, model);
+    return model;
+  }
+
+  #removeMonster(id) {
+    this.#monsters.get(id).node.removeFromParent();
+    this.#monsters.delete(id);
+  }
+
+  #leaveTrail({ position, scale }, { type, color }, now) {
+    const drop = new Mesh(dropGeometry, monsterInks(type, color).shiny);
+    const from = position.clone().add(new Vector3(spread(0.2), spread(0.2), 0));
+    const size = scale.x * (4 + Math.random() * 3);
+    this.#animate(drop, now, TRAIL_MS, (node, progress) => {
+      node.position.copy(from);
+      node.position.y -= progress ** 2 * 0.8;
+      node.scale.setScalar(size * (1 - progress));
+    }, this.#room);
   }
 
   isTankAt({ x, y }) {
@@ -137,14 +214,14 @@ export class NeonScene {
     this.#moving = this.#moving.filter((item) => {
       const progress = (now - item.startsAt) / item.durationMs;
       if (progress >= 1) {
-        this.#scene.remove(item.node);
+        item.node.removeFromParent();
+        item.onEnd?.();
         return false;
       }
       item.node.visible = progress >= 0;
       if (progress >= 0) item.move(item.node, progress);
       return true;
     });
-    this.#monster.move(now);
     this.#renderer.clear();
     this.#renderer.render(this.#room, this.#eye);
     this.#renderer.clearDepth();
@@ -153,7 +230,7 @@ export class NeonScene {
 
   #splash(startsAt) {
     // Push earlier paint back so the newest stain is always on top.
-    for (const { node } of this.#moving) node.position.z -= STAIN_THICKNESS;
+    for (const { node } of this.#moving) if (node.parent === this.#scene) node.position.z -= STAIN_THICKNESS;
     const size = 0.42 + Math.random() * 0.18;
     const stain = this.#createStain();
     stain.position.copy(this.#aim).add(new Vector3(spread(0.12), spread(0.12), 0));
@@ -179,10 +256,10 @@ export class NeonScene {
     }
   }
 
-  #animate(node, startsAt, durationMs, move) {
+  #animate(node, startsAt, durationMs, move, scene = this.#scene, onEnd = undefined) {
     node.visible = false;
-    this.#scene.add(node);
-    this.#moving.push({ node, startsAt, durationMs, move });
+    scene.add(node);
+    this.#moving.push({ node, startsAt, durationMs, move, onEnd });
   }
 
   #createStain() {
@@ -240,6 +317,20 @@ export class NeonScene {
     return { x: y * this.#camera.aspect, y };
   }
 }
+
+function placeInRoom(node, { yaw, pitch, radius }) {
+  node.position.setFromSphericalCoords(MONSTER_DISTANCE, Math.PI / 2 - pitch, yaw + Math.PI);
+  node.scale.setScalar(Math.max(0.001, Math.sin(radius) * MONSTER_DISTANCE));
+  node.lookAt(0, 0, 0);
+  return node;
+}
+
+const inksOfMonsters = {};
+
+const monsterInks = (type, color) => (inksOfMonsters[type] ??= {
+  flat: new MeshBasicMaterial({ color, side: DoubleSide }),
+  shiny: new MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 0.5, roughness: 0.15, clearcoat: 1 }),
+});
 
 const spread = (amount) => (Math.random() - 0.5) * 2 * amount;
 

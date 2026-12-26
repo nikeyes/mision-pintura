@@ -24,10 +24,10 @@ Necesitan un proyecto de Firebase propio con acceso anónimo y Realtime Database
 
 `npm run deploy` pasa los tests y publica la web, las reglas de la base de datos y el acceso anónimo en el proyecto `mision-pintura` (https://mision-pintura.web.app). Ese proyecto es solo para este juego: el despliegue reemplaza sus reglas.
 
-## Monstruo compartido
+## Batalla compartida
 
 - Durante la cuenta atrás todos apuntan al mismo sitio, y esa dirección pasa a ser el frente en cada móvil (`src/eye.js`).
-- El monstruo se calcula con la hora de inicio y los aciertos del equipo, que ya se comparten (`src/monsters.js`). No hace falta enviarlo.
+- Los móviles solo comparten la hora de inicio y a qué monstruo ha dado cada disparo, y cuándo. Con eso, cada uno calcula la misma batalla (`src/battle.js`, `src/monsters.js`).
 - Se comparte la dirección, no el punto exacto de la habitación, así que hay que jugar juntos.
 
 ## Licencia

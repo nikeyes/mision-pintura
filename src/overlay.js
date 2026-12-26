@@ -1,4 +1,6 @@
 const MESSAGE_MS = 1300;
+// Below the life bar, also when the phone is on its side.
+const HIGHEST_MESSAGE = 128;
 const ARROW_DISTANCE = 110;
 const CYAN = '#5ffbff';
 const NIGHT = '#0a0620';
@@ -24,13 +26,13 @@ export class Overlay {
     this.#message = { text, startedAt: now };
   }
 
-  /** `arrowAngle` points to where the monster is, or is undefined to show no arrow. */
-  draw({ crosshair, isAiming, arrowAngle, color, now }) {
+  /** `arrowAngle` points to the nearest monster, or is undefined to show no arrow. `color` is the one of the monster in the crosshair. */
+  draw({ crosshair, arrowAngle, color = CYAN, now }) {
     this.#context.clearRect(0, 0, this.#canvas.width, this.#canvas.height);
-    this.#drawCrosshair(crosshair, isAiming ? color : CYAN);
+    this.#drawCrosshair(crosshair, color);
     if (arrowAngle !== undefined) this.#drawArrow(crosshair, arrowAngle);
     const progress = this.#message ? (now - this.#message.startedAt) / MESSAGE_MS : 1;
-    if (progress < 1) this.#drawText(this.#message.text, { x: crosshair.x, y: crosshair.y - 90 - progress * 40 }, 1 - progress ** 3);
+    if (progress < 1) this.#drawText(this.#message.text, { x: crosshair.x, y: Math.max(HIGHEST_MESSAGE, crosshair.y - 90 - progress * 40) }, 1 - progress ** 3);
   }
 
   #drawCrosshair({ x, y }, color) {

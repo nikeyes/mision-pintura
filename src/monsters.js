@@ -1,51 +1,99 @@
 import { seededRandom } from './seededRandom.js';
 
-export const ROUND_MS = 60_000;
-export const HITS_PER_PLAYER = 6;
-
+export const FLEE_MS = 1600;
 const DEGREE = Math.PI / 180;
-const COLORS = ['#7dff3a', '#ff6bd9', '#ffc93a', '#4fd8ff', '#b58cff'];
+const ENTER_MS = 600;
+const PUFF_MS = 1500;
 // Children aim with a moving phone, so hits near the edge also count.
 const AIM_HELP = 2 * DEGREE;
 
+/** `sway` is how far it moves around its place, in degrees, and `speed` how fast. */
+export const MONSTER_TYPES = {
+  small: { life: 3, radius: 6, color: '#ff6bd9', sway: 5, speed: 1.3 },
+  fast: { life: 2, radius: 6, color: '#4fd8ff', sway: 20, speed: 1.6 },
+  scared: { life: 6, radius: 8, color: '#ffc93a', sway: 4, speed: 1.6, isScared: true },
+  fat: { life: 6, radius: 12, color: '#7dff3a', sway: 3, speed: 0.8, attackEveryMs: 5000, hitsToStop: 1 },
+  boss: { lifePerPlayer: 14, radius: 18, color: '#b58cff', sway: 30, speed: 0.5, attackEveryMs: 4500, hitsToStop: 3 },
+};
+
 /**
- * The monster everybody sees. It depends only on data that all phones share, so nobody has to send it.
- * Directions are angles from the place where everybody aimed at the start: `yaw` to the left and `pitch` upwards.
+ * What the times of its hits did to a monster. It depends only on data that all phones share.
+ * Places are angles from where everybody aimed at the start: `yaw` to the left and `pitch` upwards.
+ * With `from`, it enters flying from there.
  */
-export function monsterAt({ seed, teamHits, playerCount, elapsedMs }) {
-  const fullLife = HITS_PER_PLAYER * playerCount;
-  const defeated = Math.floor(teamHits / fullLife);
-  const leaps = Math.floor(teamHits / (fullLife / 2));
-  const place = placeAfter(leaps, seed);
-  const seconds = elapsedMs / 1000;
+export function liveMonster({ id, type, seed, playerCount, arrivesAt, place, from, hits }) {
+  const { life, lifePerPlayer, isScared } = MONSTER_TYPES[type];
+  const fullLife = life ?? lifePerPlayer * playerCount;
+  const story = { id, type, fullLife, place, from, leavesAt: arrivesAt, landsAt: arrivesAt + ENTER_MS, isFleeing: false, hits: [] };
+  for (const at of hits) {
+    if (at < story.landsAt) continue;
+    story.hits.push(at);
+    if (story.hits.length === fullLife) {
+      story.defeatedAt = at;
+      break;
+    }
+    if (isScared && story.hits.length === fullLife / 2) {
+      const here = placeAt(story, at);
+      Object.assign(story, { from: here, place: farFrom(here, seed + id), leavesAt: at, landsAt: at + FLEE_MS, isFleeing: true });
+    }
+  }
+  return story;
+}
+
+/** How the monster looks at a moment. `puff` grows from 0 to 1 before it spits. */
+export function monsterAt(story, elapsedMs) {
+  const { id, type, fullLife, hits, from, leavesAt, landsAt, isFleeing } = story;
+  const { color, radius } = MONSTER_TYPES[type];
+  const isMoving = elapsedMs < landsAt;
+  const size = isMoving && !from ? Math.max(0, elapsedMs - leavesAt) / ENTER_MS : 1;
   return {
-    defeated,
-    leaps,
-    life: 1 - (teamHits % fullLife) / fullLife,
-    ...monsterLook(seed, defeated),
-    yaw: place.yaw + Math.sin(seconds * 1.3) * 4 * DEGREE,
-    pitch: place.pitch + Math.sin(seconds * 2.1) * 3 * DEGREE,
+    id,
+    type,
+    color,
+    radius: radius * DEGREE * size,
+    life: 1 - hits.length / fullLife,
+    canBeHit: !isMoving,
+    isFleeing: isFleeing && isMoving,
+    ...attackAt(story, elapsedMs),
+    ...placeAt(story, elapsedMs),
   };
 }
 
-/** The first monster of the round is number 0. */
-export function monsterLook(seed, number) {
-  const random = seededRandom(seed + number);
-  return { color: COLORS[Math.floor(random() * COLORS.length)], radius: (7 + random() * 4) * DEGREE };
+function attackAt({ type, hits, landsAt }, elapsedMs) {
+  const { attackEveryMs, hitsToStop } = MONSTER_TYPES[type];
+  if (!attackEveryMs || elapsedMs < landsAt) return { puff: 0, spits: 0 };
+  const isStopped = (spitsAt) => hits.filter((at) => at >= spitsAt - PUFF_MS && at < spitsAt).length >= hitsToStop;
+  let spits = 0;
+  let spitsAt = landsAt + attackEveryMs;
+  for (; spitsAt <= elapsedMs; spitsAt += attackEveryMs) if (!isStopped(spitsAt)) spits += 1;
+  const progress = 1 - (spitsAt - elapsedMs) / PUFF_MS;
+  return { puff: progress > 0 && !isStopped(spitsAt) ? progress : 0, spits };
 }
 
-/** Every leap goes far from the previous place, so somebody has to turn around. */
-function placeAfter(leaps, seed) {
-  const random = seededRandom(seed);
-  let yaw = 0;
-  let pitch;
-  for (let leap = 0; leap <= leaps; leap += 1) {
-    const turn = (90 + random() * 90) * DEGREE;
-    yaw += random() < 0.5 ? turn : -turn;
-    pitch = (-5 + random() * 30) * DEGREE;
+export function placeAt({ type, place, from, leavesAt, landsAt }, elapsedMs) {
+  if (elapsedMs < landsAt && from) {
+    const progress = Math.max(0, elapsedMs - leavesAt) / (landsAt - leavesAt);
+    const eased = progress * progress * (3 - 2 * progress);
+    return {
+      yaw: from.yaw + (place.yaw - from.yaw) * eased,
+      pitch: from.pitch + (place.pitch - from.pitch) * eased + Math.sin(progress * Math.PI) * 8 * DEGREE,
+    };
   }
-  return { yaw, pitch };
+  const { sway, speed } = MONSTER_TYPES[type];
+  const seconds = Math.max(0, elapsedMs - landsAt) / 1000;
+  return {
+    yaw: place.yaw + Math.sin(seconds * speed) * sway * DEGREE,
+    pitch: place.pitch + Math.sin(seconds * speed * 1.7) * Math.min(sway, 6) * DEGREE,
+  };
 }
+
+function farFrom({ yaw }, seed) {
+  const random = seededRandom(seed);
+  const turn = (90 + random() * 90) * DEGREE;
+  return { yaw: yaw + (random() < 0.5 ? turn : -turn), pitch: comfortablePitch(random) };
+}
+
+export const comfortablePitch = (random) => (-5 + random() * 25) * DEGREE;
 
 export const isAimedAt = (eye, monster) => angleBetween(eye, monster) < monster.radius + AIM_HELP;
 

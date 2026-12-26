@@ -6,7 +6,7 @@
         "players": {
           "$slot": {
             ".write": "auth != null && $code.matches(/^[A-Z]{4}$/) && $slot.matches(/^p[1-4]$/) && (!data.exists() || data.child('uid').val() === auth.uid) && (!newData.exists() || newData.child('uid').val() === auth.uid)",
-            ".validate": "newData.hasChildren(['uid', 'round', 'playerCount', 'hits'])",
+            ".validate": "newData.hasChildren(['uid', 'round', 'playerCount'])",
             "uid": {
               ".validate": "newData.isString()"
             },
@@ -20,7 +20,9 @@
               ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 4"
             },
             "hits": {
-              ".validate": "newData.isNumber() && newData.val() >= 0"
+              "$time": {
+                ".validate": "$time.matches(/^t[0-9]{1,5}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() < 10000"
+              }
             },
             "$other": {
               ".validate": false

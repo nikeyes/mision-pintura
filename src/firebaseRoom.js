@@ -43,13 +43,16 @@ const exists = async ({ database }, code) => (await get(ref(database, `rooms/${c
 const latestRound = (players) =>
   players.map(({ round, playerCount }) => ({ startsAt: round, playerCount })).sort((a, b) => b.startsAt - a.startsAt)[0];
 
+/** The database keeps every hit as `t<milliseconds>: <monster>`, and nothing at all when there are none. */
+const listHits = ({ hits = {} }) => Object.entries(hits).map(([key, monster]) => ({ monster, at: Number(key.slice(1)) }));
+
 /** The room is only its players, so nothing stays in the database when the last one leaves or disconnects. */
 async function enterRoom({ auth, database }, code) {
   const user = auth.currentUser;
   const { uid } = user;
   const at = (path) => ref(database, `rooms/${code}/${path}`);
   const stops = [];
-  let player = { uid, round: 0, playerCount: 1, hits: 0 };
+  let player = { uid, round: 0, playerCount: 1, hits: {} };
   let slot;
   let clockOffset = 0;
   const now = () => Date.now() + clockOffset;
@@ -85,6 +88,14 @@ async function enterRoom({ auth, database }, code) {
     set(at(`players/${slot}`), player).catch(console.error);
   }
 
+  const enterRound = ({ startsAt, playerCount }) => update({ round: startsAt, playerCount, hits: {} });
+
+  function addHit({ monster, at: time }) {
+    const key = `t${time}`;
+    player = { ...player, hits: { ...player.hits, [key]: monster } };
+    set(at(`players/${slot}/hits/${key}`), monster).catch(console.error);
+  }
+
   stops.push(onValue(ref(database, '.info/serverTimeOffset'), (offset) => { clockOffset = offset.val(); }));
   await takeSlot();
 
@@ -101,15 +112,17 @@ async function enterRoom({ auth, database }, code) {
     now,
     subscribe(listener) {
       stops.push(onValue(at(''), (snapshot) => {
-        const players = Object.entries(snapshot.val()?.players ?? {}).map(([key, value]) => ({ ...value, slot: key }));
+        const players = Object.entries(snapshot.val()?.players ?? {}).map(([key, value]) => ({ ...value, hits: listHits(value), slot: key }));
         if (players.length > 0) listener({ players, round: latestRound(players) });
       }));
     },
     update,
+    enterRound,
+    addHit,
     async startRound() {
       const players = Object.values((await get(at('players'))).val());
       if (isRoundActive(latestRound(players), now())) return;
-      update({ hits: 0, round: Math.round(now() + COUNTDOWN_MS), playerCount: players.length });
+      enterRound({ startsAt: Math.round(now() + COUNTDOWN_MS), playerCount: players.length });
     },
     async leave() {
       stops.forEach((stop) => stop());

@@ -1,6 +1,5 @@
 import { createLocalRoom } from './localRoom.js';
 import { loadOnce } from './loadOnce.js';
-import { monsterAt, monsterLook } from './monsters.js';
 import { startMotionSensor } from './motionSensor.js';
 import { PAINT_COLORS, colorOf, nextColor, paintOf } from './paintColors.js';
 import { saveRecord } from './record.js';
@@ -104,12 +103,12 @@ function rememberHits() {
   }
 }
 
-const teamHits = () => [...currentRound.hits.values()].reduce((total, hits) => total + hits, 0);
+const teamHits = () => [...currentRound.hits.values()].flat();
 
 function countDown({ startsAt, playerCount }) {
   const thisRound = { startsAt, playerCount, hits: new Map() };
   currentRound = thisRound;
-  room.update({ hits: 0, round: startsAt, playerCount });
+  room.enterRound({ startsAt, playerCount });
   showScreen('countdown');
   let shown;
   (function tick() {
@@ -138,17 +137,15 @@ function playMission() {
     color: paintOf(ownPlayer()),
     elapsedMs,
     teamHits,
-    onHit: () => room.update({ hits: (currentRound.hits.get(room.uid) ?? 0) + 1 }),
+    onHit: (hit) => room.addHit(hit),
     onTankTouched() {
       playPop();
       chooseColor(nextColor(colorOf(ownPlayer())));
     },
-    onOver() {
-      const { defeated } = monsterAt({ seed: startsAt, playerCount, teamHits: teamHits(), elapsedMs: elapsedMs() });
-      const previousRecord = saveRecord(defeated);
-      element('result').textContent = defeated > previousRecord ? '¡Nuevo récord!' : 'Monstruos vencidos';
-      const colors = Array.from({ length: defeated }, (_, number) => monsterLook(startsAt, number).color);
-      buildTower(element('tower'), { colors, previousRecord });
+    onOver(defeated) {
+      const previousRecord = saveRecord(defeated.length);
+      element('result').textContent = defeated.length > previousRecord ? '¡Nuevo récord!' : 'Monstruos vencidos';
+      buildTower(element('tower'), { colors: defeated.map(({ color }) => color), previousRecord });
       showScreen('results');
     },
   });
