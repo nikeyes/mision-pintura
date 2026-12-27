@@ -68,7 +68,7 @@ Modo aparte para dos jugadores mayores, sin monstruos ni monedas. Se abre añadi
 - La batalla de pintura no da monedas y siempre usa la pistola clásica.
 - Las pistolas son distintas, no mejores: si se cambia una, hay que comprobar que siguen igualadas.
 - El álbum colecciona especies, algunas raras, y versiones gigantes y brillantes (`src/species.js`). Está dividido en colecciones, y cada una da monedas al completarla. Al completar todas las especies se gana la pistola Arcoíris, que no se vende.
-- Al tocar un monstruo del álbum se ve en 3D (`src/monsterViewer.js`) y se puede elegir de mascota.
+- Al tocar un monstruo del álbum se ve en 3D (`src/monsterViewer.js`) y se puede elegir de mascota. Durante la misión reacciona a lo que pasa (`src/petMood.js`), y cada colección celebra a su manera, pero no ayuda ni cambia la batalla.
 - Cada misión dura 80 segundos y su jefe llega en el 40 (`src/battle.js`). Al principio sale uno de los tres primeros. Al vencerlos aparecen, de dos en dos, los que tienen truco: Reina Globo y Glotón, Trillizos (solo con amigos) y Tarta, Dormilón y Espejo. Después, de tres en tres: Matrioska, Don Chistera y Oveja; Gusanón, Rey Pelota y Huevo Misterioso; Doña Invisible y Dos Caras, que también es solo con amigos (`src/bosses.js`). Lo elige el móvil que empieza la misión. Los retos valen para todo el equipo y salen de tres en tres (`src/challenges.js`).
 - Todo se guarda solo en cada móvil (`src/wallet.js`).
 

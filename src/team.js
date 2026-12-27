@@ -6,8 +6,10 @@ import { isMusicOn, setMusicPlaying } from './music.js';
 import { startMotionSensor } from './motionSensor.js';
 import { createNavigation } from './navigation.js';
 import { PAINT_COLORS, colorOf, nextColor, paintOf } from './paintColors.js';
+import { createPetGestures } from './petGestures.js';
 import { countPlay } from './playCount.js';
 import { PlayerError } from './playerError.js';
+import { isBoss } from './monsters.js';
 import { missionTitle, saveRecord } from './record.js';
 import { isRoundActive } from './round.js';
 import { clearError, element, showGame, showScreen } from './screens.js';
@@ -286,6 +288,7 @@ function playMission() {
       finishMission({ defeated, isRecord, boss });
       element('result').textContent = missionTitle(defeated.length, previousRecord);
       fillJar(element('jar'), { defeated, previousRecord });
+      createPetGestures(element('results-pet')).show({ name: isRecord || defeated.some(isBoss) ? 'dance' : 'cheer' });
       showResults();
     },
   });

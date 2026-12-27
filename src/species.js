@@ -79,6 +79,8 @@ export const COLLECTIONS = {
   bosses: { name: 'Jefes', species: Object.keys(MONSTER_TYPES).filter((type) => MONSTER_TYPES[type].isBoss) },
 };
 
+export const collectionOf = (species) => Object.keys(COLLECTIONS).find((key) => COLLECTIONS[key].species.includes(species));
+
 export const speciesOf = ({ type, look }) => look ?? type;
 
 /** The monster to draw for a species. A rare one has the body of a small one. */
