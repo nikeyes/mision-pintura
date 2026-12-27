@@ -61,7 +61,7 @@ También se publica solo al subir cambios a `main`, si pasan los tests (`.github
 ## Sonidos
 
 - Son grabaciones CC0 (dominio público). Autor, enlace y cambios de cada una en `src/sounds/CREDITS.md`.
-- Para añadir una versión de un sonido basta con dejar otro archivo numerado (`shot-5.mp3`): el juego las alterna (`src/sound.js`).
+- Para añadir una versión de un sonido basta con dejar otro archivo numerado (`shot-4.mp3`): el juego las alterna (`src/sound.js`).
 
 ## Música
 

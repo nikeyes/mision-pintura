@@ -18,8 +18,8 @@ it('repeats a recording that has no alternatives', () => {
   expect([pick(), pick()]).toEqual(['only', 'only']);
 });
 
-it('credits every recording', () => {
-  const credits = readFileSync('src/sounds/CREDITS.md', 'utf8');
+it('credits exactly the recordings that it has', () => {
+  const credited = [...readFileSync('src/sounds/CREDITS.md', 'utf8').matchAll(/^\| `(.+?\.mp3)`/gm)].map(([, file]) => file);
   const recordings = readdirSync('src/sounds').filter((file) => file.endsWith('.mp3'));
-  expect(recordings.filter((file) => !credits.includes(`\`${file}\``))).toEqual([]);
+  expect(credited.sort()).toEqual(recordings.sort());
 });
