@@ -32,6 +32,13 @@ it('adds up what is played until the end', async () => {
   });
 });
 
+it('adds up the laser duels apart', async () => {
+  for (const kind of ['laser-opened', 'laser-practice', 'laser', 'laser-finished']) expect((await count(kind)).ok).toBe(true);
+  expect(await read('counts', asOwner)).toEqual({
+    '2026-12-27': { 'laser-opened': 1, 'laser-practice': 1, laser: 1, 'laser-finished': 1 },
+  });
+});
+
 it('does not tell the players the counts', async () => {
   const response = await count('solo');
   expect(await response.text()).toBe('');

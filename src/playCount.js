@@ -2,7 +2,8 @@ const { databaseURL, projectId } = JSON.parse(import.meta.env.VITE_FIREBASE_CONF
 
 /**
  * Adds one to today's count of `kind`: 'opened', or 'solo', 'friends' and 'duel' when they start and,
- * with '-finished', when they reach the results. Nothing tells who played.
+ * with '-finished', when they reach the results. The laser duel has 'laser-opened', 'laser-practice',
+ * 'laser' and 'laser-finished'. Nothing tells who played.
  */
 export function countPlay(kind) {
   // Trying the game while developing does not count.
