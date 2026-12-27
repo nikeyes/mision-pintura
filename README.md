@@ -26,6 +26,8 @@ El texto para los jugadores está en `public/legal.html`. Si cambia lo que se gu
 
 `npm run deploy` pasa los tests y publica la web, las reglas de la base de datos y el acceso anónimo en el proyecto `mision-pintura` (https://mision-pintura.web.app). Ese proyecto es solo para este juego: el despliegue reemplaza sus reglas.
 
+También se publica solo al subir cambios a `main`, si pasan los tests (`.github/workflows/deploy.yml`). Las propuestas de cambio solo pasan los tests. GitHub no guarda ninguna clave de Google: el proyecto de Google solo deja entrar a ese archivo, en la rama `main` de este repositorio. El acceso anónimo solo se publica con `npm run deploy`.
+
 ## Monstruos compartidos
 
 - Durante la cuenta atrás todos apuntan al mismo sitio, y esa dirección pasa a ser el frente en cada móvil (`src/eye.js`).
