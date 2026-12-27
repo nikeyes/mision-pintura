@@ -105,24 +105,30 @@ h2 [data-coins] { display: block; margin-top: 4px; color: var(--gold); }
 #news:empty { display: none; }
 #next-challenge { display: block; margin-top: 12px; font-weight: 400; color: var(--gold); }
 
-/* The tower of defeated monsters. --unit is what each one adds to its height. When there are many, each peeks out behind the one below. */
-#tower { position: relative; width: 100%; height: clamp(150px, 100dvh - 590px, 480px); container-type: size; font-family: var(--display); -webkit-text-stroke: 6px var(--night); paint-order: stroke fill; }
-#tower > * { --unit: min((100cqh - 60px) / var(--slots), 80px); --size: max(1.44 * var(--unit), 50px); position: absolute; }
-.brick { z-index: calc(var(--slots) - var(--index)); left: calc(50% - var(--size) / 2); bottom: calc(var(--index) * var(--unit)); width: var(--size); animation: fall .35s cubic-bezier(.5, 0, .9, .6) both; }
-.brick svg { display: block; overflow: visible; }
-.record-line { z-index: calc(var(--slots) + 1); inset: calc(100% - (var(--previous) - 1) * var(--unit) - .96 * var(--size)) 0 auto; border-top: 4px dashed #fff; font-size: 16px; text-align: left; }
-.is-record .record-line { opacity: .35; transform: rotate(-7deg) translateY(12px); animation: break-line .6s var(--beaten) both; }
-.total { right: 0; bottom: 0; font-size: 84px; line-height: 1; animation: stamp .5s var(--finale) cubic-bezier(.2, 1.5, .4, 1) both; }
-#result { animation: stamp .5s var(--finale) cubic-bezier(.2, 1.5, .4, 1) both; }
-#menus .is-record::before { content: ""; position: fixed; z-index: -1; inset: 50% auto auto 50%; width: 250vmax; height: 250vmax; margin: -125vmax; border-radius: 50%; background: repeating-conic-gradient(var(--magenta) 0 12deg, #7a1fd0 12deg 24deg); opacity: .6; animation: grow .5s var(--finale) both, spin 14s linear infinite; }
-@keyframes fall { from { transform: translateY(-110vh); } }
+/* The jar of defeated monsters: `.world` keeps its own size and is scaled to fit. */
+#jar { position: relative; width: 100%; height: clamp(170px, 100dvh - 530px, 480px); font-family: var(--display); }
+.world { position: absolute; left: 50%; bottom: 0; translate: -50%; transform-origin: bottom; }
+.world > * { position: absolute; }
+.jar { bottom: -5px; margin: 0 -5px; border: 5px solid #bfe8ff; border-top: 0; border-radius: 0 0 26px 26px; background: linear-gradient(90deg, #fff3 0 6%, #fff0 16% 86%, #fff2); transform-origin: bottom; }
+.falling { left: 0; top: 0; will-change: transform; }
+.falling svg { display: block; overflow: visible; }
+.record-line, .total { -webkit-text-stroke: 6px var(--night); paint-order: stroke fill; }
+.record-line { inset: 0 0 auto; border-top: 4px dashed #fff; font-size: 16px; text-align: right; }
+.total { right: 0; bottom: 0; font-size: 72px; line-height: 1; }
+.shard { left: 0; top: 0; width: 18px; height: 12px; background: #bfe8ffcc; clip-path: polygon(0 0, 100% 30%, 40% 100%); }
+.is-record .jar { display: none; }
+.is-record .record-line { opacity: .35; transform: rotate(-7deg) translateY(12px); animation: break-line .6s; }
+body[data-mode="monsters"] #result { font-size: 27px; }
+body[data-mode="monsters"] [data-for="results"]:not(.is-over) #result { visibility: hidden; }
+.is-over #result { animation: stamp .5s cubic-bezier(.2, 1.5, .4, 1); }
+body[data-mode="monsters"] #menus .is-record::before { content: ""; position: fixed; z-index: -1; inset: 50% auto auto 50%; width: 250vmax; height: 250vmax; margin: -125vmax; border-radius: 50%; background: repeating-conic-gradient(var(--magenta) 0 12deg, #7a1fd0 12deg 24deg); opacity: .6; animation: grow .5s, spin 14s linear infinite; }
 @keyframes break-line { from { opacity: 1; transform: none; } 30% { opacity: 1; transform: scale(1.12); } }
 @keyframes stamp { from { opacity: 0; transform: scale(4) rotate(-14deg); } }
 @keyframes grow { from { transform: scale(0); } }
 @keyframes spin { to { rotate: 360deg; } }
 /* Nothing moves, but everything still appears at its moment. */
 @media (prefers-reduced-motion: reduce) {
-  .brick, .record-line, .total, #result, #menus .is-record::before { animation-name: appear !important; }
+  .record-line, #result, #menus .is-record::before { animation-name: appear !important; }
   [data-pet] svg { animation: none; }
 }
 @keyframes appear { from { opacity: 0; } }
@@ -143,7 +149,7 @@ body:not([data-screen="playing"]) :is(#hud, #scene, #slime, #overlay, #life-bar,
   .column { align-self: start; }
   #menus section[data-for="results"] { grid-template-rows: auto auto auto 1fr; }
   #menus :is(#earnings, #news) { grid-column: 2; }
-  #menus #tower { grid-area: 1 / 1 / 5 / 2; align-self: start; height: calc(100dvh - 84px); }
+  #menus #jar { grid-area: 1 / 1 / 5 / 2; align-self: start; height: calc(100dvh - 84px); }
   #menus #ranking { grid-area: 1 / 1 / 5 / 2; align-content: start; }
   #menus #result { grid-column: 2; }
   #menus h1 { margin: 0; font-size: 32px; }

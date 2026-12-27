@@ -12,3 +12,9 @@ export function saveRecord(defeated, openStorage = () => localStorage) {
     return defeated; // The browser blocks storage, so nobody knows whether this is a record.
   }
 }
+
+export function missionTitle(defeated, previousRecord) {
+  if (defeated > previousRecord) return '¡Nuevo récord!';
+  if (!previousRecord) return 'Monstruos vencidos';
+  return defeated === previousRecord ? '¡Récord igualado!' : `¡A ${previousRecord - defeated} del récord!`;
+}

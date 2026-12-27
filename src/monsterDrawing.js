@@ -23,7 +23,6 @@ const BEHIND = {
 
 /** What it wears over its face. */
 const IN_FRONT = {
-  crown: CROWN,
   boss: CROWN,
   galaxy: '<g fill="#fff"><circle cx="-.8" cy=".2" r=".07"/><circle cx=".75" cy=".3" r=".09"/><circle cx="0" cy="-.75" r=".08"/><circle cx="-.6" cy=".6" r=".05"/><circle cx=".55" cy="-.7" r=".05"/></g>',
   pirate: `<path d="M-1.05-.5Q0-.95 1.05-.5Q1.15-1 .55-1.05Q.4-1.6 0-1.6Q-.4-1.6-.55-1.05Q-1.15-1-1.05-.5Z" fill="#3d3478"/><circle cy="-1.12" r=".19" fill="#fff"/><circle cx=".4" cy="-.25" r=".36" fill="${NIGHT}"/>`,
@@ -37,8 +36,8 @@ const RAINBOW_FILL = `<linearGradient id="rainbow" gradientUnits="userSpaceOnUse
 
 const isRainbow = (color) => color === RARE_LOOKS.rainbow.color;
 
-/** `costume` is a species, or 'crown' for the one that breaks the record. */
-export const monsterDrawing = (color, costume) => `
+/** `costume` is a species. The one that breaks the record also has a crown. */
+export const monsterDrawing = (color, costume, { hasCrown = false } = {}) => `
   <svg viewBox="-1.25 -1.1 2.5 2.5" style="color:${color}">
     ${BEHIND[costume] ?? ''}
     ${isRainbow(color) ? RAINBOW_FILL : ''}
@@ -46,4 +45,5 @@ export const monsterDrawing = (color, costume) => `
     <g fill="#fff"><circle cx="-.4" cy="-.25" r=".34"/><circle cx=".4" cy="-.25" r=".34"/></g>
     <g fill="${NIGHT}"><circle cx="-.33" cy="-.2" r=".16"/><circle cx=".34" cy="-.32" r=".16"/><path d="M-.42 .25Q0 .3 .42 .25Q.35 .75 0 .75Q-.35 .75-.42 .25Z"/></g>
     ${IN_FRONT[costume] ?? ''}
+    ${hasCrown ? CROWN : ''}
   </svg>`;

@@ -1,15 +1,15 @@
 import { winnerOf } from './duel.js';
 import { createLocalRoom } from './localRoom.js';
 import { loadOnce } from './loadOnce.js';
+import { fillJar } from './jar.js';
 import { startMotionSensor } from './motionSensor.js';
 import { createNavigation } from './navigation.js';
 import { PAINT_COLORS, colorOf, nextColor, paintOf } from './paintColors.js';
 import { PlayerError } from './playerError.js';
-import { saveRecord } from './record.js';
+import { missionTitle, saveRecord } from './record.js';
 import { isRoundActive } from './round.js';
 import { clearError, element, showGame, showScreen } from './screens.js';
 import { playPop, playVictory } from './sound.js';
-import { buildTower } from './tower.js';
 import {
   finishMission, nextChallenge, ownWeapon, renderAlbum, renderBelongings, renderPreparation, renderShop,
 } from './rewards.js';
@@ -258,8 +258,8 @@ function playMission() {
       const previousRecord = saveRecord(defeated.length);
       const isRecord = defeated.length > previousRecord;
       finishMission({ defeated, isRecord });
-      element('result').textContent = isRecord ? '¡Nuevo récord!' : 'Monstruos vencidos';
-      buildTower(element('tower'), { colors: defeated.map(({ color }) => color), previousRecord });
+      element('result').textContent = missionTitle(defeated.length, previousRecord);
+      fillJar(element('jar'), { defeated, previousRecord });
       navigation.changeRound('results');
     },
   });

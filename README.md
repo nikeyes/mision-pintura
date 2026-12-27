@@ -45,6 +45,7 @@ También se publica solo al subir cambios a `main`, si pasan los tests (`.github
 ## Monedas, pistolas, álbum y retos
 
 - Vencer monstruos da monedas para comprar pistolas en la tienda (`src/weapons.js`). Un monstruo dorado dobla el daño de todos durante unos segundos.
+- Al terminar, los monstruos vencidos caen en un bote tan grande como el récord (`src/heap.js`), que revienta si lo baten (`src/jar.js`). La altura es aproximada: manda el número.
 - La batalla de pintura no da monedas y siempre usa la pistola clásica.
 - Las pistolas son distintas, no mejores: si se cambia una, hay que comprobar que siguen igualadas.
 - El álbum colecciona especies, algunas raras, y versiones gigantes y brillantes (`src/species.js`). Al completar las especies se gana la pistola Arcoíris, que no se vende.

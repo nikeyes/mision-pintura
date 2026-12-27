@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
-import { saveRecord } from '../src/record.js';
+import { missionTitle, saveRecord } from '../src/record.js';
 
 let storage;
 
@@ -24,4 +24,12 @@ test('the best mission is the one to beat', () => {
 test('a phone that blocks storage never announces a record', () => {
   const blocked = () => { throw new Error('blocked'); };
   expect(saveRecord(3, blocked)).toBe(3);
+});
+
+test('the title tells how close the record was', () => {
+  expect(missionTitle(12, 11)).toBe('¡Nuevo récord!');
+  expect(missionTitle(11, 11)).toBe('¡Récord igualado!');
+  expect(missionTitle(8, 11)).toBe('¡A 3 del récord!');
+  expect(missionTitle(3, 0)).toBe('¡Nuevo récord!');
+  expect(missionTitle(0, 0)).toBe('Monstruos vencidos');
 });
