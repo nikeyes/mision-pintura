@@ -1,91 +1,94 @@
-# Misión pintura
+<div align="center">
 
-Juego web de realidad aumentada para 1 a 4 niños. Juntos en el centro de la habitación, buscan monstruos de moco con el móvil y los pintan. Todos ven el mismo monstruo en la misma dirección y comparten su barra de vida. También hay una batalla de pintura para 2 jugadores, que se buscan por la casa y se disparan entre ellos.
+# 🎨 Misión pintura 🟢
 
-## Desarrollo
+**Hay monstruos de moco en tu casa. Todavía no los has visto porque no has mirado con el móvil.**
 
-- `npm run phone`: abre en el móvil (misma wifi) la URL "Network" y acepta el aviso del certificado.
-- `npm test`: tests de reglas.
-- `npm run test:rooms`: tests de salas y contadores con el emulador de Firebase (necesita Java).
+### [👉 ¡A pintar! 👈](https://mision-pintura.web.app)
 
-## Salas para varios móviles
+Gratis · Sin anuncios · Sin instalar nada · De 1 a 4 jugadores
 
-Necesitan un proyecto de Firebase propio con acceso anónimo y Realtime Database. Copia `.env.example` a `.env.local` y rellena la configuración de la app web. Sin ella solo se puede jugar con un móvil.
+<a href="https://mision-pintura.web.app/trailer.mp4"><img src="docs/trailer.jpg" width="640" alt="Ver el tráiler: una palomita, un caballo y un gusano gigante de moco en una casa normal."></a>
 
-## Privacidad
+**🎬 Dale al play: 45 segundos, con música**
 
-El texto para los jugadores está en `public/legal.html`. Si cambia lo que se guarda o se envía, hay que actualizarlo.
+<img src="docs/salon.gif" width="200" alt="Un salón vacío. Sube un móvil y en su pantalla aparece una palomita con ojos, que revienta en varias al pintarla."> <img src="docs/caballo.gif" width="200" alt="Un caballo de moco galopa por la cocina y el móvil lo sigue."> <img src="docs/album.gif" width="200" alt="En el álbum, una abuela, un pirata y un patito sacan la lengua cuando los tocas."> <img src="docs/jefe.gif" width="200" alt="Un gusano gigante revienta trozo a trozo.">
 
-- Las imágenes de la cámara ni se envían ni se guardan. En la batalla de pintura, el propio móvil las analiza para saber si hay una persona en la mira, pero no quién es.
-- Una sala son solo sus jugadores: color, aciertos y si están listos desaparecen de Firebase cuando salen o se desconectan.
-- El récord, las monedas, las pistolas, el álbum, la mascota, los retos y si la música está quitada se guardan solo en cada móvil. El récord es el mejor resultado de los equipos en los que ha jugado.
-- El usuario anónimo se borra al pulsar «Salir». Si se cierra el navegador sin salir, queda un identificador aleatorio con sus fechas.
-- Se cuenta cuántas veces se abre y se juega cada día, sin saber quién (`src/playCount.js`). Solo cuenta en la web publicada.
-- La cabecera `Content-Security-Policy` de `firebase.json` solo permite conectar con la propia web y con Firebase.
+</div>
 
-## Publicar en Firebase
+## 🕵️ ¿Qué está pasando aquí?
 
-`npm run deploy` pasa los tests y publica la web, las reglas de la base de datos y el acceso anónimo en el proyecto `mision-pintura` (https://mision-pintura.web.app). Ese proyecto es solo para este juego: el despliegue reemplaza sus reglas.
+Abres el juego en el móvil, miras tu salón con la cámara y… ¡anda, un dónut con ojos encima de la tele!
 
-También se publica solo al subir cambios a `main`, si pasan los tests (`.github/workflows/deploy.yml`). Las propuestas de cambio solo pasan los tests. GitHub no guarda ninguna clave de Google: el proyecto de Google solo deja entrar a ese archivo, en la rama `main` de este repositorio. El acceso anónimo solo se publica con `npm run deploy`.
+Tienes **80 segundos** para girar, buscar monstruos y llenarlos de pintura. Cuando vas por la mitad llega **el jefe**, y viene con ganas de jaleo.
 
-## Cuánto se juega
+## 🚀 Cómo se juega
 
-Los totales están en la consola de Firebase, en Realtime Database, dentro de `counts`: por día (hora universal), `opened` (veces que se abre), `solo`, `friends` y `duel` (partidas empezadas), y `solo-finished`, `friends-finished` y `duel-finished` (partidas que llegan a los resultados). Con amigos solo cuenta el móvil que empieza: si sale antes, la partida queda sin acabar. El duelo láser va aparte: `laser-opened`, `laser-practice` (prácticas empezadas), `laser` y `laser-finished`; si el rival se va, el duelo queda sin acabar. Son aproximados: cualquiera podría sumar de más, pero solo de uno en uno.
+1. Abre **[mision-pintura.web.app](https://mision-pintura.web.app)** en el móvil y dale permiso a la cámara.
+2. Ponte en el centro de la habitación. **Se juega girando, no corriendo.** Las espinillas y los muebles te lo agradecerán.
+3. Apunta y toca la pantalla. ¡Chof!
+4. ¿Te han escupido? Frota la pantalla con el dedo. Con la manga no funciona.
 
-## Monstruos compartidos
+**¿Sois más?** Uno crea la sala y los demás entran con el código. Todos veis los mismos monstruos en el mismo sitio, así que podéis gritar «¡detrás de ti!» y será verdad.
 
-- Durante la cuenta atrás todos apuntan al mismo sitio, y esa dirección pasa a ser el frente en cada móvil (`src/eye.js`).
-- Los móviles solo comparten la hora de inicio y a qué monstruo ha dado cada disparo, cuándo y con qué color. Con eso, cada uno calcula la misma batalla (`src/battle.js`, `src/monsters.js`).
-- Se comparte la dirección, no el punto exacto de la habitación, así que hay que jugar juntos.
+## 👾 A quién te puedes encontrar
 
-## Batalla de pintura
+| Monstruo | Aviso importante |
+|---|---|
+| 🍿 **Palomita** | Si la pintas mucho, revienta. Ahora tienes más palomitas. |
+| 🐴 **Caballo** | Galopa por toda la casa y no piensa limpiar. |
+| 👵 **Abuela Moco** | Solo quiere darte un beso. En toda la pantalla. |
+| 🧦 **Calcetín perdido** | Los demás monstruos se apartan de él. Por algo será. |
+| 🎁 **Regalo** | Dentro hay otro monstruo. Feliz cumpleaños. |
+| 🐦‍🔥 **Fénix** | Lo vences. Vuelve. Lo vences otra vez. |
+| 💩 **Caca con purpurina** | No hay más preguntas, señoría. |
 
-- Cualquier persona en la mira es el rival, porque solo juegan 2. Por eso nadie más debe ponerse en medio.
-- La encuentra YOLO26 nano (`public/models/yolo26n-320.onnx`, de Ultralytics, AGPL-3.0) en el cuadrado de la imagen que rodea la mira (`src/people.js`).
-- Cada móvil mide si va más rápido con el procesador o con la gráfica (`src/personFinder.worker.js`). Algunas gráficas calculan mal sin avisar, así que solo se usa si su resultado coincide con el del procesador.
-- Para usar varios núcleos, la página necesita las cabeceras `Cross-Origin-*` de `firebase.json`.
-- Los móviles comparten a quién ha dado cada disparo y cuándo, y cada uno calcula el mismo resultado (`src/duel.js`).
+Y muchos más, algunos rarísimos. No te decimos cuántos: **cuéntalos tú**.
 
-## Duelo láser
+## 👑 Los jefes
 
-Modo aparte para dos jugadores mayores, sin monstruos ni monedas. Se abre añadiendo `?laser` a la dirección.
+- 🐛 **Gusanón:** es larguísimo. Hay que reventarlo trozo a trozo.
+- 🐑 **Oveja:** si dejas de pintarla, le vuelve a crecer la lana.
+- 🪆 **Matrioska:** dentro hay otra. Y dentro, otra. Y dentro…
+- 🥚 **Huevo Misterioso:** ¿qué hay dentro? Eso nos gustaría saber a todos.
 
-- Tiene su propia página (`laser.html`) y su propio código (`src/laser/`). Del otro juego solo usa las salas, la navegación, la búsqueda de personas y utilidades generales.
-- Viaja por las salas como una batalla de pintura (`duel`), así que no necesita reglas nuevas en la base de datos. Cada acierto es un número con el rival, el arma y si fue a la cabeza (`src/laser/weapons.js`).
-- Los dos móviles deben entrar con `?laser`: el otro modo no entiende esos aciertos.
-- Quien abate al rival gana la ronda y un punto. Si se acaba el tiempo, el punto es de quien haya hecho más daño; si empatan, decide el siguiente impacto (`src/laser/match.js`).
-- Quien crea el duelo elige los puntos para ganar y el tiempo por ronda (`src/laser/settings.js`). Viajan como un acierto en el instante 0.
-- Cada jugador ve solo su propia vida y su escudo, nunca los del rival. Lo único que se nota es cuándo se le rompe el escudo.
-- Entre rondas hay 8 segundos para separarse y cambiar de arma, y los dos empiezan completos. Dentro de una ronda solo vuelve el escudo, tras 5 segundos sin recibir.
-- Si alguien sale del duelo, o pierde la conexión más de 10 segundos, gana quien se queda.
+Los demás van apareciendo según vences a los primeros.
 
-## Monedas, pistolas, álbum y retos
+## 🏆 Para presumir
 
-- Vencer monstruos da monedas para comprar pistolas en la tienda (`src/weapons.js`). Un monstruo dorado dobla el daño de todos durante unos segundos.
-- Al terminar, los monstruos vencidos caen en un bote tan grande como el récord (`src/heap.js`), que revienta si lo baten (`src/jar.js`). La altura es aproximada: manda el número.
-- La batalla de pintura no da monedas y siempre usa la pistola clásica.
-- Las pistolas son distintas, no mejores: si se cambia una, hay que comprobar que siguen igualadas.
-- El álbum colecciona especies, algunas raras, y versiones gigantes y brillantes (`src/species.js`). Está dividido en colecciones, y cada una da monedas al completarla. Al completar todas las especies se gana la pistola Arcoíris, que no se vende.
-- Al tocar un monstruo del álbum se ve en 3D (`src/monsterViewer.js`) y se puede elegir de mascota.
-- Cada misión dura 80 segundos y su jefe llega en el 40 (`src/battle.js`). Al principio sale uno de los tres primeros. Al vencerlos aparecen, de dos en dos, los que tienen truco: Reina Globo y Glotón, Trillizos (solo con amigos) y Tarta, Dormilón y Espejo. Después, de tres en tres: Matrioska, Don Chistera y Oveja; Gusanón, Rey Pelota y Huevo Misterioso; Doña Invisible y Dos Caras, que también es solo con amigos (`src/bosses.js`). Lo elige el móvil que empieza la misión. Los retos valen para todo el equipo y salen de tres en tres (`src/challenges.js`).
-- Todo se guarda solo en cada móvil (`src/wallet.js`).
+- 📖 **Álbum:** colecciona a todos los que pintes. Si los tocas, ¡te sacan la lengua!
+- 🐥 **Mascota:** elige a tu favorito y te acompaña en las misiones.
+- 🔫 **Pistolas de pintura:** globos, regadera, congelador, bumerán… Se compran con las monedas que ganas jugando, nunca con dinero de verdad.
+- 🫙 **El bote:** todos los monstruos que vences caen dentro. Si bates tu récord, revienta.
 
-## Pantallas
+¿Prefieres pintar a tu hermana? También hay una **batalla de pintura** para dos, con escondite incluido.
 
-- El botón «atrás» del navegador vuelve a la pantalla anterior, y durante la partida hay que pulsarlo dos veces (`src/navigation.js`).
-- La tienda y el álbum se abren desde el inicio, sin cámara ni sala.
+## 👨‍👩‍👧 Para madres, padres y demás jefes finales
 
-## Sonidos
+- **Lo que ve la cámara no sale del móvil.** Ni se envía ni se guarda.
+- **Sin registro:** no pide nombre, correo ni contraseña.
+- **Sin anuncios ni compras.**
+- El álbum, las monedas y el récord se guardan solo en ese móvil. Si borras los datos del navegador, se pierden.
+- Que haya un adulto cerca. Y cuidado con las escaleras, los cristales y ese jarrón de la tía.
 
-- Son grabaciones CC0 (dominio público). Autor, enlace y cambios de cada una en `src/sounds/CREDITS.md`.
-- Para añadir una versión de un sonido basta con dejar otro archivo numerado (`shot-4.mp3`): el juego las alterna (`src/sound.js`).
+Los detalles, sin mocos, en [Privacidad y aviso legal](https://mision-pintura.web.app/legal.html).
 
-## Música
+## 🔧 Para quien quiera ver las tripas
 
-- Se compone mientras suena, sin ningún archivo (`src/musicComposer.js`, `src/music.js`).
-- Solo suena en los menús. En las salas y en la partida no, porque varios móviles juntos no irían a la vez.
+El juego está hecho con JavaScript, [Three.js](https://threejs.org) y Firebase. Para probar tu propia versión:
 
-## Licencia
+```bash
+npm install
+npm run phone   # abre en el móvil, con la misma wifi, la dirección «Network»
+npm test
+```
 
-[AGPL-3.0](LICENSE).
+Cómo funciona por dentro, cómo montar las salas y cómo se publica está en **[docs/DESARROLLO.md](docs/DESARROLLO.md)**.
+
+¿Has encontrado un bicho que no es de moco? [Cuéntanoslo](https://github.com/nikeyes/mision-pintura/issues).
+
+## 📜 Licencia
+
+[AGPL-3.0](LICENSE). Puedes usarlo, cambiarlo y compartirlo, siempre que tu versión también sea libre.
+
+Las habitaciones de las imágenes son simuladas. Los monstruos, no.
