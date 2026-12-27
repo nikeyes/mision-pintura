@@ -1,6 +1,6 @@
 :root {
   --night: #050b16; --glass: #08203a9c; --panel: #0a1f38b8; --line: #5fa8d866; --ink: #03101f;
-  --ice: #e8f6ff; --dim: #a6c4da; --own: #7fd4ff; --rival: #ff6152; --gold: #ffc861;
+  --ice: #e8f6ff; --dim: #a6c4da; --own: #7fd4ff; --rival: #ff6152; --gold: #ffc861; --low: #ff9a3c;
   --side: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
   --text: "Saira Semi Condensed", system-ui, sans-serif;
   --wide: "Michroma", "Saira Semi Condensed", sans-serif;
@@ -53,6 +53,9 @@ p { margin: 0; }
 #shots { font: 400 27px/1 var(--wide); text-shadow: var(--glow); }
 #ammunition { grid-column: 1 / -1; height: 14px; gap: 2px; }
 #ammunition .full { background: var(--own); box-shadow: 0 0 4px #4db8ff; }
+#reload.is-low { border-color: var(--low); }
+#reload.is-low #shots { color: var(--low); text-shadow: 0 0 12px #ff7a1c; }
+#reload.is-low #ammunition .full { background: var(--low); box-shadow: 0 0 6px #ff7a1c; }
 #reload-hint { grid-column: 1 / -1; font-size: 15px; text-align: right; }
 .medal { display: block; flex: none; width: 150px; filter: drop-shadow(0 0 14px #4db8ff90); }
 .medal svg { display: block; }

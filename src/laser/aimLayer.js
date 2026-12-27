@@ -1,9 +1,11 @@
-const [WHITE, GOLD, RIVAL, SHIELD, NIGHT] = ['#e8f6ff', '#ffc861', '#ff6152', '#7fd4ff', '#03101fcc'];
+const [WHITE, GOLD, RIVAL, SHIELD, NIGHT, LOW, SPENT] = ['#e8f6ff', '#ffc861', '#ff6152', '#7fd4ff', '#03101fcc', '#ff9a3c', '#e8f6ff40'];
 const MARK_MS = 260;
 const NUMBER_MS = 750;
 const SHAKE_MS = 220;
 const BREAK_MS = 550;
 const SHARDS = 14;
+// The shots left, under the crosshair.
+const SHOTS_ARC = { radius: 56, angle: Math.PI * 0.62 };
 const prefersStillness = matchMedia('(prefers-reduced-motion: reduce)');
 const FONT = '"Saira Semi Condensed", system-ui, sans-serif';
 
@@ -55,15 +57,35 @@ export class AimLayer {
   }
 
   /** The crosshair is red over a `person`, and golden over the head. `weapon` is what is in the hand. How the rival is stays secret. */
-  draw({ person, weapon, isOnHead, reloading, now }) {
+  draw({ person, weapon, isOnHead, left, capacity, isLow, reloading, now }) {
     const { width, height } = this.#size;
     const context = this.#context;
     context.clearRect(0, 0, width, height);
     const center = { x: width / 2, y: height / 2 };
     this.#drawCrosshair(center, { weapon, color: person ? (isOnHead ? GOLD : RIVAL) : SHIELD, reloading, open: 9 * Math.max(0, 1 - (now - this.#shakenAt) / SHAKE_MS) ** 2 });
+    if (reloading === undefined) this.#drawShotsLeft(center, { left, capacity, isLow });
     if (this.#shieldBreak) this.#drawShieldBreak(center, now - this.#shieldBreak.at);
     this.#hits = this.#hits.filter(({ at }) => now - at < NUMBER_MS);
     for (const hit of this.#hits) this.#drawHit(center, hit, now - hit.at);
+  }
+
+  /** A piece for each shot, that go out from right to left. */
+  #drawShotsLeft({ x, y }, { left, capacity, isLow }) {
+    const context = this.#context;
+    const { radius, angle } = SHOTS_ARC;
+    const step = angle / capacity;
+    const gap = Math.min(0.05, step * 0.3);
+    const drawPieces = (from, to, color) => {
+      context.beginPath();
+      for (let index = from; index < to; index += 1) {
+        const start = Math.PI / 2 + angle / 2 - index * step;
+        context.moveTo(x + Math.cos(start) * radius, y + Math.sin(start) * radius);
+        context.arc(x, y, radius, start, start - step + gap, true);
+      }
+      this.#stroke(color, isLow ? 5 : 3.5);
+    };
+    drawPieces(left, capacity, SPENT);
+    drawPieces(0, left, isLow ? LOW : SHIELD);
   }
 
   #drawCrosshair({ x, y }, { weapon, color, reloading, open }) {

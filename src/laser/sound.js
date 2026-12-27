@@ -26,6 +26,12 @@ const SHOTS = {
   },
 };
 export const playShot = (weapon) => SHOTS[weapon]();
+/** Over the shot, higher and higher until the last one. */
+export const playLowShot = (left) => sweep({ type: 'triangle', from: 2400 - left * 130, to: 2100 - left * 130, seconds: 0.07, volume: 0.2 });
+export function playRunOut() {
+  sweep({ type: 'square', from: 240, to: 70, seconds: 0.2, volume: 0.2 });
+  hiss({ from: 2600, to: 500, seconds: 0.1, volume: 0.35 });
+}
 export const playEmpty = () => sweep({ type: 'square', from: 180, to: 140, seconds: 0.05, volume: 0.08 });
 export function playReload() {
   hiss({ from: 900, to: 3500, seconds: 0.12, volume: 0.16 });
