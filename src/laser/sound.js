@@ -31,6 +31,7 @@ export function playReload() {
   hiss({ from: 900, to: 3500, seconds: 0.12, volume: 0.16 });
   sweep({ type: 'sine', from: 180, to: 900, seconds: 0.5, volume: 0.1, wait: 0.12 });
 }
+export const playReady = () => hiss({ from: 4200, to: 1500, seconds: 0.07, volume: 0.3 });
 export const playHit = () => sweep({ type: 'triangle', from: 1900, to: 1300, seconds: 0.06, volume: 0.3 });
 export function playCritical() {
   playHit();

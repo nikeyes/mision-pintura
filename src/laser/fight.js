@@ -5,12 +5,12 @@ import { element } from '../screens.js';
 import { isOnHead } from './aim.js';
 import { AimLayer } from './aimLayer.js';
 import { squareInCrosshair } from './camera.js';
-import { Gun } from './gun.js';
-import { weaponIcon } from './icons.js';
+import { Gun, drawWeaponPictures } from './gun.js';
+import { createDrift } from './handMotion.js';
 import { FULL_HEALTH, FULL_SHIELD, matchAt } from './match.js';
 import { blocks, renderScoreboard } from './scoreboard.js';
 import {
-  playCritical, playDown, playEmpty, playHit, playHurt, playKill, playReload, playShieldBreak, playShot, playStart, playTick,
+  playCritical, playDown, playEmpty, playHit, playHurt, playKill, playReady, playReload, playShieldBreak, playShot, playStart, playTick,
 } from './sound.js';
 import { WEAPONS, createMagazine } from './weapons.js';
 
@@ -19,9 +19,12 @@ export { closeCamera, openCamera } from './camera.js';
 // The last hits of the rival need a moment to arrive, so that both get the same result.
 const LAST_HITS_MS = 1500;
 const LITTLE_HEALTH = 35;
+// How far the light of the visor floats, in pixels.
+const VISOR_DRIFT = 7;
 const HEALTH_BLOCKS = 10;
 
 const stage = element('stage');
+export const weaponPictures = drawWeaponPictures();
 const gun = new Gun(element('scene'));
 const aimLayer = new AimLayer(element('aim'));
 export const loadPersonFinder = loadOnce(createPersonFinder);
@@ -42,6 +45,9 @@ export function startFight({ me, rival, settings, ownWeapon, elapsedMs, hits, is
   };
   const fight = { press, reload };
   const shots = { fired: 0, landed: 0 };
+  const driftAfter = createDrift();
+  let lastFrameAt = performance.now();
+  let wasReloading = false;
   let shown = matchNow();
   let shownPauseSeconds;
   let person;
@@ -53,7 +59,7 @@ export function startFight({ me, rival, settings, ownWeapon, elapsedMs, hits, is
     magazine = createMagazine(WEAPONS[weapon]);
     isPressed = false;
     gun.carry(weapon);
-    element('weapon-name').innerHTML = `${weaponIcon(weapon)}<span>${WEAPONS[weapon].name}</span>`;
+    element('weapon-name').innerHTML = `<img src="${weaponPictures[weapon]}" alt=""><span>${WEAPONS[weapon].name}</span>`;
     announce(isMatchPoint ? 'Punto de partida' : '¡A por el punto!', 'good');
     playStart();
   }
@@ -83,6 +89,7 @@ export function startFight({ me, rival, settings, ownWeapon, elapsedMs, hits, is
     const isHit = Boolean(person);
     shots.fired += 1;
     gun.shoot(now, { isHit });
+    aimLayer.shake(now);
     playShot(weapon);
     if (magazine.at(now).reloading !== undefined) playReload();
     if (!isHit) return;
@@ -167,7 +174,12 @@ export function startFight({ me, rival, settings, ownWeapon, elapsedMs, hits, is
     if (isPressed && phase === 'fight' && WEAPONS[weapon].isAutomatic) shoot();
     const { left, reloading } = magazine.at(now);
     const isFighting = phase === 'fight';
-    gun.render(now, { reloading, isDown: !isFighting });
+    const drift = driftAfter((now - lastFrameAt) / 1000);
+    lastFrameAt = now;
+    if (wasReloading && reloading === undefined && isFighting) playReady();
+    wasReloading = reloading !== undefined;
+    gun.render(now, { reloading, isDown: !isFighting, drift });
+    element('hud').style.translate = `${drift.x * VISOR_DRIFT}px ${-drift.y * VISOR_DRIFT}px`;
     aimLayer.draw({ person: isFighting ? person : undefined, weapon, isOnHead: person && isOnHead(person), reloading, now });
     showNumbers(match, { left, reloading, shots: WEAPONS[weapon].shots, roundMs: settings.roundMs });
     showPause(match);
@@ -212,10 +224,11 @@ function showNumbers({ mine, theirs, phase, leftMs, isNextHitFinal }, { left, re
 
 /** Only when they change, because this runs in every frame. */
 function showBlocks(id, count, full) {
-  const { dataset } = element(id);
-  if (dataset.shown === `${full}/${count}`) return;
-  dataset.shown = `${full}/${count}`;
-  element(id).innerHTML = blocks(count, full);
+  const container = element(id);
+  if (container.children.length !== count) container.innerHTML = blocks(count, full);
+  if (container.dataset.full === String(full)) return;
+  container.dataset.full = full;
+  [...container.children].forEach((block, index) => block.classList.toggle('full', index < full));
 }
 
 function showMedal() {

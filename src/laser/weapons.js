@@ -3,9 +3,9 @@
  * Their order is part of what travels in every hit, so new ones go at the end.
  */
 export const WEAPONS = {
-  pulse: { name: 'Pulso', hint: 'Equilibrado. Premia la puntería.', damage: 20, critical: 35, restMs: 280, shots: 10, reloadMs: 1300 },
-  rapid: { name: 'Ráfaga', hint: 'Mantén pulsado y sigue al rival.', damage: 9, critical: 14, restMs: 110, shots: 28, reloadMs: 1900, isAutomatic: true },
-  sniper: { name: 'Rayo', hint: 'Lento y letal. Apunta a la cabeza.', damage: 60, critical: 110, restMs: 1200, shots: 4, reloadMs: 2200 },
+  pulse: { name: 'Pulso', hint: 'Equilibrado. Premia la puntería.', damage: 20, critical: 35, restMs: 280, shots: 10, reloadMs: 800 },
+  rapid: { name: 'Ráfaga', hint: 'Mantén pulsado y sigue al rival.', damage: 9, critical: 14, restMs: 110, shots: 28, reloadMs: 1000, isAutomatic: true },
+  sniper: { name: 'Rayo', hint: 'Lento y letal. Apunta a la cabeza.', damage: 60, critical: 110, restMs: 1200, shots: 4, reloadMs: 1200 },
 };
 
 const NAMES = Object.keys(WEAPONS);

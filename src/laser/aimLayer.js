@@ -1,6 +1,7 @@
-const [WHITE, GOLD, RIVAL, SHIELD, NIGHT] = ['#eaf8ff', '#ffc247', '#ff5a4f', '#8fdcff', '#0a1218cc'];
+const [WHITE, GOLD, RIVAL, SHIELD, NIGHT] = ['#e8f6ff', '#ffc861', '#ff6152', '#7fd4ff', '#03101fcc'];
 const MARK_MS = 260;
 const NUMBER_MS = 750;
+const SHAKE_MS = 220;
 const BREAK_MS = 550;
 const SHARDS = 14;
 const prefersStillness = matchMedia('(prefers-reduced-motion: reduce)');
@@ -12,6 +13,7 @@ export class AimLayer {
   #context;
   #size;
   #hits = [];
+  #shakenAt = -Infinity;
   // The pieces of the shield of the rival, when it breaks: { at, shards }.
   #shieldBreak;
 
@@ -43,6 +45,11 @@ export class AimLayer {
     this.#shieldBreak = { at: now, shards };
   }
 
+  /** A shot opens the crosshair, which closes again. */
+  shake(now) {
+    this.#shakenAt = now;
+  }
+
   markHit(hit, now) {
     this.#hits.push({ ...hit, at: now, drift: (Math.random() - 0.5) * 40 });
   }
@@ -53,13 +60,13 @@ export class AimLayer {
     const context = this.#context;
     context.clearRect(0, 0, width, height);
     const center = { x: width / 2, y: height / 2 };
-    this.#drawCrosshair(center, { weapon, color: person ? (isOnHead ? GOLD : RIVAL) : SHIELD, reloading });
+    this.#drawCrosshair(center, { weapon, color: person ? (isOnHead ? GOLD : RIVAL) : SHIELD, reloading, open: 9 * Math.max(0, 1 - (now - this.#shakenAt) / SHAKE_MS) ** 2 });
     if (this.#shieldBreak) this.#drawShieldBreak(center, now - this.#shieldBreak.at);
     this.#hits = this.#hits.filter(({ at }) => now - at < NUMBER_MS);
     for (const hit of this.#hits) this.#drawHit(center, hit, now - hit.at);
   }
 
-  #drawCrosshair({ x, y }, { weapon, color, reloading }) {
+  #drawCrosshair({ x, y }, { weapon, color, reloading, open }) {
     const context = this.#context;
     if (reloading !== undefined) {
       context.beginPath();
@@ -67,7 +74,8 @@ export class AimLayer {
       this.#stroke(GOLD, 4);
       return;
     }
-    const { gap, length, radius } = { pulse: { gap: 10, length: 9, radius: 30 }, rapid: { gap: 20, length: 8, radius: 40 }, sniper: { gap: 5, length: 30, radius: 22 } }[weapon];
+    const { gap: closedGap, length, radius: closedRadius } = { pulse: { gap: 10, length: 9, radius: 30 }, rapid: { gap: 20, length: 8, radius: 40 }, sniper: { gap: 5, length: 30, radius: 22 } }[weapon];
+    const [gap, radius] = [closedGap + open, closedRadius + open * 0.7];
     context.beginPath();
     for (const quarter of [0, 1, 2, 3]) {
       const middle = (quarter + 0.5) * (Math.PI / 2);

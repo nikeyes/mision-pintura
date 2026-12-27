@@ -1,11 +1,10 @@
 :root {
-  --night: #10160d; --glass: #0a1218c8; --panel: #1d2618; --key: #323f28; --olive: #56643a; --ink: #0a1218;
-  --ice: #eaf8ff; --dim: #b9c8a4; --own: #8fdcff; --rival: #ff5a4f; --gold: #ffc247;
+  --night: #050b16; --glass: #08203a9c; --panel: #0a1f38b8; --line: #5fa8d866; --ink: #03101f;
+  --ice: #e8f6ff; --dim: #a6c4da; --own: #7fd4ff; --rival: #ff6152; --gold: #ffc861;
   --side: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
   --text: "Saira Semi Condensed", system-ui, sans-serif;
   --wide: "Michroma", "Saira Semi Condensed", sans-serif;
-  /* One big corner, like a plate of armour. */
-  --plate: 6px 22px 6px 6px;
+  --glow: 0 0 12px #4db8ffb0;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--ice); font: 500 18px/1.35 var(--text); }
@@ -15,166 +14,177 @@ p { margin: 0; }
 #stage { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #camera, #tint, #scene, #aim, #danger { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #camera { object-fit: cover; }
-#tint { background: radial-gradient(ellipse at center, #0a182220 40%, #0a1822a0 100%); }
-#danger { opacity: 0; background: radial-gradient(ellipse at center, #ff5a4f00 35%, #ff5a4fb0 100%); }
+#tint { background: linear-gradient(#0a3a6630, #0a3a6618), radial-gradient(ellipse at center, #04142600 45%, #041426c0 100%); }
+#danger { opacity: 0; background: radial-gradient(ellipse at center, #ff615200 35%, #ff6152b0 100%); }
 .in-danger #danger { animation: heartbeat 1s infinite; }
 @keyframes heartbeat { 0%, 100% { opacity: .2; } 15% { opacity: .75; } }
 
-/* What is seen from inside the helmet. */
+/* Light drawn on the glass of a visor. */
 #hud { position: absolute; inset: 0; pointer-events: none; font-weight: 700; text-shadow: 0 0 5px var(--ink), 0 1px 3px var(--ink); }
-.helmet { position: absolute; left: 0; width: 100%; height: 54px; overflow: visible; fill: #12180f; stroke: var(--olive); stroke-width: 4; }
-.helmet path { vector-effect: non-scaling-stroke; }
-.helmet.top { top: env(safe-area-inset-top); }
-.helmet.bottom { bottom: env(safe-area-inset-bottom); }
-#hud::before, #hud::after { content: ""; position: absolute; inset: 0 0 auto; height: env(safe-area-inset-top); background: #12180f; }
-#hud::after { inset: auto 0 0; height: env(safe-area-inset-bottom); }
-#vitals { position: absolute; top: calc(env(safe-area-inset-top) + 24px); left: 50%; width: min(76vw, 320px); transform: translateX(-50%); }
-#vitals svg { display: block; width: 100%; overflow: visible; }
-#vitals .frame { fill: var(--glass); stroke: var(--own); stroke-width: 2.5; }
-#own-shield { fill: none; stroke: var(--own); stroke-width: 11; }
+#visor { position: absolute; top: env(safe-area-inset-top); left: 0; width: 100%; height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom)); fill: none; stroke: var(--own); stroke-width: 2; opacity: .55; filter: drop-shadow(0 0 4px #4db8ff); }
+#visor path { vector-effect: non-scaling-stroke; }
+#vitals { position: absolute; top: calc(env(safe-area-inset-top) + 26px); left: 50%; width: min(74vw, 320px); transform: translateX(-50%); }
+#vitals svg { display: block; width: 100%; overflow: visible; filter: drop-shadow(0 0 6px #4db8ff90); }
+#vitals .frame { fill: #0828489c; stroke: var(--own); stroke-width: 1.5; }
+#own-shield { transition: stroke-dasharray .14s ease-out; fill: none; stroke: url(#energy); stroke-width: 11; }
 .no-shield #vitals .frame { stroke: var(--rival); animation: alarm .5s infinite alternate; }
-@keyframes alarm { to { fill: #ff5a4f70; } }
+@keyframes alarm { to { fill: #ff615280; } }
 .blocks { display: flex; gap: 3px; }
-.blocks i { flex: 1; background: #ffffff3a; }
-#own-health { width: 68%; height: 12px; margin: 2px auto 5px; }
-#own-health .full { background: #fff; }
-.in-danger #own-health .full { background: var(--rival); }
+.blocks i { flex: 1; transition: background .22s, box-shadow .22s; background: #a6d8ff33; }
+#own-health { width: 62%; height: 9px; margin: 2px auto 5px; }
+#own-health i { transform: skewX(-18deg); }
+#own-health .full { background: #fff; box-shadow: 0 0 6px #bfe8ff; }
+.in-danger #own-health .full { background: var(--rival); box-shadow: 0 0 6px var(--rival); }
 #vitals p { display: flex; justify-content: center; gap: 22px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 #vitals .shield { color: var(--own); }
-.no-shield #vitals .shield, .in-danger #vitals p span:last-child { color: #ff8d85; }
-#dial { position: absolute; isolation: isolate; left: var(--side); bottom: calc(env(safe-area-inset-bottom) + 44px); width: 116px; height: 116px; display: grid; align-content: center; justify-items: center; gap: 4px; font: 400 19px/1 var(--wide); }
-#dial svg { position: absolute; inset: 0; z-index: -1; }
-#dial circle { fill: none; stroke: var(--own); stroke-width: 7; }
-#dial circle:first-child { fill: var(--glass); stroke: #8fdcff40; }
-#dial p { font-size: 27px; }
+.no-shield #vitals .shield, .in-danger #vitals p span:last-child { color: #ff9a8f; }
+#dial { position: absolute; isolation: isolate; left: var(--side); bottom: calc(env(safe-area-inset-bottom) + 40px); width: 118px; height: 118px; display: grid; align-content: center; justify-items: center; gap: 5px; font: 400 18px/1 var(--wide); }
+#dial svg { position: absolute; inset: 0; z-index: -1; filter: drop-shadow(0 0 5px #4db8ff80); }
+#dial :is(circle, path) { fill: none; stroke: var(--line); stroke-width: 2; }
+#dial circle:first-child { fill: #0828489c; }
+#dial #time-ring { stroke: var(--own); stroke-width: 4; }
+#dial p { font-size: 26px; }
 #dial b { font-weight: 400; }
 #dial.is-final circle:first-child { stroke: var(--rival); animation: alarm .5s infinite alternate; }
 #own-points { color: var(--own); }
 #rival-points { color: var(--rival); }
-#reload { position: absolute; right: var(--side); bottom: calc(env(safe-area-inset-bottom) + 44px); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 10px; width: 142px; min-height: 100px; padding: 8px 12px; border: 2px solid var(--own); background: var(--glass); color: var(--ice); pointer-events: auto; font: 700 16px/1 var(--text); text-align: left; }
-#weapon-name { display: grid; gap: 4px; }
-#weapon-name .weapon-icon { width: 50px; fill: var(--own); }
-#shots { font: 400 27px/1 var(--wide); }
+#reload { position: absolute; right: var(--side); bottom: calc(env(safe-area-inset-bottom) + 40px); display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px 8px; width: 148px; min-height: 104px; padding: 8px 12px; border: 0; border-top: 2px solid var(--own); background: linear-gradient(#0a3154c8, #08284870); color: var(--ice); pointer-events: auto; font: 700 16px/1 var(--text); letter-spacing: 0; text-align: left; text-transform: none; }
+#weapon-name img { display: block; width: 74px; margin: -4px 0 0 -6px; }
+#shots { font: 400 27px/1 var(--wide); text-shadow: var(--glow); }
 #ammunition { grid-column: 1 / -1; height: 14px; gap: 2px; }
-#ammunition .full { background: var(--own); }
+#ammunition .full { background: var(--own); box-shadow: 0 0 4px #4db8ff; }
 #reload-hint { grid-column: 1 / -1; font-size: 15px; text-align: right; }
-.medal { display: block; flex: none; width: 104px; }
-.medal svg { display: block; fill: none; stroke: var(--gold); stroke-width: 4; }
-.medal path:first-child { fill: var(--ink); }
-.medal .center { fill: var(--gold); stroke: none; }
-#head-medal { position: absolute; left: var(--side); top: 60%; display: flex; align-items: center; gap: 10px; opacity: 0; font-size: 20px; }
-#head-medal .medal { width: 50px; }
-#announcement { position: absolute; inset: 61% 12px auto; opacity: 0; text-align: center; pointer-events: none; font: 400 23px/1.25 var(--wide); text-shadow: 0 0 6px var(--ink), 0 2px 12px var(--ink), 0 0 2px var(--ink); }
-#announcement[data-tone="good"] { color: var(--gold); }
-#announcement[data-tone="bad"] { color: #ff8d85; }
+.medal { display: block; flex: none; width: 150px; filter: drop-shadow(0 0 14px #4db8ff90); }
+.medal svg { display: block; }
+#head-medal { position: absolute; left: var(--side); top: 60%; display: flex; align-items: center; gap: 8px; opacity: 0; font-size: 20px; }
+#head-medal .medal { width: 78px; }
+#announcement { position: absolute; inset: 61% 12px auto; opacity: 0; text-align: center; pointer-events: none; text-transform: uppercase; font: 400 20px/1.3 var(--wide); letter-spacing: .06em; text-shadow: 0 0 3px var(--ink), 0 1px 4px var(--ink), 0 0 16px #1b8be0; }
+#announcement[data-tone="bad"] { color: #ffb3aa; text-shadow: 0 0 3px var(--ink), 0 1px 4px var(--ink), 0 0 16px #e0321b; }
 
-#pause { position: absolute; inset: 0; overflow: auto; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 70px var(--side); background: #0a1822d8; text-align: center; }
-#pause h2 { font-size: 27px; }
-#pause[data-tone="good"] h2 { color: var(--gold); }
-#pause[data-tone="bad"] h2 { color: #ff8d85; }
+#pause { position: absolute; inset: 0; overflow: auto; display: grid; align-content: center; justify-items: center; gap: 14px; padding: 60px var(--side); background: linear-gradient(#04142ae8, #0a2f57c8 50%, #04142ae8); text-align: center; }
+#pause h2 { font: 400 25px/1.25 var(--wide); letter-spacing: .06em; text-transform: uppercase; text-shadow: 0 0 18px #2f9df0; }
+#pause[data-tone="bad"] h2 { color: #ffb3aa; text-shadow: 0 0 18px #f0402f; }
 #pause[data-tone="bad"] .medal { display: none; }
-.scoreboard { display: grid; gap: 8px; width: 100%; max-width: 380px; }
-.team { display: grid; grid-template-columns: 60px 1fr 36px; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 6px; background: var(--glass); font-size: 22px; font-weight: 700; text-align: left; }
-.team .blocks { gap: 5px; height: 30px; }
-.team b { font: 400 32px/1.2 var(--wide); color: var(--ice); text-align: right; }
-.team.own { color: var(--own); }
-.team.rival { color: var(--rival); }
-.team .full { background: currentColor; }
-#next { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 380px; text-align: left; }
-#next strong { font: 400 20px/1.5 var(--wide); }
-#next b { font: 400 60px/1 var(--wide); color: var(--own); }
-#back-warning { position: fixed; z-index: 2; inset: auto 0 25dvh; width: max-content; max-width: 90vw; margin: 0 auto; padding: 12px 18px; border-radius: 6px; background: var(--ice); color: var(--ink); font-weight: 700; pointer-events: none; }
+.scoreboard { display: grid; gap: 6px; width: 100%; max-width: 400px; }
+.team { display: grid; grid-template-columns: 64px 1fr 36px; align-items: center; gap: 12px; padding: 9px 14px; font-size: 20px; font-weight: 700; text-align: left; text-transform: uppercase; }
+.team.own { background: linear-gradient(90deg, #1c74b8e0, #0f3a66b0); }
+.team.rival { background: linear-gradient(90deg, #a83224e0, #56180fb0); }
+.team .blocks { gap: 4px; height: 24px; }
+.team .blocks i { background: #00000050; transform: skewX(-18deg); }
+.team .blocks .full { background: #fff; box-shadow: 0 0 8px #ffffff90; }
+.team b { font: 400 29px/1.2 var(--wide); text-align: right; }
+#next { display: flex; justify-content: space-between; align-items: center; width: 100%; max-width: 400px; text-align: left; }
+#next strong { font: 400 19px/1.5 var(--wide); text-transform: uppercase; }
+#next b { font: 400 58px/1 var(--wide); text-shadow: 0 0 20px #2f9df0; }
+#back-warning { position: fixed; z-index: 2; inset: auto 0 25dvh; width: max-content; max-width: 90vw; margin: 0 auto; padding: 12px 18px; background: var(--ice); color: var(--ink); font-weight: 700; pointer-events: none; }
 
-#menus { position: fixed; inset: 0; overflow: hidden auto; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: calc(env(safe-area-inset-top) + 24px) var(--side) 24px; background: var(--night); }
+#backdrop { position: fixed; inset: 0; width: 100%; height: 100%; background: radial-gradient(ellipse at 20% 100%, #12406e, #0000 60%), linear-gradient(#030814, #071a33); pointer-events: none; }
+#menus { position: fixed; inset: 0; overflow: hidden auto; display: flex; flex-direction: column; align-items: center; gap: 18px; padding: calc(env(safe-area-inset-top) + 24px) var(--side) 24px; }
 #menus::before, #menus::after { content: ""; margin: auto; }
-#menus section { display: grid; gap: 14px; width: 100%; max-width: 380px; }
-h1, h2 { margin: 0; font-family: var(--wide); font-weight: 400; line-height: 1.2; }
-h1 { font-size: 46px; color: var(--gold); }
-h2 { font-family: var(--text); font-size: 20px; font-weight: 700; }
-#pause h2 { font-family: var(--wide); font-weight: 400; }
+#menus section { display: grid; gap: 12px; width: 100%; max-width: 400px; }
+/* The sky is for the first screen; the others are to be read. */
+body:is([data-screen="lobby"], [data-screen="results"]) #menus { background: #04101fb8; }
+body[data-screen="menu"] #menus::before { margin-bottom: 26dvh; }
+h1, h2 { margin: 0; font-weight: 400; }
+h1 { font: 400 clamp(38px, 12.5vw, 54px)/1.15 var(--wide); letter-spacing: .08em; text-transform: uppercase; text-shadow: 0 0 26px #2f9df0, 0 2px 6px var(--ink); }
+.tagline { color: var(--own); font: 400 15px/1.4 var(--wide); letter-spacing: .22em; text-transform: uppercase; text-shadow: 0 1px 4px var(--ink); }
+[data-for="menu"] > p:not(.tagline) { text-shadow: 0 1px 4px var(--ink); }
+h2 { color: var(--own); font-size: 17px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .rules, #notice, #invitation small { color: var(--dim); font-size: 16px; }
-#notice { max-width: 380px; }
+#notice { max-width: 400px; text-shadow: 0 1px 4px var(--ink); }
 #menus a { color: inherit; }
 #error:empty { display: none; }
-#error { color: #ff8d85; font-weight: 700; }
+#error { color: #ffb3aa; font-weight: 700; }
 #status { min-height: 1.4em; color: var(--own); font-weight: 700; }
 
-button { width: 100%; min-height: 56px; padding: 10px 18px; border: 0; border-radius: var(--plate); background: var(--gold); color: var(--ink); font: 400 19px/1.2 var(--wide); }
-button.secondary { border: 2px solid var(--gold); background: none; color: var(--gold); font: 700 20px/1.2 var(--text); }
-button.link { min-height: 44px; padding: 0; background: none; color: var(--dim); font: 500 18px var(--text); text-align: left; text-decoration: underline; }
-button:active:not(:disabled) { filter: brightness(1.25); }
-button:disabled { background: var(--key); color: var(--dim); }
-:is(button, input):focus-visible { outline: 3px solid var(--ice); outline-offset: 2px; }
+button { width: 100%; min-height: 56px; padding: 10px 18px; border: 1px solid #a9e2ff; border-radius: 0; background: linear-gradient(90deg, #1f78bd, #14548c); color: #fff; font: 400 17px/1.2 var(--wide); letter-spacing: .08em; text-align: left; text-transform: uppercase; text-shadow: 0 0 10px #03203c; box-shadow: 0 0 16px #2f9df060, inset 0 0 18px #7fd4ff30; }
+button.secondary { font-size: 15px; border-color: var(--line); background: var(--panel); box-shadow: none; }
+button.link { min-height: 44px; padding: 0; border: 0; background: none; box-shadow: none; color: var(--dim); font: 500 18px var(--text); letter-spacing: 0; text-decoration: underline; text-transform: none; }
+button:active:not(:disabled) { filter: brightness(1.35); }
+button:disabled { border-color: var(--line); background: var(--panel); box-shadow: none; color: var(--dim); }
+:is(button, input):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 #join-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
-label { display: grid; gap: 4px; font-size: 16px; color: var(--dim); }
-input { width: 100%; min-width: 0; height: 56px; padding: 0 14px; border: 2px solid var(--olive); border-radius: 6px; background: var(--panel); color: var(--ice); font: 400 20px var(--wide); letter-spacing: .06em; text-transform: uppercase; }
+label { display: grid; gap: 4px; color: var(--ice); font-size: 16px; text-shadow: 0 1px 4px var(--ink); }
+input { width: 100%; min-width: 0; height: 56px; padding: 0 14px; border: 1px solid var(--line); border-radius: 0; background: var(--panel); color: var(--ice); font: 400 20px var(--wide); letter-spacing: .1em; text-transform: uppercase; }
 #invitation { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; }
 #invitation small { grid-column: 1 / -1; }
-#room-code { font: 400 40px/1.2 var(--wide); color: var(--gold); }
-#share { width: auto; min-height: 48px; }
-.choices { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-.choices button { min-height: 50px; padding: 8px; border-radius: 5px; background: var(--key); color: var(--ice); font: 700 23px/1 var(--text); }
-.choices button[aria-pressed="true"] { background: var(--own); color: var(--ink); }
-.choices button:disabled:not([aria-pressed="true"]) { color: var(--dim); }
-.weapons { display: grid; gap: 8px; width: 100%; max-width: 380px; }
-.weapon { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 0 16px; min-height: 0; padding: 10px 14px; border: 2px solid var(--olive); background: var(--panel); color: var(--ice); font: 500 17px/1.3 var(--text); text-align: left; }
-.weapon-icon { display: block; width: 100%; fill: var(--dim); }
-.weapon > .weapon-icon { grid-row: 1 / 4; }
-.weapon b { font: 400 18px/1.4 var(--wide); }
-.weapon small { font-size: 15px; color: var(--dim); }
-.weapon[aria-pressed="true"] { border-color: var(--own); background: #17313d; }
-.weapon[aria-pressed="true"] .weapon-icon { fill: var(--own); }
+#room-code { font: 400 38px/1.25 var(--wide); letter-spacing: .08em; text-shadow: 0 0 18px #2f9df0; }
+#share { width: auto; min-height: 48px; font-size: 14px; }
+.choices { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+.choices button { min-height: 48px; padding: 8px; border-color: var(--line); background: var(--panel); box-shadow: none; font: 700 22px/1 var(--text); letter-spacing: 0; text-align: center; }
+.choices button[aria-pressed="true"] { border-color: #c9efff; background: linear-gradient(#2b8ad2, #17609f); color: #fff; box-shadow: 0 0 14px #2f9df080; }
+.weapons { display: grid; gap: 6px; width: 100%; max-width: 400px; }
+.weapon { display: grid; grid-template-columns: 108px 1fr; align-items: center; gap: 0 14px; min-height: 0; padding: 8px 12px 8px 6px; border-color: var(--line); background: var(--panel); box-shadow: none; font: 500 16px/1.3 var(--text); letter-spacing: 0; text-transform: none; }
+.weapon img { display: block; width: 100%; filter: drop-shadow(0 2px 6px #000a); }
+.weapon > img { grid-row: 1 / 4; }
+.weapon b { font: 400 16px/1.5 var(--wide); letter-spacing: .06em; text-transform: uppercase; }
+.weapon small { color: var(--dim); font-size: 14px; }
+.weapon[aria-pressed="true"] { border-color: #c9efff; background: linear-gradient(90deg, #2580c4c0, #0f3f6cc0); box-shadow: 0 0 16px #2f9df070; }
+.weapon[aria-pressed="true"] small { color: #d3ecfc; }
 /* Between rounds there is no time to read. */
 #pause .weapons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-#pause .weapon { grid-template-columns: 1fr; justify-items: center; gap: 4px; padding: 10px 6px; }
-#pause .weapon > .weapon-icon { grid-row: auto; width: 62px; }
+#pause .weapon { grid-template-columns: 1fr; justify-items: center; gap: 2px; padding: 8px 4px; text-align: center; }
+#pause .weapon > img { grid-row: auto; }
 #pause .weapon :is(span, small) { display: none; }
-#pause .weapon b { font-size: 15px; }
+#pause .weapon b { font-size: 13px; }
 #stats { width: 100%; border-collapse: collapse; }
-#stats :is(th, td) { padding: 7px 4px; border-bottom: 1px solid var(--olive); text-align: right; }
+#stats :is(th, td) { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: right; }
 #stats th:first-child { text-align: left; font-weight: 500; color: var(--dim); }
 #stats td { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #stats :is(td, th):nth-child(2) { color: var(--own); }
-#stats :is(td, th):nth-child(3) { color: var(--rival); }
+#stats :is(td, th):nth-child(3) { color: #ff8a7d; }
 #result-medal { margin: 0 auto; }
-#result { text-align: center; }
-#result[data-outcome="defeat"] { color: var(--rival); }
+#result { text-align: center; font-size: clamp(32px, 10.5vw, 46px); }
+#result[data-outcome="defeat"] { color: #ffb3aa; text-shadow: 0 0 26px #f0402f; }
 #rival-gone { text-align: center; }
 
-body[data-screen="playing"] #menus { display: none; }
+body:is([data-screen="playing"], [data-screen="countdown"]) #backdrop, body[data-screen="playing"] #menus { display: none; }
 body:not([data-screen="playing"]) #stage > :not(#camera, #tint) { visibility: hidden; }
-body[data-screen="countdown"] #menus { background: #0a182266; text-align: center; }
+body[data-screen="countdown"] #menus { background: #04142a70; text-align: center; }
 body[data-screen="countdown"] #notice { display: none; }
-#menus #countdown-number { font: 400 170px/1 var(--wide); color: var(--own); text-shadow: 0 4px 30px var(--ink); }
+#menus #countdown-number { font: 400 170px/1 var(--wide); text-shadow: 0 0 40px #2f9df0, 0 4px 20px var(--ink); }
 [data-for="countdown"] p { font-size: 20px; font-weight: 700; text-shadow: 0 1px 6px var(--ink), 0 0 12px var(--ink); }
+
+@keyframes arrive { from { opacity: 0; transform: translateY(18px); } }
+@keyframes open { from { opacity: 0; transform: scaleX(.6); } }
+@keyframes land { from { opacity: 0; transform: scale(2.2) rotate(-14deg); } 60% { opacity: 1; transform: scale(.94); } }
+#menus section:not([hidden]) > *, #pause:not([hidden]) > * { animation: arrive .38s cubic-bezier(.2, .8, .2, 1) backwards; }
+:is(#menus section, #pause) > :nth-child(2) { animation-delay: .04s; }
+:is(#menus section, #pause) > :nth-child(3) { animation-delay: .08s; }
+:is(#menus section, #pause) > :nth-child(4) { animation-delay: .12s; }
+:is(#menus section, #pause) > :nth-child(n + 5) { animation-delay: .16s; }
+#menus section:not([hidden]) > .medal, #pause:not([hidden]) > .medal { animation: land .5s cubic-bezier(.2, .8, .2, 1) backwards; }
+#pause { animation: appear .2s; }
+@keyframes appear { from { opacity: 0; } }
+#hud:not([hidden]) #vitals svg, #hud:not([hidden]) #visor { animation: open .5s cubic-bezier(.2, .8, .2, 1); }
+button { transition: background .18s, border-color .18s, box-shadow .18s, transform .12s; }
+button:active:not(:disabled) { transform: scale(.975); }
 
 /* A phone turned on its side. */
 @media (orientation: landscape) and (max-height: 500px) {
-  #menus section, #notice { max-width: 640px; }
-  #menus .scoreboard { max-width: none; }
-  h1 { font-size: 38px; }
+  #menus section, #notice, #menus .scoreboard { max-width: 640px; }
+  body[data-screen="menu"] #menus::before { margin-bottom: auto; }
+  h1 { font-size: 36px; }
   h1 br { display: none; }
-  .helmet { height: 36px; }
   #vitals { top: calc(env(safe-area-inset-top) + 14px); width: 270px; }
-  #dial, #reload { bottom: calc(env(safe-area-inset-bottom) + 28px); }
-  #dial { width: 100px; height: 100px; font-size: 16px; }
-  #dial p { font-size: 23px; }
-  #head-medal { top: 40%; }
+  #dial, #reload { bottom: calc(env(safe-area-inset-bottom) + 24px); }
+  #dial { width: 100px; height: 100px; font-size: 15px; }
+  #dial p { font-size: 22px; }
+  #head-medal { top: 36%; }
   #announcement { inset-block-start: 66%; }
   #menus .weapons { grid-template-columns: repeat(3, 1fr); max-width: 640px; }
-  #menus .weapon { grid-template-columns: 1fr; align-content: start; }
-  #menus .weapon > .weapon-icon { grid-row: auto; width: 62px; }
+  #menus .weapon { grid-template-columns: 1fr; align-content: start; padding: 8px; }
+  #menus .weapon > img { grid-row: auto; max-width: 140px; }
   #pause { grid-template-columns: 1fr 1fr; gap: 8px 24px; padding: 14px max(40px, env(safe-area-inset-left)); }
   #pause > :is(h2, #point-reason) { grid-column: 1 / -1; }
   #pause > .medal { display: none; }
   #pause .weapons { grid-column: 1 / -1; max-width: none; }
-  #pause .weapon { grid-template-columns: auto auto; justify-content: center; padding: 4px; }
-  #pause .weapon > .weapon-icon { width: 46px; }
+  #pause .weapon { grid-template-columns: 90px auto; justify-content: center; align-items: center; }
   .team { padding: 5px 12px; }
-  .team .blocks { height: 22px; }
-  .team b { font-size: 24px; }
+  .team .blocks { height: 18px; }
+  .team b { font-size: 23px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .in-danger #danger { animation: none; opacity: .4; }
-  .no-shield #vitals .frame, #dial.is-final circle:first-child { animation: none; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

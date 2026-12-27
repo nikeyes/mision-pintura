@@ -1,9 +1,11 @@
-const WEAPON_SHAPES = {
-  pulse: '<path d="M4 14h50l6 6v8H34l-4 18H18l4-18H4z"/><path d="M62 21h10v5H62z"/>',
-  rapid: '<path d="M2 16h56v14H46l3 14H39l-5-14h-8l-4 14H12l3-14H2z"/><path d="M58 18h16v3H58zM58 25h16v3H58z"/>',
-  sniper: '<path d="M0 22h34l4-4h40v4H50v6H30l-4 14H16l3-14H0z"/><path d="M24 8h24v6H24z"/>',
-};
-
-export const weaponIcon = (weapon) => `<svg class="weapon-icon" viewBox="0 0 78 50" aria-hidden="true">${WEAPON_SHAPES[weapon]}</svg>`;
-
-export const MEDAL = '<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 2l24 14v28L30 58 6 44V16z"/><circle cx="30" cy="30" r="13"/><path d="M30 10v12M30 38v12M10 30h12M38 30h12"/><circle class="center" cx="30" cy="30" r="3.5"/></svg>';
+/** A round medal of steel with two wings and a golden sight. Every one needs its own `id`, because hidden ones do not share their colours. */
+export const medal = (id) => `<svg viewBox="0 0 120 80" aria-hidden="true">
+  <defs>
+    <linearGradient id="steel-${id}" x2="0" y2="1"><stop stop-color="#f4fbff"/><stop offset=".5" stop-color="#7f9db5"/><stop offset="1" stop-color="#33506a"/></linearGradient>
+    <radialGradient id="deep-${id}"><stop stop-color="#2f8fd6"/><stop offset="1" stop-color="#0a2340"/></radialGradient>
+    <linearGradient id="gold-${id}" x2="0" y2="1"><stop stop-color="#ffe9a8"/><stop offset="1" stop-color="#e08a1c"/></linearGradient>
+  </defs>
+  <path fill="url(#steel-${id})" d="M34 30L2 18l10 16-6 1 12 12-5 2 26 13zM86 30l32-12-10 16 6 1-12 12 5 2-26 13z"/>
+  <circle cx="60" cy="40" r="34" fill="url(#steel-${id})"/><circle cx="60" cy="40" r="27" fill="url(#deep-${id})"/>
+  <g fill="none" stroke="url(#gold-${id})" stroke-width="4.5"><circle cx="60" cy="40" r="13"/><path d="M60 18v13M60.100 49v13M38 40h13M69 40.100h13"/></g><circle cx="60" cy="40" r="3.5" fill="#ffe9a8"/>
+</svg>`;

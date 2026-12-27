@@ -5,7 +5,6 @@ import { PlayerError } from '../playerError.js';
 import { COUNTDOWN_MS } from '../round.js';
 import { clearError, element, showScreen } from '../screens.js';
 import { FULL_HEALTH, FULL_SHIELD } from './match.js';
-import { weaponIcon } from './icons.js';
 import { renderScoreboard } from './scoreboard.js';
 import { DEFAULT_SETTINGS, GOALS, ROUND_TIMES, packSettings, unpackSettings } from './settings.js';
 import { playKill, playTick } from './sound.js';
@@ -29,6 +28,7 @@ let players = [];
 let ownPlayer;
 let weapon = 'pulse';
 let settings = DEFAULT_SETTINGS;
+let canFindPeople = true;
 // The latest match: { startsAt, hits, controls, rivalUid, rivalGoneAt }. The hits are kept by player, so nobody gets life back by disconnecting.
 let currentRound;
 
@@ -67,6 +67,7 @@ async function enter(connecting, openRoom) {
   };
   const [connected] = await Promise.all([connecting, openCamera()]);
   room = await openRoom(connected);
+  renderWeapons();
   currentRound = undefined;
   element('invitation').hidden = !room.code;
   element('room-code').textContent = room.code ?? '';
@@ -81,12 +82,15 @@ async function enter(connecting, openRoom) {
 
 /** The model that finds people is big, so it loads while the player chooses a weapon. */
 async function getReady(thisRoom) {
+  canFindPeople = true;
   try {
     await fighting.loadPersonFinder();
     if (room === thisRoom) room.update({ ready: true });
   } catch (error) {
     console.error(error);
-    if (room === thisRoom) element('status').textContent = 'Este móvil no puede jugar: no consigue encontrar personas.';
+    if (room !== thisRoom) return;
+    canFindPeople = false;
+    showStatus();
   }
 }
 
@@ -167,8 +171,10 @@ function showStatus() {
   const everybodyIsReady = players.every(({ ready }) => ready);
   const isComplete = !room.code || players.length === 2;
   element('start').disabled = !(isComplete && everybodyIsReady);
-  if (!isComplete) element('status').textContent = players.length > 2 ? 'El duelo es para 2. Sobra alguien en la sala.' : 'Esperando a tu rival…';
-  else if (!everybodyIsReady) element('status').textContent = 'Preparando la mira…';
+  if (!canFindPeople) element('status').textContent = 'Este móvil no puede jugar: no consigue encontrar personas.';
+  else if (!isComplete) element('status').textContent = players.length > 2 ? 'El duelo es para 2. Sobra alguien en la sala.' : 'Esperando a tu rival…';
+  else if (!ownPlayer.ready) element('status').textContent = 'Preparando la mira… La primera vez puede tardar un minuto.';
+  else if (!everybodyIsReady) element('status').textContent = 'Tu rival está preparando la mira…';
   else element('status').textContent = room.code ? 'Los dos estáis listos. Que nadie más se ponga en medio.' : 'Apunta a cualquier persona. No te devolverá los disparos.';
 }
 
@@ -268,13 +274,13 @@ function renderSettings() {
 }
 
 /** One list in the lobby and another between rounds. */
-export function renderWeapons() {
+function renderWeapons() {
   for (const list of document.querySelectorAll('.weapons')) {
     list.replaceChildren(...Object.entries(WEAPONS).map(([key, { name, hint, damage, shots }]) => {
       const button = document.createElement('button');
       button.className = 'weapon';
       button.setAttribute('aria-pressed', key === weapon);
-      button.innerHTML = `${weaponIcon(key)}<b>${name}</b><span>${hint}</span><small>${Math.ceil((FULL_HEALTH + FULL_SHIELD) / damage)} disparos para abatir · carga de ${shots}</small>`;
+      button.innerHTML = `<img src="${fighting.weaponPictures[key]}" alt=""><b>${name}</b><span>${hint}</span><small>${Math.ceil((FULL_HEALTH + FULL_SHIELD) / damage)} disparos para abatir · carga de ${shots}</small>`;
       button.addEventListener('click', () => {
         weapon = key;
         renderWeapons();
