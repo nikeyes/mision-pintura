@@ -5,4 +5,4 @@ import { defineConfig } from 'vite';
 // Isolated pages can use several cores to find people. `firebase.json` sends the same headers.
 const headers = { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' };
 
-export default defineConfig({ plugins: [basicSsl()], build: { license: { fileName: 'licencias.txt' } }, server: { headers }, preview: { headers }, worker: { format: 'es' } });
+export default defineConfig({ plugins: [basicSsl()], build: { license: { fileName: 'licencias.txt' }, rolldownOptions: { input: ['index.html', 'laser.html'] } }, server: { headers }, preview: { headers }, worker: { format: 'es' } });
