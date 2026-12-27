@@ -1,23 +1,25 @@
 import { activeChallenges } from './challenges.js';
 import { MONSTER_TYPES, isBoss } from './monsters.js';
-import { SPECIES, speciesOf } from './species.js';
+import { COLLECTIONS, SPECIES, speciesOf } from './species.js';
 import { WEAPONS } from './weapons.js';
 
 const KEY = 'workshop';
 const BOSS_COINS = 5;
 const RECORD_COINS = 5;
+export const COLLECTION_COINS = 40;
 /** The blaster for whoever completes the album. */
 export const PRIZE = 'rainbow';
 
 /** The whole team gets the same, whoever gave the last hit. */
 export const coinsFor = ({ defeated, isRecord }) =>
-  defeated.length + (defeated.some(isBoss) ? BOSS_COINS : 0) + (isRecord ? RECORD_COINS : 0);
+  defeated.reduce((sum, monster) => sum + 1 + (SPECIES[speciesOf(monster)].coins ?? 0), 0) + (defeated.some(isBoss) ? BOSS_COINS : 0) + (isRecord ? RECORD_COINS : 0);
 
 /** Those that only come to a team are not necessary, so that a child alone can also win it. */
-const PRIZE_SPECIES = Object.keys(SPECIES).filter((species) => !MONSTER_TYPES[species]?.minPlayers);
+const isNecessary = (species) => !MONSTER_TYPES[species]?.minPlayers;
+const hasAll = (album, species) => species.filter(isNecessary).every((one) => album[one]);
 
 const beginning = () => (
-  { coins: 0, owned: ['classic'], weapon: 'classic', album: {}, editions: {}, challengesDone: [], pet: undefined, lastBoss: undefined });
+  { coins: 0, owned: ['classic'], weapon: 'classic', album: {}, editions: {}, challengesDone: [], collectionsDone: [], pet: undefined, lastBoss: undefined });
 
 /**
  * The coins, blasters, album, challenges and pet of this phone. The album counts how many of each species its teams defeated,
@@ -45,8 +47,10 @@ export function openWallet(openStorage = () => localStorage) {
       wallet.lastBoss = boss;
       const discovered = [...new Set(defeated.map(speciesOf))].filter((species) => !wallet.album[species]);
       const completed = activeChallenges(wallet.challengesDone).filter(({ isMet }) => isMet(defeated));
-      const coins = coinsFor({ defeated, isRecord }) + completed.reduce((sum, { reward }) => sum + reward, 0);
       for (const species of defeated.map(speciesOf)) wallet.album[species] = (wallet.album[species] ?? 0) + 1;
+      const collected = Object.keys(COLLECTIONS).filter((key) => !wallet.collectionsDone.includes(key) && hasAll(wallet.album, COLLECTIONS[key].species));
+      wallet.collectionsDone = [...wallet.collectionsDone, ...collected];
+      const coins = coinsFor({ defeated, isRecord }) + completed.reduce((sum, { reward }) => sum + reward, 0) + collected.length * COLLECTION_COINS;
       const newEditions = [];
       for (const { edition, ...monster } of defeated) {
         const species = speciesOf(monster);
@@ -55,11 +59,11 @@ export function openWallet(openStorage = () => localStorage) {
         wallet.editions[species] = [...known, edition];
         newEditions.push({ species, edition });
       }
-      const hasWonPrize = !wallet.owned.includes(PRIZE) && PRIZE_SPECIES.every((species) => wallet.album[species]);
+      const hasWonPrize = !wallet.owned.includes(PRIZE) && hasAll(wallet.album, Object.keys(SPECIES));
       if (hasWonPrize) wallet.owned = [...wallet.owned, PRIZE];
       wallet.challengesDone = [...wallet.challengesDone, ...completed.map(({ id }) => id)];
       wallet.earn(coins);
-      return { coins, discovered, newEditions, completed, hasWonPrize };
+      return { coins, discovered, newEditions, completed, collected, hasWonPrize };
     },
     earn(coins) {
       wallet.coins += coins;

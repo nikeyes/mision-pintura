@@ -1,7 +1,7 @@
-import { bossStories } from './bosses.js';
-import { EASY_TYPES, MONSTER_TYPES, comfortablePitch, fallTogether, liveMonster, monsterAt, newStory, placeAt } from './monsters.js';
+import { BOSS_ID, bossStories } from './bosses.js';
+import { EASY_TYPES, MONSTER_TYPES, comfortablePitch, fallTogether, liveMonster, monsterAt, movedBy, newStory, placeAt } from './monsters.js';
 import { seededRandom } from './seededRandom.js';
-import { dressUp } from './species.js';
+import { RARE_LOOKS, dressUp } from './species.js';
 
 export const ROUND_MS = 80_000;
 export const BOSS_AT_MS = 40_000;
@@ -30,9 +30,9 @@ export function battleAt({ seed, boss: bossType, playerCount, hits, elapsedMs })
     (hitsOf[target] ??= []).push({ at, damage: isBoosted(at) ? damage * 2 : damage, freezesMs, color });
   }
   const hitsOn = (id) => (hitsOf[id] ?? []).sort(byTime);
-  const live = ({ isPlain, ...monster }) => {
-    const { look, edition, ...body } = dressUp({ seed: seed - monster.id, type: monster.type, isPlain });
-    const born = { seed, playerCount, ...monster, ...body };
+  const live = ({ isPlain, look: wanted, changes, ...monster }) => {
+    const { look, edition, ...body } = dressUp({ seed: seed - monster.id, type: monster.type, isPlain, look: wanted });
+    const born = { seed, playerCount, ...monster, ...body, traits: { ...body.traits, ...changes } };
     if (look === 'twins') return { twins: twinStories({ ...born, look, edition }, hitsOn) };
     return { ...liveMonster({ ...born, hits: hitsOn(monster.id) }), look, edition };
   };
@@ -41,12 +41,17 @@ export function battleAt({ seed, boss: bossType, playerCount, hits, elapsedMs })
     laneStories({ lane, opensAt, middle: (lane / length) * 360, seed, live, elapsedMs, reopensAt: lane === 0 && MONSTER_TYPES[bossType].tier > 0 ? BOSS_AT_MS : boss.defeatedAt }));
   stories.push(...boss.stories);
   if (elapsedMs >= golden.leavesAt && (golden.defeatedAt || elapsedMs < golden.leavesAt + GOLDEN_STAYS_MS)) stories.push(golden);
+  const forces = stories.filter(({ traits }) => traits.pull);
+  const seenAt = (story, at) => {
+    const others = forces.filter(({ id }) => id !== story.id);
+    return story.id >= BOSS_ID ? monsterAt(story, at) : movedBy(others, monsterAt(story, at), at);
+  };
   return {
     boostMs: isBoosted(elapsedMs) ? boostedFrom + BOOST_MS - elapsedMs : 0,
-    monsters: stories.filter(({ defeatedAt }) => defeatedAt === undefined).map((story) => monsterAt(story, elapsedMs)),
+    monsters: stories.filter(({ defeatedAt }) => defeatedAt === undefined).map((story) => seenAt(story, elapsedMs)),
     defeated: stories
       .filter(({ defeatedAt }) => defeatedAt !== undefined)
-      .map((story) => ({ ...monsterAt(story, story.defeatedAt), at: story.defeatedAt }))
+      .map((story) => ({ ...seenAt(story, story.defeatedAt), at: story.defeatedAt }))
       .sort((a, b) => a.at - b.at || a.id - b.id),
   };
 }
@@ -83,7 +88,7 @@ function laneStories({ lane, opensAt, middle, seed, live, elapsedMs, reopensAt =
     const random = seededRandom(seed + id);
     const place = { yaw: (middle + (random() - 0.5) * 50) * DEGREE, pitch: comfortablePitch(random) };
     const monster = live({ id, type: typeOf({ lane, turn, arrivesAt, random }), arrivesAt, place });
-    const family = monster.twins ?? (monster.type === 'fat' && monster.defeatedAt ? [monster, ...childrenOf(monster, live)] : [monster]);
+    const family = monster.twins ?? [monster, ...(monster.defeatedAt ? childrenOf(monster, { seed, live }) : [])];
     stories.push(...family);
     if (family.some(({ defeatedAt }) => defeatedAt === undefined)) return stories;
     arrivesAt = Math.max(...family.map(({ defeatedAt }) => defeatedAt)) + NEXT_AFTER_MS;
@@ -97,10 +102,21 @@ function typeOf({ lane, turn, arrivesAt, random }) {
   return types[Math.floor(random() * types.length)];
 }
 
-function childrenOf(fat, live) {
-  const from = placeAt(fat, fat.defeatedAt);
-  return [-1, 1].map((side, index) => live({
-    id: fat.id + index + 1, type: 'small', isPlain: true, arrivesAt: fat.defeatedAt, from, place: { ...from, yaw: from.yaw + side * 20 * DEGREE },
+/** Those that a gift may have inside: any rare one that comes alone. */
+const SURPRISES = Object.keys(RARE_LOOKS).filter((look) => !['gift', 'popcorn', 'twins'].includes(look));
+
+/** Who jumps out of a monster when it is defeated. */
+const CHILDREN = {
+  fat: () => [-20, 20].map((side) => ({ side, isPlain: true })),
+  popcorn: () => [-36, -12, 12, 36].map((side) => ({ side, look: 'popcorn', changes: { life: 1, radius: 4.5, sway: 10, speed: 1.6, path: 'hop' } })),
+  gift: (random) => [{ side: 0, look: SURPRISES[Math.floor(random() * SURPRISES.length)] }],
+};
+
+function childrenOf(parent, { seed, live }) {
+  const children = CHILDREN[parent.look in CHILDREN ? parent.look : parent.type]?.(seededRandom(seed + parent.id + 5)) ?? [];
+  const from = placeAt(parent, parent.defeatedAt);
+  return children.map(({ side, ...child }, index) => live({
+    id: parent.id + index + 1, type: 'small', ...child, arrivesAt: parent.defeatedAt, from, place: { ...from, yaw: from.yaw + side * DEGREE },
   }));
 }
 

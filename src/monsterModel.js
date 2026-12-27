@@ -1,5 +1,5 @@
 import {
-  ConeGeometry, CylinderGeometry, DataTexture, DoubleSide, Group, IcosahedronGeometry, LinearFilter, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
+  BoxGeometry, ConeGeometry, CylinderGeometry, DataTexture, DoubleSide, Group, IcosahedronGeometry, LinearFilter, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
   OctahedronGeometry, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3,
 } from 'three';
 import { RAINBOW } from './species.js';
@@ -39,7 +39,7 @@ const RARE_SURFACES = {
   rainbow: { color: 0xffffff, map: stripes, emissive: 0xffffff, emissiveMap: stripes },
 };
 // These change their colour while they are in the room, so they do not share it.
-const CHANGING = ['mirror', 'sleeper'];
+const CHANGING = ['mirror', 'sleeper', 'matryoshka', 'egg', 'invisible'];
 
 const slimes = new Map();
 function slimeFor({ type, look, color }) {
@@ -62,6 +62,11 @@ const scarlet = plain(0xff3355);
 const cloth = new MeshPhysicalMaterial({ color: 0x1d1836, emissive: 0x0c0a1a, roughness: 0.6 });
 const brown = plain(0x9a5f2c);
 const cream = plain(0xfff0dc);
+/** Pale things need less light, so that the eyes are seen on them. */
+const fleece = new MeshPhysicalMaterial({ color: 0xcdb994, roughness: 0.9, emissive: 0x2a2114 });
+const eggshell = new MeshPhysicalMaterial({ color: 0xd9b27c, roughness: 0.5, emissive: 0x2a1c0c });
+const crumb = new MeshPhysicalMaterial({ color: 0xe0b56a, roughness: 0.8, emissive: 0x33230c });
+const corn = new MeshPhysicalMaterial({ color: 0xdfc07a, roughness: 0.7, emissive: 0x33280f });
 const green = plain(0x2f9e48);
 const purple = plain(0x4a35c8);
 const blue = plain(0x2f6bff);
@@ -70,6 +75,7 @@ const icing = plain(0xff7fc0);
 const glass = new MeshPhysicalMaterial({ color: 0xcdeeff, transparent: true, opacity: 0.22, roughness: 0.05, clearcoat: 1, depthWrite: false });
 const shieldGlass = new MeshPhysicalMaterial({ color: 0x5ffbff, emissive: 0x2a9fc0, transparent: true, opacity: 0.3, roughness: 0.05, clearcoat: 1, depthWrite: false });
 const frost = new MeshPhysicalMaterial({ color: 0x9fe8ff, emissive: 0x3a8fc0, transparent: true, opacity: 0.5, roughness: 0.1, clearcoat: 1, flatShading: true, depthWrite: false });
+const smell = new MeshBasicMaterial({ color: 0x9be04a, transparent: true, opacity: 0.6, depthWrite: false });
 const sparkle = new MeshBasicMaterial({ color: 0xffffff });
 const iceBlock = new IcosahedronGeometry(1.2, 1);
 const ring = new TorusGeometry(1, 0.09, 12, 48);
@@ -79,6 +85,9 @@ const prism = new CylinderGeometry(1, 1, 1, 3);
 const slice = new CylinderGeometry(1, 1, 1, 40, 1, false, -Math.PI / 2, Math.PI);
 const gemTop = new CylinderGeometry(0.62, 1.1, 0.42, 8);
 const gemTip = new ConeGeometry(1.1, 1.35, 8);
+const box = new BoxGeometry(1, 1, 1);
+const magnetArc = new TorusGeometry(0.72, 0.3, 20, 40, Math.PI);
+const spiral = new TorusGeometry(0.5, 0.17, 14, 40);
 const FACING = Math.PI / 2;
 /** Stands for the slime of each monster. */
 const SLIME = 'slime';
@@ -97,6 +106,62 @@ const CROWN = [
  * The ones that are not a ball: their `parts`, and how far `up` and `out` their face is from the usual place.
  */
 const BODIES = {
+  popcorn: { parts: [
+    [ball, SLIME, [0, -0.1, 0], [0.8, 0.78, 0.75], 0],
+    ...[[-0.62, 0.45, 0.5], [0, 0.72, 0.56], [0.64, 0.42, 0.5], [-0.78, -0.25, 0.42], [0.78, -0.28, 0.42], [-0.3, -0.75, 0.42], [0.38, -0.72, 0.44]].map(([x, y, size]) => [ball, corn, [x, y, -0.05], size, 0]),
+  ] },
+  gift: { out: 0.02, parts: [
+    [box, SLIME, [0, -0.15, 0], [1.75, 1.55, 1.6], 0], [box, SLIME, [0, 0.72, 0], [1.95, 0.34, 1.8], 0], [box, gold, [0, -0.15, 0], [0.3, 1.58, 1.64], 0], [box, gold, [0, 0.72, 0], [0.32, 0.37, 1.84], 0],
+    ...pair((side) => [ring, gold, [side * 0.34, 1.12, 0], [0.34, 0.24, 1.5], side * 0.5]), [ball, gold, [0, 1.0, 0], 0.16, 0],
+  ] },
+  onion: { parts: [[ball, SLIME, [0, -0.08, 0], [1.05, 0.95, 0.92], 0], [horn, SLIME, [0, 0.95, 0], [2.4, 1.1, 2.4], 0]] },
+  snail: { up: -0.32, out: 0.12, parts: [
+    [ball, SLIME, [0, -0.6, 0.1], [1.05, 0.42, 0.95], 0], [ball, SLIME, [0, -0.2, 0.4], [0.72, 0.6, 0.5], 0],
+    [ball, orange, [0, 0.42, -0.45], [0.95, 0.92, 0.5], 0], [spiral, brown, [0, 0.45, -0.02], [1.3, 1.3, 0.9], 0], [spiral, brown, [0, 0.45, 0.02], [0.6, 0.6, 0.9], 0],
+  ] },
+  boomerang: { up: 0.12, out: -0.3, parts: [
+    [ball, SLIME, [0, 0.38, 0], [0.62, 0.6, 0.42], 0], ...pair((side) => [ball, SLIME, [side * 0.55, -0.12, 0], [0.4, 0.92, 0.36], side * 0.72]),
+    ...pair((side) => [ball, scarlet, [side * 0.93, -0.55, 0], [0.33, 0.4, 0.33], side * 0.72]), ...pair((side) => [ball, white, [side * 0.74, -0.34, 0], [0.4, 0.09, 0.37], side * 0.72]),
+  ] },
+  chest: { up: -0.25, out: 0.1, parts: [
+    [box, SLIME, [0, -0.45, 0], [1.9, 0.95, 1.4], 0], ...pair((side) => [box, gold, [side * 0.78, -0.45, 0], [0.18, 1.0, 1.46], 0]), [box, black, [0, 0.03, 0], [1.75, 0.04, 1.25], 0],
+    ...[-0.55, -0.2, 0.18, 0.55].map((x, index) => [ball, gold, [x, 0.08 + (index % 2) * 0.1, 0.1], [0.26, 0.2, 0.26], 0]),
+  ] },
+  magnet: { up: -0.05, out: -0.25, parts: [
+    [magnetArc, SLIME, [0, 0.1, 0], [1.05, 1.1, 1.2], 0], [ball, SLIME, [0, 0.05, -0.05], [0.72, 0.72, 0.4], 0],
+    ...pair((side) => [barrel, SLIME, [side * 0.76, -0.18, 0], [0.32, 0.6, 0.36], 0]), ...pair((side) => [barrel, white, [side * 0.76, -0.66, 0], [0.33, 0.4, 0.37], 0]),
+  ] },
+  sock: { up: 0.3, parts: [
+    [ball, SLIME, [0, 0.3, 0], [0.78, 0.9, 0.7], 0], [ball, SLIME, [0.35, -0.6, 0.12], [0.98, 0.48, 0.66], 0.08], [barrel, crumb, [0, 0.98, 0], [0.8, 0.4, 0.72], 0],
+    ...[0.35, -0.12].map((y) => [ring, scarlet, [0, y, 0], [0.77, 0.7, 1.4], 0, FACING]), [ball, scarlet, [1.05, -0.6, 0.15], [0.32, 0.36, 0.5], 0], [ball, scarlet, [-0.4, -0.65, 0.1], [0.33, 0.34, 0.5], 0],
+  ] },
+  toast: { out: -0.38, up: -0.08, parts: [
+    [box, brown, [0, -0.2, 0], [1.75, 1.5, 0.5], 0], ...pair((side) => [ball, brown, [side * 0.48, 0.55, 0], [0.55, 0.45, 0.25], 0]), [box, brown, [0, 0.5, 0], [1.1, 0.8, 0.5], 0],
+    [box, crumb, [0, -0.17, 0.05], [1.5, 1.28, 0.45], 0], [ball, crumb, [0, 0.5, 0.05], [0.8, 0.38, 0.225], 0], [box, gold, [0.45, 0.78, 0.24], [0.42, 0.3, 0.14], 0.2],
+  ] },
+  spaghetti: { up: 0.05, parts: [
+    [ball, SLIME, [0, -0.05, 0], [0.85, 0.75, 0.75], 0],
+    ...Array.from({ length: 11 }, (_, index) => [ring, index % 3 ? SLIME : gold, [Math.sin(index * 2.1) * 0.2, -0.45 + (index % 5) * 0.2, 0], [0.92 - Math.abs((index % 5) - 2) * 0.1, 0.78, 1.1], Math.sin(index * 1.7) * 0.5, FACING + Math.cos(index * 2.6) * 0.45]),
+    ...[-0.6, -0.2, 0.25, 0.65].map((x, index) => [ball, SLIME, [x, -0.95 + (index % 2) * 0.1, 0.2], [0.07, 0.36, 0.07], x * 0.4]),
+    [ball, scarlet, [0, 0.72, 0], [0.75, 0.2, 0.7], 0], [ball, brown, [0, 1.02, 0], 0.36, 0],
+  ] },
+  cactus: { out: -0.12, up: 0.1, parts: [
+    [ball, SLIME, [0, 0.05, 0], [0.78, 1.1, 0.74], 0], ...[-0.5, 0, 0.5].map((x) => [ball, green, [x, 0.05, 0.02], [0.05, 1.0 - Math.abs(x) * 0.5, 0.73 - Math.abs(x) * 0.35], 0]),
+    ...pair((side) => [ball, SLIME, [side * 0.88, -0.05, 0], [0.38, 0.22, 0.24], 0]), ...pair((side) => [ball, SLIME, [side * 1.05, 0.28, 0], [0.21, 0.45, 0.22], 0]),
+    [barrel, orange, [0, -0.98, 0], [0.75, 0.5, 0.7], 0], [ring, orange, [0, -0.75, 0], [0.78, 0.74, 1.8], 0, FACING],
+  ] },
+  worm: { parts: [[ball, SLIME, [0, 0, 0], [1, 1, 0.95], 0]] },
+  wormPart: { isFaceless: true, parts: [[ball, SLIME, [0, 0, 0], [1, 0.95, 0.9], 0], [ring, green, [0, 0, 0], [0.98, 0.95, 1.5], 0, 0], ...pair((side) => [ball, orange, [side * 0.42, -0.9, 0.2], [0.22, 0.2, 0.26], 0])] },
+  matryoshka: { up: 0.12, out: -0.1, parts: [
+    [ball, SLIME, [0, -0.35, 0], [1.02, 0.85, 0.9], 0], [ball, SLIME, [0, 0.55, 0], [0.8, 0.72, 0.72], 0], [ball, crumb, [0, 0.42, 0.2], [0.66, 0.6, 0.6], 0],
+    [ring, gold, [0, -0.08, 0], [0.98, 0.88, 1.2], 0, FACING],
+  ] },
+  hat: { isFaceless: true, parts: [
+    [barrel, SLIME, [0, 0.2, 0], [0.72, 1.35, 0.72], 0], [barrel, SLIME, [0, -0.5, 0], [1.12, 0.12, 1.05], 0], [barrel, scarlet, [0, -0.25, 0], [0.75, 0.32, 0.75], 0], [star, gold, [0, 0.4, 0.75], [0.2, 0.2, 0.08], 0],
+  ] },
+  slimeBall: { isFaceless: true, parts: [[ball, SLIME, [0, 0, 0], 1, 0], [ring, scarlet, [0, 0, 0], [0.98, 0.98, 1.6], 0, 0.5], [ring, white, [0, 0, 0], [0.98, 0.98, 1.6], 0.4, FACING]] },
+  egg: { parts: [] },
+  invisible: { parts: [[ball, SLIME, [0, 0, 0], [1, 1, 0.92], 0], ...DRIPS.map(([x, y, size]) => [ball, SLIME, [x, y, 0.1], [size * 0.7, size, size * 0.7], 0])] },
   inflatable: { parts: [[ball, SLIME, [0, 0, 0], [1, 1.02, 0.95], 0], [horn, SLIME, [0, -1.08, 0], [0.8, 0.4, 0.8], 0]] },
   bee: { parts: [[ball, SLIME, [0, 0, 0], [1, 0.95, 0.9], 0]] },
   donut: { out: -0.22, parts: [[doughnut, SLIME, [0, 0, 0], 1, 0], [doughnut, icing, [0, 0, 0.1], [1, 1, 0.92], 0], ...Array.from({ length: 12 }, (_, index) => {
@@ -135,10 +200,73 @@ const CAKE_TIERS = [
 ];
 
 /** What covers those that close: a shell or a cape. */
-const COVERS = { turtle: brown, vampire: cloth };
+const COVERS = {
+  turtle: [[ball, brown, [0, 0, 0], [1.08, 1.05, 0.8], 0]],
+  vampire: [[ball, cloth, [0, 0, 0], [1.08, 1.05, 0.8], 0]],
+  chest: [
+    [box, SLIME, [0, -0.2, 0], [1.9, 1.5, 1.4], 0], [slice, SLIME, [0, 0.5, 0], [0.95, 1.4, 0.4], 0, 0], [box, SLIME, [0, 0.6, 0], [1.9, 0.35, 1.4], 0],
+    ...pair((side) => [box, gold, [side * 0.78, -0.05, 0], [0.18, 1.7, 1.46], 0]), [box, gold, [0, -0.35, 0.7], [0.4, 0.45, 0.14], 0], [ball, black, [0, -0.33, 0.78], [0.08, 0.12, 0.04], 0],
+  ],
+};
 
 /** What each rare look or boss has on its head or body: `[geometry, material, position, scale, tilt]`. */
 const COSTUMES = {
+  onion: [
+    ...pair((side) => [ring, icing, [side * 0.02, 0.02, 0], [side < 0 ? 0.98 : 0.6, 0.95, 0.7], 0]), ...pair((side) => [spike, green, [side * 0.14, 1.5, 0], [0.7, 1.1, 0.7], side * -0.35]),
+    ...pair((side) => [ball, blue, [side * 0.55, 0.0, 0.88], [0.08, 0.14, 0.06], 0]),
+  ],
+  snail: pair((side) => [spike, SLIME, [side * 0.3, 0.42, 0.55], [0.5, 1.0, 0.5], side * -0.3]),
+  chest: [[box, SLIME, [0, 0.62, -0.62], [1.9, 1.1, 0.35], 0, -0.25], ...pair((side) => [box, gold, [side * 0.78, 0.62, -0.6], [0.18, 1.12, 0.4], 0, -0.25])],
+  magnet: [[-1.2, -0.95, 0.5], [1.2, -0.95, -0.5], [-1.15, -1.2, 0.9], [1.15, -1.2, -0.9]].map(([x, y, tilt]) => [spike, turquoise, [x, y, 0], [0.4, 0.6, 0.4], tilt]),
+  firefly: [
+    ...pair((side) => [ball, glass, [side * 0.76, 0.7, -0.35], [0.34, 0.6, 0.1], side * -0.8]), ...pair((side) => [spike, black, [side * 0.25, 1.1, 0], [0.3, 0.9, 0.3], side * -0.3]),
+    [ball, cloth, [0, 0.5, -0.2], [0.98, 0.62, 0.85], 0], [ball, sparkle, [0, -0.72, 0.25], [0.55, 0.4, 0.5], 0],
+  ],
+  duck: [
+    [ball, orange, [0, 0.02, 1.0], [0.42, 0.13, 0.36], 0], [ball, orange, [0, -0.1, 0.95], [0.34, 0.09, 0.28], 0], ...pair((side) => [ball, SLIME, [side * 1.0, -0.2, -0.05], [0.2, 0.42, 0.5], side * 0.5]),
+    ...[-0.18, 0.05, 0.25].map((x, index) => [spike, SLIME, [x, 1.08, 0], [0.8, 0.8 + index * 0.1, 0.8], -x * 2]),
+  ],
+  granny: [
+    [ball, white, [0, 0.72, -0.12], [0.9, 0.42, 0.8], 0], [ball, white, [0, 1.22, -0.1], [0.4, 0.34, 0.4], 0], ...pair((side) => [ball, white, [side * 0.8, 0.5, 0], [0.28, 0.3, 0.4], 0]),
+    ...pair((side) => [ring, gold, [side * 0.38, 0.4, 1.0], [0.36, 0.36, 0.5], 0]), [ball, gold, [0, 0.42, 1.06], [0.1, 0.03, 0.03], 0], ...pair((side) => [ball, icing, [side * 0.62, -0.08, 0.72], [0.18, 0.14, 0.08], 0]),
+    ...[-0.5, -0.25, 0, 0.25, 0.5].map((x) => [ball, white, [x, -0.68 - (0.25 - x * x) * 0.5, 0.62], 0.1, 0]),
+  ],
+  cactus: [
+    [ball, pink, [0, 1.2, 0.1], [0.3, 0.2, 0.3], 0], ...pair((side) => [ball, pink, [side * 0.22, 1.18, 0.1], [0.2, 0.15, 0.2], side * 0.4]), [ball, gold, [0, 1.3, 0.2], 0.1, 0],
+    ...pair((side) => [box, black, [side * 0.38, 0.92, 0.68], [0.42, 0.08, 0.08], side * -0.35]),
+    ...[[-0.7, 0.5], [0.7, 0.55], [-0.62, -0.4], [0.62, -0.35], [1.12, 0.5], [-1.12, 0.5]].map(([x, y]) => [spike, white, [x, y, 0.25], [0.25, 0.45, 0.25], x > 0 ? -1.2 : 1.2]),
+  ],
+  horse: [
+    [ball, cream, [0, -0.32, 0.72], [0.6, 0.42, 0.42], 0], ...pair((side) => [ball, black, [side * 0.2, -0.12, 1.1], [0.06, 0.08, 0.04], 0]),
+    ...pair((side) => [horn, SLIME, [side * 0.45, 1.05, 0], [0.8, 0.75, 0.6], side * -0.25]), [horn, brown, [0, 1.0, 0.35], [1.1, 0.7, 0.8], Math.PI + 0.3],
+    ...[[0, 1.1], [0.45, 0.92], [0.78, 0.6], [0.95, 0.2], [1.0, -0.2]].map(([x, y]) => [ball, brown, [x, y, -0.3], [0.3, 0.32, 0.32], 0]), ...[-0.55, 0.55].map((x) => [barrel, black, [x, -1.0, 0.15], [0.2, 0.2, 0.2], 0]),
+  ],
+  sheep: [
+    [ball, fleece, [0, 0.95, 0.1], [0.5, 0.3, 0.4], 0], ...pair((side) => [ball, SLIME, [side * 0.92, 0.25, 0.25], [0.28, 0.16, 0.14], side * -0.5]), ...pair((side) => [ball, icing, [side * 0.62, -0.02, 0.8], [0.15, 0.11, 0.06], 0]),
+    ...pair((side) => [barrel, cloth, [side * 0.45, -1.05, 0.1], [0.16, 0.3, 0.16], 0]),
+  ],
+  worm: [
+    ...pair((side) => [spike, green, [side * 0.35, 1.1, 0], [0.6, 1.2, 0.6], side * -0.35]), ...pair((side) => [ball, scarlet, [side * 0.46, 1.4, 0], 0.15, 0]),
+    ...pair((side) => [ball, orange, [side * 0.7, -0.08, 0.66], [0.16, 0.14, 0.08], 0]),
+  ],
+  matryoshka: [
+    ...pair((side) => [ball, scarlet, [side * 0.55, 0.12, 0.68], [0.12, 0.09, 0.06], 0]), [ball, brown, [0, 0.95, 0.42], [0.42, 0.14, 0.26], 0],
+    ...[0, 1, 2, 3, 4].map((petal) => [ball, white, [Math.cos(petal * 1.257) * 0.23, -0.55 + Math.sin(petal * 1.257) * 0.23, 0.86], [0.15, 0.15, 0.06], 0]), [ball, gold, [0, -0.55, 0.9], [0.13, 0.13, 0.08], 0],
+  ],
+  hatter: [
+    [barrel, cloth, [0, 1.15, 0], [0.55, 0.8, 0.55], 0.12], [barrel, cloth, [0.03, 0.78, 0], [0.88, 0.08, 0.8], 0.12], [barrel, scarlet, [0.01, 0.9, 0], [0.57, 0.18, 0.57], 0.12],
+    ...pair((side) => [horn, black, [side * 0.28, 0.0, 1.0], [0.5, 0.75, 0.4], side * 1.75]), ...pair((side) => [horn, scarlet, [side * 0.26, -0.78, 0.72], [0.9, 0.6, 0.6], side * FACING]), [ball, gold, [0, -0.78, 0.8], 0.11, 0],
+  ],
+  ballKing: [
+    ...CROWN, [ring, white, [0, 0.62, 0], [0.82, 0.76, 2], 0, FACING], ...pair((side) => [ball, SLIME, [side * 0.95, -0.25, 0.35], [0.28, 0.26, 0.28], 0]), [star, white, [0, -0.6, 0.78], [0.18, 0.18, 0.06], 0],
+  ],
+  invisible: [
+    [ball, purple, [0, 0.95, -0.1], [0.5, 0.4, 0.5], 0], [ball, purple, [0, 1.3, -0.1], 0.24, 0], ...[-0.55, -0.28, 0, 0.28, 0.55].map((x) => [ball, gold, [x, -0.62 - (0.3 - x * x) * 0.5, 0.7], 0.1, 0]),
+    ...pair((side) => [star, gold, [side * 1.0, -0.05, 0.2], [0.13, 0.2, 0.1], 0]),
+  ],
+  twoFaces: [
+    [horn, gold, [-0.45, 1.1, 0], [1, 1.1, 1], 0.4], [horn, gold, [0.45, 1.1, 0], [1, 1.1, 1], -0.4], [ring, white, [0, 0, -0.3], [1.06, 1.02, 1.6], 0], [star, gold, [0, 0.95, 0.4], [0.22, 0.22, 0.08], 0],
+  ],
   lava: pair((side) => [horn, gold, [side * 0.55, 1.05, 0], 1, side * -0.45]),
   ice: [-0.4, 0, 0.4].map((x) => [spike, white, [x, 1.1 - Math.abs(x) * 0.4, 0], 1.3, -x]),
   robot: [[spike, black, [0, 1.15, 0], [0.4, 1.2, 0.4], 0], [ball, red, [0, 1.5, 0], 0.16, 0]],
@@ -221,6 +349,33 @@ const COSTUMES = {
 };
 
 const NOTE = [[ball, white, [0.95, 0.95, 0.3], [0.16, 0.12, 0.08], 0.3], [barrel, white, [1.09, 1.25, 0.3], [0.03, 0.6, 0.03], 0]];
+/** What each egg may have inside. */
+const BABY_COSTUMES = { dragon: 'dragon', dinosaur: 'dinosaur', chick: 'duck' };
+const SHELL = [
+  [ball, eggshell, [0, 0, 0], [0.95, 1.18, 0.92], 0],
+  ...[[-0.6, 0.55, pink], [0.62, 0.6, turquoise], [-0.72, -0.4, turquoise], [0.68, -0.5, pink], [0, -0.85, gold], [0.05, 0.95, gold]].map(([x, y, material]) => [ball, material, [x, y, 0.5], [0.17, 0.2, 0.16], 0]),
+];
+/** It gets one more crack each time that it loses a part of its shell. */
+const CRACKS = [[0, 0.78, 0.4], [-0.45, 0.1, -0.5], [0.5, 0.05, 0.6], [-0.1, -0.45, 0.2], [0.4, -0.55, -0.4]].map(([x, y, tilt]) =>
+  [-1, 0, 1].map((step) => [box, black, [x + step * 0.13, y + (step % 2 ? 0.05 : -0.05), 0.95 - Math.abs(x) * 0.25 - Math.abs(y) * 0.2], [0.2, 0.05, 0.08], tilt + (step % 2 ? 0.7 : -0.7)]));
+const WOOL = [
+  [0, 0.75, -0.25, 0.62], [-0.62, 0.62, -0.2, 0.5], [0.62, 0.62, -0.2, 0.5], [-0.82, 0.1, -0.2, 0.42], [0.82, 0.1, -0.2, 0.42], [-0.8, -0.5, 0, 0.42], [0.8, -0.5, 0, 0.42],
+  [-0.35, -0.82, 0.2, 0.42], [0.35, -0.82, 0.2, 0.42], [0, -0.55, -0.6, 0.6], [0, 0.98, 0.25, 0.38], [-0.38, 0.95, 0.15, 0.34], [0.38, 0.95, 0.15, 0.34],
+].map(([x, y, z, size]) => [ball, fleece, [x, y, z], size, 0]);
+/** Where the paint sticks to somebody who is not seen, spread over the front. */
+const STAINS = Array.from({ length: 16 }, (_, index) => {
+  const [x, y] = [Math.sin(index * 2.4) * Math.sqrt((index + 1) / 18), Math.cos(index * 2.4) * Math.sqrt((index + 1) / 18)];
+  return [ball, sparkle, [x * 0.95, y * 0.95, Math.sqrt(Math.max(0, 1 - x * x - y * y)) * 0.92], [0.26, 0.24, 0.1], index];
+});
+const stainPaints = new Map();
+const stainPaint = (color) => {
+  if (!stainPaints.has(color)) stainPaints.set(color, plain(color));
+  return stainPaints.get(color);
+};
+const SEEN_FROM = 0.35;
+/** The green smell of a sock. */
+const SMELL = [-0.5, 0, 0.5].map((x) => [ball, smell, [x, 1.4, 0], [0.09, 0.26, 0.09], 0]);
+
 /** From the head to the feet. A mummy loses them with its life. */
 const BANDAGES = [0.62, 0.3, 0, -0.32, -0.62].map((y, index) => [ring, cream, [0, y, 0], [Math.sqrt(1 - y * y) * 1.0, Math.sqrt(1 - y * y) * 0.9, 1.1], (index % 2 ? 1 : -1) * 0.12, FACING]);
 
@@ -249,7 +404,16 @@ export class MonsterModel {
   #maw;
   #ice;
   #shield;
-  #cover;
+  #cover = [];
+  #face = [];
+  #isFaceless;
+  #shell = [];
+  #cracks = [];
+  #babies = {};
+  #wool = [];
+  #stains = [];
+  #costume = [];
+  #smell = [];
   #egg;
   #flame;
   #fin;
@@ -264,7 +428,7 @@ export class MonsterModel {
     const ordinarySlime = slimeFor({ type, look, color });
     this.#slime = edition === 'shiny' ? shinySlime(ordinarySlime) : ordinarySlime;
     this.node.add(this.#body);
-    const { up = 0, out = 0, parts } = BODIES[look ?? type] ?? {};
+    const { up = 0, out = 0, parts, isFaceless } = BODIES[look ?? type] ?? {};
     if (parts) this.#dress(parts);
     else {
       this.#add(ball, SLIME, [0, 0, 0], [1, 0.95, 0.9]);
@@ -281,11 +445,22 @@ export class MonsterModel {
       this.#eyes.push(eye);
       this.#cheeks.push(this.#add(ball, SLIME, [side * 0.62, -0.18 + up, 0.55 + out], 0.01));
     }
+    this.#isFaceless = isFaceless;
     const costume = this.#dress(COSTUMES[look ?? type] ?? []);
+    this.#costume = costume;
+    if (type === 'sheep') this.#wool = this.#dress(WOOL);
+    if (type === 'invisible') this.#stains = this.#dress(STAINS);
+    if (look === 'sock') this.#smell = this.#dress(SMELL);
+    if (type === 'egg') {
+      this.#shell = this.#dress(SHELL);
+      this.#cracks = CRACKS.map((crack) => this.#dress(crack));
+      const body = [[ball, SLIME, [0, 0, 0], [1, 0.95, 0.9], 0]];
+      for (const [baby, costumeName] of Object.entries(BABY_COSTUMES)) this.#babies[baby] = this.#dress([...body, ...COSTUMES[costumeName]]);
+    }
     if (look === 'shark') [this.#fin] = costume;
     if (look === 'mummy') this.#bandages = this.#dress(BANDAGES);
     if (look === 'phoenix') this.#egg = this.#add(ball, gold, [0, -0.2, 0], [0.62, 0.8, 0.62]);
-    if (COVERS[look]) this.#cover = this.#add(ball, COVERS[look], [0, 0, 0], [1.08, 1.05, 0.8]);
+    if (COVERS[look]) this.#cover = this.#dress(COVERS[look]);
     if (type === 'cake') this.#tiers = CAKE_TIERS.map((tier) => this.#dress(tier));
     if (type === 'candle') this.#flame = this.#add(ball, orange, [0, 0.75, 0], [0.26, 0.42, 0.26]);
     if (type === 'queen') this.#shield = this.#add(ball, shieldGlass, [0, 0, 0], 1.28, this.node);
@@ -301,7 +476,10 @@ export class MonsterModel {
     }
     this.#mouth = this.#add(smile, black, [0, -0.12 + up, 0.86 + out]);
     this.#mouth.rotation.z = Math.PI;
+    // A cactus is always serious.
+    if (look === 'cactus') this.#mouth.rotation.z = 0;
     this.#tongue = this.#add(ball, tongueRed, [0, -0.5 + up, 0.92 + out], [0.17, 0.3, 0.08]);
+    this.#face = [...this.#eyes, ...this.#cheeks, this.#mouth, this.#tongue];
   }
 
   #add(geometry, material, position, scale = 1, parent = this.#body) {
@@ -325,15 +503,16 @@ export class MonsterModel {
   }
 
   /** The only parts that are seen of somebody who hides, or undefined to see the whole of it. */
-  #partsLeft({ isHidden, isClosed, isDown }) {
+  #partsLeft({ isHidden, isClosed, isDown, isInside }) {
+    if (isInside || (isHidden && this.#look === 'firefly')) return [];
     if (isHidden) return this.#fin ? [this.#fin] : this.#eyes;
-    if (isClosed) return [this.#cover, ...this.#eyes];
+    if (isClosed) return this.#look === 'chest' ? this.#cover : [...this.#cover, ...this.#eyes];
     return isDown && this.#egg ? [this.#egg] : undefined;
   }
 
-  #showParts({ life = 1, slices = 3, isMouthOpen, ...monster }) {
+  #showParts({ life = 1, slices = 3, isMouthOpen, wool = 1, baby, visibility = 1, stains = [], ...monster }) {
     const left = this.#partsLeft(monster);
-    for (const part of this.#body.children) part.visible = left ? left.includes(part) : part !== this.#cover && part !== this.#egg;
+    for (const part of this.#body.children) part.visible = left ? left.includes(part) : !this.#cover.includes(part) && part !== this.#egg;
     if (left) return;
     this.#bandages.forEach((bandage, index) => { bandage.visible = index < Math.ceil(life * this.#bandages.length); });
     this.#tiers.forEach((tier, index) => tier.forEach((part) => { part.visible = index < slices; }));
@@ -341,6 +520,25 @@ export class MonsterModel {
     if (this.#flame) this.#flame.visible = !monster.isDown;
     this.#mouth.visible = !isMouthOpen;
     this.#tongue.visible = Boolean(monster.isFleeing || (monster.isDown && !this.#flame) || monster.dizzyMs);
+    this.#wool.forEach((tuft, index) => { tuft.visible = index < Math.ceil(wool * this.#wool.length); });
+    if (this.#type === 'egg') {
+      for (const part of this.#shell) part.visible = !baby;
+      // It hatches when it has lost more or less half its life.
+      this.#cracks.forEach((crack, index) => crack.forEach((part) => { part.visible = !baby && index < (1 - life) * 9; }));
+      for (const [name, parts] of Object.entries(this.#babies)) for (const part of parts) part.visible = name === baby;
+    }
+    if (this.#type === 'invisible') {
+      const isSeen = visibility > SEEN_FROM;
+      for (const part of [...this.#costume, ...this.#face]) part.visible &&= isSeen;
+      this.#slime.transparent = true;
+      this.#slime.opacity = visibility ** 1.5;
+      this.#slime.depthWrite = isSeen;
+      this.#stains.forEach((stain, index) => {
+        stain.visible = index < stains.length;
+        if (stain.visible) stain.material = stainPaint(stains[index]);
+      });
+    }
+    if (this.#isFaceless) for (const part of this.#face) part.visible = false;
   }
 
   /**
@@ -373,6 +571,14 @@ export class MonsterModel {
     if (this.#look === 'iceCream') this.#body.scale.y *= 0.55 + 0.45 * life;
     this.#body.position.y = isPuddle ? -0.6 : 0;
     this.#body.rotation.z = (isFleeing ? Math.sin(now / 70) * 0.35 : 0) + (dizzyMs ? Math.sin(now / 180) * 0.3 : 0);
+    if (this.#look === 'boomerang') this.#body.rotation.z += Math.sin(now / 400) * 0.8;
+    this.#smell.forEach((puff, index) => {
+      const rising = (now / 1400 + index / 3) % 1;
+      puff.position.set((index - 1) * 0.45 + Math.sin(now / 250 + index) * 0.08, 1.2 + rising * 0.5, 0);
+      puff.scale.set(0.09, 0.26 * Math.sin(rising * Math.PI), 0.09);
+    });
+    // A bald sheep shivers.
+    if (monster.wool === 0) this.#body.rotation.z += Math.sin(now / 35) * 0.05;
     // A doughnut rolls from side to side.
     if (this.#look === 'donut') this.#body.rotation.z += Math.sin(now / 600) * 1.6;
     this.#eyes.forEach((eye, index) => {

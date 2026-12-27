@@ -16,6 +16,19 @@ const SHORTEST_AWAKE_MS = 2500;
 const HEALED_PER_SECOND = 0.15;
 const CAKE_SLICES = 3;
 const NEXT_ROUND_MS = 700;
+export const BALD_MS = 6500;
+const COAT = 5;
+const WOOL_GROWS_MS = 2000;
+// Whoever paints without stopping does not see it grow.
+const WOOL_WAITS_MS = 1500;
+export const WORM_PARTS = 10;
+export const TOGETHER_MS = 1500;
+export const OUT_MS = 6000;
+const HATS = 3;
+export const SHOW_MS = 1900;
+export const CHOOSE_MS = 8000;
+const NEXT_HAT_MS = 350;
+const BALL_BACK_MS = 500;
 const DEGREE = Math.PI / 180;
 const FRONT = { yaw: 0, pitch: 8 * DEGREE };
 const BOSS_TYPES = Object.keys(MONSTER_TYPES).filter((type) => MONSTER_TYPES[type].isBoss);
@@ -39,7 +52,7 @@ export function bossStories(battle) {
   return { defeatedAt, stories: stories.filter((story) => story.leavesAt <= battle.elapsedMs) };
 }
 
-const TRICKS = { queen, glutton, triplets, cake, sleeper, mirror };
+const TRICKS = { queen, glutton, triplets, cake, sleeper, mirror, matryoshka, hatter, sheep, worm, ballKing, egg, invisible, twoFaces };
 
 const theBoss = ({ type, seed, playerCount, arrivesAt, hitsOn }, options) =>
   liveMonster({ id: BOSS_ID, type, seed, playerCount, arrivesAt, place: FRONT, hits: hitsOn(BOSS_ID), ...options });
@@ -229,4 +242,270 @@ function mirror(battle) {
   boss.traits = { ...boss.traits, color: PAINT_COLORS[paint].hex };
   boss.state = { paint };
   return { stories: [boss], defeatedAt: boss.defeatedAt };
+}
+
+/** One life after another, each with its own `traits` and `state`. The next one jumps out of the one before. */
+function inTurns(battle, stages) {
+  const total = stages.reduce((sum, { fullLife }) => sum + fullLife, 0);
+  let { arrivesAt } = battle;
+  let from;
+  let lostBefore = 0;
+  for (const [stage, { traits, fullLife, state }] of stages.entries()) {
+    const hits = battle.hitsOn(BOSS_ID).filter(({ at }) => at >= arrivesAt);
+    const boss = theBoss(battle, { hits, arrivesAt, from, fullLife, traits: { ...MONSTER_TYPES[battle.type], ...traits } });
+    const isLast = stage === stages.length - 1;
+    if (!isLast && boss.defeatedAt > battle.elapsedMs) delete boss.defeatedAt;
+    if (isLast || boss.defeatedAt === undefined) {
+      boss.state = { ...state, stage, life: Math.max(0, 1 - (lostBefore + boss.lost) / total) };
+      return { stories: [boss], defeatedAt: boss.defeatedAt };
+    }
+    from = placeAt(boss, boss.defeatedAt);
+    arrivesAt = boss.defeatedAt;
+    lostBefore += fullLife;
+  }
+  return undefined;
+}
+
+/** Inside each doll there is a smaller and faster one. */
+function matryoshka(battle) {
+  const { playerCount } = battle;
+  return inTurns(battle, [
+    { fullLife: 5 * playerCount, traits: {} },
+    { fullLife: 4 * playerCount, traits: { radius: 14, sway: 14, speed: 0.9, color: '#ffb02e' } },
+    { fullLife: 3 * playerCount, traits: { radius: 10, sway: 22, speed: 1.2, color: '#3fc7ff' } },
+    { fullLife: 3 * playerCount, traits: { radius: 6.5, sway: 30, speed: 1.6, color: '#7be35a' } },
+  ]);
+}
+
+export const BABIES = { dragon: '#18c7a2', dinosaur: '#8bd450', chick: '#ffe14a' };
+
+/** Nobody knows which baby is inside. */
+function egg(battle) {
+  const { playerCount, seed } = battle;
+  const babies = Object.keys(BABIES);
+  const baby = babies[Math.floor(seededRandom(seed + BOSS_ID)() * babies.length)];
+  return inTurns(battle, [
+    { fullLife: 8 * playerCount, traits: {} },
+    { fullLife: 6 * playerCount, traits: { radius: 11, sway: 26, speed: 1, path: 'hop', color: BABIES[baby] }, state: { baby } },
+  ]);
+}
+
+/** Paint takes her wool off, but it grows again when nobody paints her. Only without any wool she can be hurt, for a while. */
+function sheep(battle) {
+  const { playerCount, hitsOn, elapsedMs } = battle;
+  const boss = theBoss(battle, { hits: [] });
+  const coat = COAT * playerCount;
+  let wool = coat;
+  let since = boss.landsAt;
+  let baldUntil = 0;
+  const growUntil = (at) => {
+    if (baldUntil && at >= baldUntil) {
+      wool = coat;
+      since = baldUntil;
+      baldUntil = 0;
+    }
+    if (!baldUntil) wool = Math.min(coat, wool + (Math.max(0, at - since - WOOL_WAITS_MS) / WOOL_GROWS_MS) * playerCount);
+    since = at;
+  };
+  for (const { at, damage } of hitsOn(BOSS_ID)) {
+    if (at < boss.landsAt) continue;
+    growUntil(at);
+    if (baldUntil) {
+      boss.lost += damage;
+      if (boss.lost < boss.fullLife) continue;
+      boss.defeatedAt = at;
+      break;
+    }
+    wool = Math.max(0, wool - damage);
+    if (wool === 0) baldUntil = at + BALD_MS;
+  }
+  const end = boss.defeatedAt ?? elapsedMs;
+  growUntil(end);
+  boss.state = { wool: baldUntil ? 0 : wool / coat, openMs: baldUntil ? baldUntil - end : 0 };
+  return { stories: [boss], defeatedAt: boss.defeatedAt };
+}
+
+/** It goes around the whole room. Only its last part can be hurt, until nothing but the head is left. */
+function worm(battle) {
+  const { playerCount, arrivesAt, hitsOn } = battle;
+  const trackOf = (index) => (at) => {
+    const time = Math.max(0, at - arrivesAt) / 1000;
+    return { yaw: (time * 9 - index * 22) * DEGREE, pitch: (9 + Math.sin(time * 1.4 - index * 0.7) * 7) * DEGREE };
+  };
+  const head = { ...theBoss(battle, { hits: [] }), track: trackOf(0) };
+  const parts = Array.from({ length: WORM_PARTS }, (_, index) => ({
+    ...newStory({ id: BOSS_ID + 10 + index, type: 'wormPart', playerCount, arrivesAt }), track: trackOf(index + 1),
+  }));
+  let canBeHurtFrom = head.landsAt;
+  let tail;
+  for (tail = parts.at(-1); tail; tail = parts.at(-1)) {
+    loseLife(tail, hitsOn(tail.id), canBeHurtFrom);
+    if (tail.defeatedAt === undefined) break;
+    canBeHurtFrom = tail.defeatedAt;
+    parts.pop();
+  }
+  if (!tail) loseLife(head, hitsOn(BOSS_ID), canBeHurtFrom);
+  for (const part of parts) part.state = part === tail ? { isUrgent: true, isTail: true } : { isShielded: true };
+  const total = head.fullLife + WORM_PARTS * playerCount;
+  const left = head.fullLife - head.lost + parts.reduce((sum, { fullLife, lost }) => sum + fullLife - lost, 0);
+  head.state = { isShielded: Boolean(tail), life: Math.max(0, left / total) };
+  return { stories: [head, ...parts], defeatedAt: head.defeatedAt };
+}
+
+function loseLife(story, hits, from) {
+  for (const { at, damage } of hits) {
+    if (at < from) continue;
+    story.lost += damage;
+    if (story.lost < story.fullLife) continue;
+    story.defeatedAt = at;
+    return;
+  }
+}
+
+/** It throws a ball that comes closer. Painted in time, it goes back and hurts the king, and the next one is faster. */
+function ballKing(battle) {
+  const { seed, playerCount, hitsOn, elapsedMs } = battle;
+  const boss = theBoss(battle, { hits: [] });
+  const random = seededRandom(seed + BOSS_ID);
+  const stories = [boss];
+  let spits = 0;
+  let thrownAt = boss.landsAt + 1000;
+  for (let turn = 1; thrownAt <= elapsedMs && !boss.defeatedAt; turn += 1) {
+    const arrivesAt = thrownAt + Math.max(2600, 4000 - boss.lost * 350);
+    const from = placeAt(boss, thrownAt);
+    const to = { yaw: (random() - 0.5) * 80 * DEGREE, pitch: (random() * 14) * DEGREE };
+    const ball = newStory({ id: BOSS_ID + 10 * turn, type: 'slimeBall', playerCount, fullLife: playerCount, arrivesAt: thrownAt });
+    loseLife(ball, hitsOn(ball.id).filter(({ at }) => at < arrivesAt), ball.landsAt);
+    const { defeatedAt: returnedAt } = ball;
+    delete ball.defeatedAt;
+    const backAt = returnedAt + BALL_BACK_MS;
+    const wayAt = (at) => (returnedAt !== undefined && at >= returnedAt
+      ? wayAt(returnedAt - 1) * (1 - Math.min(1, (at - returnedAt) / BALL_BACK_MS))
+      : Math.min(1, Math.max(0, at - thrownAt) / (arrivesAt - thrownAt)) ** 1.5);
+    const way = wayAt(elapsedMs);
+    ball.track = (at) => ({ yaw: from.yaw + (to.yaw - from.yaw) * wayAt(at), pitch: from.pitch + (to.pitch - from.pitch) * wayAt(at) });
+    ball.state = { radius: (5 + way * 16) * DEGREE, distance: 3.4 - way * 1.8, isUrgent: true, isGoingBack: returnedAt <= elapsedMs };
+    const end = returnedAt === undefined ? arrivesAt : backAt;
+    if (end > elapsedMs) {
+      if (ball.state.isGoingBack) ball.state.isShielded = true;
+      stories.push(ball);
+      break;
+    }
+    if (returnedAt === undefined) spits += 1;
+    else boss.lost += 1;
+    if (boss.lost === boss.fullLife) boss.defeatedAt = end;
+    thrownAt = end + 900;
+  }
+  boss.state = { isShielded: true, spits };
+  return { stories, defeatedAt: boss.defeatedAt };
+}
+
+/** It is seen only where the paint sticks to it. */
+function invisible(battle) {
+  const boss = theBoss(battle);
+  const painted = battle.hitsOn(BOSS_ID).filter(({ at }) => at >= boss.landsAt).map(({ color }) => PAINT_COLORS[color]?.hex ?? '#ff2bd6');
+  boss.state = { visibility: boss.lost / boss.fullLife, stains: painted.slice(0, 16) };
+  return { stories: [boss], defeatedAt: boss.defeatedAt };
+}
+
+/** One in front and the other behind. Paint hurts them only when somebody has just painted the other one. */
+function twoFaces(battle) {
+  const { type, playerCount, arrivesAt, hitsOn, elapsedMs } = battle;
+  const faces = [0, 1].map((sibling) => ({
+    ...newStory({ id: BOSS_ID + sibling, type, playerCount, arrivesAt, place: { ...FRONT, yaw: sibling * Math.PI } }), sibling,
+  }));
+  const paintedAt = [-Infinity, -Infinity];
+  let lost = 0;
+  let defeatedAt;
+  const shots = faces.flatMap(({ id, sibling }) => hitsOn(id).map((hit) => ({ sibling, ...hit }))).sort((a, b) => a.at - b.at || a.sibling - b.sibling);
+  for (const { sibling, at, damage } of shots) {
+    if (at < faces[0].landsAt) continue;
+    paintedAt[sibling] = at;
+    if (at - paintedAt[1 - sibling] > TOGETHER_MS) continue;
+    lost += damage;
+    if (lost < faces[0].fullLife) continue;
+    defeatedAt = at;
+    break;
+  }
+  for (const face of faces) Object.assign(face, { lost, defeatedAt, state: { isLinked: elapsedMs - paintedAt[1 - face.sibling] <= TOGETHER_MS } });
+  return { stories: faces, defeatedAt };
+}
+
+/** It hides in one of three hats, and mixes them. Whoever paints the right one makes it come out. */
+function hatter(battle) {
+  const { seed, hitsOn, elapsedMs } = battle;
+  const boss = theBoss(battle, { hits: [] });
+  const random = seededRandom(seed + BOSS_ID);
+  const slots = [28, 0, -28].map((yaw) => ({ yaw: yaw * DEGREE, pitch: 3 * DEGREE }));
+  const show = (hats, state) => ({ stories: [Object.assign(boss, { state }), ...hats], defeatedAt: boss.defeatedAt });
+  for (let turn = 0, startsAt = boss.landsAt; ; turn += 1) {
+    const chosen = Math.floor(random() * HATS);
+    const swapMs = Math.max(480, 850 - turn * 110);
+    const swaps = Array.from({ length: Math.min(6, 3 + turn) }, (_, index) => {
+      const still = Math.floor(random() * HATS);
+      return { at: startsAt + SHOW_MS + index * swapMs, slots: [0, 1, 2].filter((slot) => slot !== still) };
+    });
+    const mixedAt = startsAt + SHOW_MS + swaps.length * swapMs;
+    const trackOf = (hat) => (at) => {
+      let slot = hat;
+      for (const swap of swaps) {
+        if (at < swap.at) break;
+        const [a, b] = swap.slots;
+        if (slot !== a && slot !== b) continue;
+        const next = slot === a ? b : a;
+        const part = (at - swap.at) / swapMs;
+        if (part < 1) {
+          return { yaw: slots[slot].yaw + (slots[next].yaw - slots[slot].yaw) * part, pitch: slots[slot].pitch + Math.sin(part * Math.PI) * (slot === a ? 13 : -13) * DEGREE };
+        }
+        slot = next;
+      }
+      return slots[slot];
+    };
+    const { foundAt, wrong } = openHats({ hitsOn, chosen, turn, from: mixedAt, until: mixedAt + CHOOSE_MS });
+    const hats = Array.from({ length: HATS }, (_, hat) => ({
+      ...newStory({ id: hatId(turn, hat), type: 'hat', arrivesAt: turn ? startsAt : startsAt - 600 }), track: trackOf(hat),
+      state: { isUrgent: elapsedMs >= mixedAt, isShielded: elapsedMs < mixedAt, isMixing: elapsedMs >= startsAt + SHOW_MS && elapsedMs < mixedAt },
+    }));
+    const shut = hats.filter((_, hat) => !wrong.includes(hat));
+    if (foundAt === undefined || elapsedMs < foundAt) {
+      if (elapsedMs < mixedAt + CHOOSE_MS) {
+        const isShown = elapsedMs < startsAt + SHOW_MS;
+        if (isShown) boss.track = () => ({ ...slots[chosen], pitch: slots[chosen].pitch + 15 * DEGREE });
+        else boss.track = () => FRONT;
+        return show(shut, { isShielded: true, isInside: !isShown, isOut: false });
+      }
+      startsAt = mixedAt + CHOOSE_MS;
+      continue;
+    }
+    const outUntil = foundAt + OUT_MS;
+    const place = trackOf(chosen)(foundAt);
+    for (const { at, damage } of hitsOn(BOSS_ID)) {
+      if (at < foundAt || at >= outUntil) continue;
+      boss.lost += damage;
+      if (boss.lost < boss.fullLife) continue;
+      boss.defeatedAt = at;
+      break;
+    }
+    if (boss.defeatedAt || elapsedMs < outUntil) {
+      boss.track = (at) => ({ yaw: place.yaw + Math.sin((at - foundAt) / 700) * 12 * DEGREE, pitch: place.pitch + 5 * DEGREE });
+      return show([], { isInside: false, isOut: true, openMs: outUntil - (boss.defeatedAt ?? elapsedMs) });
+    }
+    startsAt = outUntil;
+  }
+}
+
+const hatId = (turn, hat) => BOSS_ID + 10 * (turn + 1) + hat;
+
+/** When somebody painted the `chosen` hat, and which ones were `wrong` before that. A shot that paints several opens only the first. */
+function openHats({ hitsOn, chosen, turn, from, until }) {
+  const shots = [0, 1, 2].flatMap((hat) => hitsOn(hatId(turn, hat)).map(({ at }) => ({ hat, at }))).filter(({ at }) => at >= from && at < until).sort((a, b) => a.at - b.at);
+  const wrong = [];
+  let openedAt = -Infinity;
+  for (const { hat, at } of shots) {
+    if (at - openedAt < NEXT_HAT_MS || wrong.includes(hat)) continue;
+    if (hat === chosen) return { foundAt: at, wrong };
+    wrong.push(hat);
+    openedAt = at;
+  }
+  return { wrong };
 }

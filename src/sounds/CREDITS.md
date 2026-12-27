@@ -1,6 +1,6 @@
 # Sound credits
 
-All the recordings are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain). The license was checked on the page of each pack on 2026-12-27.
+All the recordings, except the quacks, are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain). The license was checked on the page of each pack on 2026-12-27.
 
 They were trimmed, softened with a low-pass filter, levelled to a similar loudness and saved as mono MP3. "Speed" is the change of speed and pitch.
 
@@ -25,3 +25,5 @@ They were trimmed, softened with a low-pass filter, levelled to a similar loudne
 | `appear.mp3` | `jingles_PIZZA10.ogg` |  | [85 Short music jingles](https://opengameart.org/content/85-short-music-jingles) | Kenney | CC0 |
 | `prize.mp3` | `jingles_STEEL10.ogg` |  | [85 Short music jingles](https://opengameart.org/content/85-short-music-jingles) | Kenney | CC0 |
 | `victory.mp3` | `jingles_STEEL02.ogg` |  | [85 Short music jingles](https://opengameart.org/content/85-short-music-jingles) | Kenney | CC0 |
+| `quack-1.mp3` | Synthesized for this game |  |  | Misión pintura | CC0 |
+| `quack-2.mp3` | Synthesized for this game |  |  | Misión pintura | CC0 |

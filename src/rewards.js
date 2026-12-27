@@ -5,8 +5,8 @@ import { MONSTER_TYPES } from './monsters.js';
 import { forgetRecord } from './record.js';
 import { element } from './screens.js';
 import { playGiggle, playPrize, playTap } from './sound.js';
-import { EDITIONS, SPECIES, hasEditions } from './species.js';
-import { openWallet } from './wallet.js';
+import { COLLECTIONS, EDITIONS, SPECIES, hasEditions } from './species.js';
+import { COLLECTION_COINS, openWallet } from './wallet.js';
 import { weaponDrawing } from './weaponDrawing.js';
 import { WEAPONS } from './weapons.js';
 
@@ -24,13 +24,14 @@ export function startFromZero() {
 export const nextChallenge = () => activeChallenges(wallet.challengesDone)[0]?.text;
 
 export function finishMission(mission) {
-  const { coins, discovered, newEditions, completed, hasWonPrize } = wallet.finishMission(mission);
+  const { coins, discovered, newEditions, completed, collected, hasWonPrize } = wallet.finishMission(mission);
   const newNames = [
     ...discovered.map((species) => SPECIES[species].name),
     ...newEditions.map(({ species, edition }) => `${SPECIES[species].name} ${EDITIONS[edition].name.toLowerCase()}`),
   ];
   const news = [
     hasWonPrize && '¡Álbum completo! Has ganado la pistola Arcoíris',
+    ...collected.map((key) => `¡Colección ${COLLECTIONS[key].name} completa!: +${COLLECTION_COINS}`),
     ...completed.map(({ text, reward }) => `¡Reto! ${text}: +${reward}`),
     newNames.length > 0 && `Nuevo en tu álbum: ${newNames.length > 3 ? `${newNames.length} monstruos` : newNames.join(', ')}`,
   ];
@@ -85,20 +86,28 @@ export function renderPreparation() {
 
 /** `openMonster` shows the screen where the monster of a card is drawn. */
 export function renderAlbum(openMonster) {
-  element('album').replaceChildren(...Object.entries(SPECIES).map(([key, { name, color }]) => {
-    const count = wallet.album[key];
-    const card = document.createElement('button');
-    card.className = 'card';
-    card.disabled = !count;
-    const stars = '★'.repeat(wallet.editions[key]?.length ?? 0);
-    card.innerHTML = `${monsterDrawing(count ? color : '#4a3f86', key)}<strong>${count ? name : '¿?'}</strong><small>${count ? `x${count} <b>${stars}</b>` : MONSTER_TYPES[key]?.minPlayers ? 'Con amigos' : ''}</small>`;
-    card.addEventListener('click', () => {
-      playTap();
-      openMonster();
-      showMonster(key);
-    });
-    return card;
+  element('album').replaceChildren(...Object.entries(COLLECTIONS).flatMap(([key, { name, species }]) => {
+    const known = species.filter((one) => wallet.album[one]).length;
+    const title = document.createElement('h3');
+    title.innerHTML = `${name} <span>${known}/${species.length}</span><small>${wallet.collectionsDone.includes(key) ? '★ Completa' : `Premio: ${COLLECTION_COINS} monedas`}</small>`;
+    return [title, ...species.map((one) => createCard(one, openMonster))];
   }));
+}
+
+function createCard(key, openMonster) {
+  const { name, color } = SPECIES[key];
+  const count = wallet.album[key];
+  const card = document.createElement('button');
+  card.className = 'card';
+  card.disabled = !count;
+  const stars = '★'.repeat(wallet.editions[key]?.length ?? 0);
+  card.innerHTML = `${monsterDrawing(count ? color : '#4a3f86', key)}<strong>${count ? name : '¿?'}</strong><small>${count ? `x${count} <b>${stars}</b>` : MONSTER_TYPES[key]?.minPlayers ? 'Con amigos' : ''}</small>`;
+  card.addEventListener('click', () => {
+    playTap();
+    openMonster();
+    showMonster(key);
+  });
+  return card;
 }
 
 /** The monster of a card, in 3D. It needs `edition` only for a giant or shiny one. */

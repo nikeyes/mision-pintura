@@ -2,6 +2,7 @@ import '@fontsource/michroma/latin-400.css';
 import '@fontsource/saira-semi-condensed/latin-500.css';
 import '@fontsource/saira-semi-condensed/latin-700.css';
 import './style.css';
+import { countPlay } from '../playCount.js';
 import { element, whileBusy } from '../screens.js';
 import { medal } from './icons.js';
 import { createDuel, joinDuel, navigation, practise, shareDuel, startRound } from './session.js';
@@ -28,6 +29,7 @@ import('./fight.js').then(({ loadPersonFinder }) => loadPersonFinder()).catch(co
 codeInput.value = new URLSearchParams(location.search).get('sala') ?? '';
 document.querySelectorAll('.medal').forEach((place, index) => { place.innerHTML = medal(index); });
 navigation.start();
+countPlay('laser-opened');
 window.addEventListener('popstate', ({ state }) => navigation.onMove(state));
 // The browser keeps its history when the page is loaded again, but the game starts from the menu.
 if (history.state?.depth) history.go(-history.state.depth);

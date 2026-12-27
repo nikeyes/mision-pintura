@@ -1,6 +1,7 @@
 import { createLocalRoom } from '../localRoom.js';
 import { loadOnce } from '../loadOnce.js';
 import { createNavigation } from '../navigation.js';
+import { countPlay } from '../playCount.js';
 import { PlayerError } from '../playerError.js';
 import { COUNTDOWN_MS } from '../round.js';
 import { clearError, element, showScreen } from '../screens.js';
@@ -31,6 +32,8 @@ let settings = DEFAULT_SETTINGS;
 let canFindPeople = true;
 // The latest match: { startsAt, hits, controls, rivalUid, rivalGoneAt }. The hits are kept by player, so nobody gets life back by disconnecting.
 let currentRound;
+// When the latest duel started by this phone starts.
+let ownStartsAt;
 
 export const navigation = createNavigation({
   history,
@@ -122,11 +125,17 @@ export async function shareDuel() {
   }
 }
 
+/** Only the phone that starts the duel counts it, here and in `showResults`, so it is one for both. */
 export function startRound() {
-  if (!room.code) return room.startRound(MODE);
+  if (!room.code) {
+    countPlay('laser-practice');
+    return room.startRound(MODE);
+  }
   if (players.length !== 2) throw new PlayerError('Tu rival se ha ido.');
   // Not with `startRound`, because it waits for the fixed time of the other game.
-  room.enterRound({ startsAt: Math.round(room.now() + COUNTDOWN_MS), playerCount: players.length, mode: MODE });
+  ownStartsAt = Math.round(room.now() + COUNTDOWN_MS);
+  room.enterRound({ startsAt: ownStartsAt, playerCount: players.length, mode: MODE });
+  countPlay('laser');
 }
 
 function onRoomChange(state) {
@@ -250,6 +259,7 @@ function showResults({ mine, theirs, goal, isVictory, hasRivalGone, accuracy }) 
     return row;
   }));
   navigation.changeRound('results');
+  if (currentRound.startsAt === ownStartsAt && !hasRivalGone) countPlay('laser-finished');
 }
 
 const minutes = (ms) => (ms % 60_000 ? `${Math.floor(ms / 60_000)}:${(ms % 60_000) / 1000}` : `${ms / 60_000}`);
