@@ -42,13 +42,18 @@ El texto para los jugadores está en `public/legal.html`. Si cambia lo que se gu
 
 ## Monedas, pistolas, álbum y retos
 
-- Vencer monstruos da monedas para comprar pistolas en el taller (`src/weapons.js`). Un monstruo dorado dobla el daño de todos durante unos segundos.
+- Vencer monstruos da monedas para comprar pistolas en la tienda (`src/weapons.js`). Un monstruo dorado dobla el daño de todos durante unos segundos.
 - La batalla de pintura no da monedas y siempre usa la pistola clásica.
 - Las pistolas son distintas, no mejores: si se cambia una, hay que comprobar que siguen igualadas.
 - El álbum colecciona especies, algunas raras, y versiones gigantes y brillantes (`src/species.js`). Al completar las especies se gana la pistola Arcoíris, que no se vende.
 - Al tocar un monstruo del álbum se ve en 3D (`src/monsterViewer.js`) y se puede elegir de mascota.
 - En cada misión sale uno de los tres jefes (`src/monsters.js`). Los retos valen para todo el equipo y salen de tres en tres (`src/challenges.js`).
 - Todo se guarda solo en cada móvil (`src/wallet.js`).
+
+## Pantallas
+
+- El botón «atrás» del navegador vuelve a la pantalla anterior, y durante la partida hay que pulsarlo dos veces (`src/navigation.js`).
+- La tienda y el álbum se abren desde el inicio, sin cámara ni sala.
 
 ## Licencia
 

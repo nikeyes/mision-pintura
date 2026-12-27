@@ -1,22 +1,22 @@
 import '@fontsource/audiowide';
 import './style.css';
 import { paintBackdrop } from './inkBackdrop.js';
-import { clearError, element, showScreen, whileBusy } from './screens.js';
+import { element, whileBusy } from './screens.js';
 import { unlockSound } from './sound.js';
 import {
-  backToMenu, changeGame, createColorPicker, createTeamRoom, joinTeamRoom, playAgain, playAlone, roomsAvailable, shareRoom,
-  startDuel, startMission, visitAlbum, visitWorkshop,
+  createColorPicker, createTeamRoom, joinTeamRoom, navigation, playAgain, playAlone, roomsAvailable, shareRoom, startDuel,
+  startMission,
 } from './team.js';
 
 const codeInput = element('code-input');
 
 function onClick(id, action) {
   const button = element(id);
-  button.addEventListener('click', () => {
-    unlockSound();
-    whileBusy(button, action);
-  });
+  button.addEventListener('click', () => whileBusy(button, action));
 }
+
+// Any button may be the first one, and all of them may sound.
+document.addEventListener('click', unlockSound, { capture: true });
 
 onClick('play-alone', playAlone);
 onClick('create-room', createTeamRoom);
@@ -25,22 +25,26 @@ onClick('start-duel', startDuel);
 onClick('mission-again', playAgain);
 element('join-form').addEventListener('submit', (event) => {
   event.preventDefault();
-  unlockSound();
   whileBusy(element('join-room'), () => joinTeamRoom(codeInput.value.trim().toUpperCase()));
 });
 element('share').addEventListener('click', shareRoom);
-for (const button of document.querySelectorAll('[data-back]')) {
-  button.addEventListener('click', () => {
-    clearError();
-    backToMenu();
-  });
+for (const button of document.querySelectorAll('[data-go]')) {
+  button.addEventListener('click', () => navigation.open(button.dataset.go));
 }
+for (const button of document.querySelectorAll('[data-back]')) button.addEventListener('click', () => history.back());
+for (const button of document.querySelectorAll('[data-home]')) button.addEventListener('click', () => navigation.backTo('menu'));
 
-for (const [name, action] of Object.entries({ workshop: visitWorkshop, album: visitAlbum, lobby: changeGame })) {
-  for (const button of document.querySelectorAll(`[data-go="${name}"]`)) button.addEventListener('click', action);
-}
-element('rooms').hidden = !roomsAvailable;
-codeInput.value = new URLSearchParams(location.search).get('sala') ?? '';
+element('play-with-friends').hidden = !roomsAvailable;
 paintBackdrop(element('ink'));
 createColorPicker();
-showScreen('menu');
+navigation.start();
+window.addEventListener('popstate', ({ state }) => navigation.onMove(state));
+
+codeInput.value = new URLSearchParams(location.search).get('sala') ?? '';
+const openInvitation = () => { if (codeInput.value && roomsAvailable) navigation.open('friends'); };
+// The browser keeps its history when the page is loaded again, but the game starts from the menu.
+const stepsBefore = history.state?.depth ?? 0;
+if (stepsBefore > 0) {
+  window.addEventListener('popstate', openInvitation, { once: true });
+  history.go(-stepsBefore);
+} else openInvitation();

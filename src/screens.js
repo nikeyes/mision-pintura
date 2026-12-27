@@ -14,6 +14,7 @@ export function showGame(mode) {
 export function showError(error) {
   console.error(error);
   element('error').textContent = describeError(error);
+  element('error').scrollIntoView({ block: 'center' });
 }
 
 export function clearError() {

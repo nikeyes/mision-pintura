@@ -19,26 +19,43 @@
       <div data-mode="duel"><small>Vida</small><span id="own-life">150</span></div>
       <div><small>Tiempo</small><span id="time">60</span></div>
     </div>
-    <div id="pet" data-mode="monsters" aria-hidden="true"></div>
+    <div id="pet" data-pet data-mode="monsters" aria-hidden="true"></div>
     <div id="life-bar"><div id="life"></div></div>
   </main>
 
   <p id="room-label" hidden></p>
+  <p id="back-warning" role="alert" hidden>Pulsa atrás otra vez para salir</p>
 
   <div id="menus">
     <div id="ink" aria-hidden="true"></div>
     <section data-for="menu">
       <h1>Misión<br> pintura</h1>
       <div class="column">
+        <div id="menu-pet" data-pet aria-hidden="true"></div>
         <p>¡Hay monstruos de moco en casa! Búscalos con el móvil y toca la pantalla para pintarlos.</p>
-        <button id="play-alone">Jugar yo solo</button>
       </div>
-      <div class="column" id="rooms">
+      <div class="column">
+        <button id="play-alone">Jugar solo</button>
+        <button id="play-with-friends" data-go="friends">Jugar con amigos</button>
+        <div class="pair">
+          <button class="secondary" data-go="shop">Tienda <small data-coins></small></button>
+          <button class="secondary" data-go="album">Álbum <small data-album-count></small></button>
+        </div>
+      </div>
+    </section>
+
+    <section data-for="friends" hidden>
+      <h2>Jugar con amigos</h2>
+      <div class="column">
+        <p>Uno crea la sala y los demás se unen con su código.</p>
         <button id="create-room">Crear sala</button>
+      </div>
+      <div class="column">
         <form id="join-form">
           <label>Código <input id="code-input" required minlength="4" maxlength="4" autocomplete="off" autocapitalize="characters"></label>
           <button id="join-room">Unirse</button>
         </form>
+        <button class="link" data-back>Volver</button>
       </div>
     </section>
 
@@ -52,19 +69,19 @@
         <ul id="lobby-players"></ul>
         <p>Elige tu color.</p>
         <div id="colors" role="group" aria-label="Color de tu pintura"></div>
+        <button class="weapon" id="carried" data-go="shop"></button>
       </div>
       <div class="column">
         <button id="start-mission">Contra monstruos</button>
-        <div class="pair">
-          <button class="secondary" data-go="workshop">Taller</button>
-          <button class="secondary" data-go="album">Álbum</button>
-        </div>
-        <p>Si un monstruo hincha los mofletes, dale antes de que escupa. Toca el tanque de la pistola para cambiar de color. Si te manchan, frota la pantalla.</p>
         <div class="column" id="duel">
           <button id="start-duel">Batalla de pintura</button>
           <p id="duel-hint"></p>
         </div>
-        <button class="link" data-back>Salir</button>
+        <h2>Retos</h2>
+        <ul id="challenges"></ul>
+        <button class="secondary" data-go="album">Álbum <small data-album-count></small></button>
+        <p>Si un monstruo hincha los mofletes, dale antes de que escupa. Toca el tanque de la pistola para cambiar de color. Si te manchan, frota la pantalla.</p>
+        <button class="link" data-home>Salir</button>
       </div>
     </section>
 
@@ -83,32 +100,26 @@
       <div class="column">
         <button id="mission-again">Otra vez</button>
         <div class="pair" data-mode="monsters">
-          <button class="secondary" data-go="workshop">Taller</button>
+          <button class="secondary" data-go="shop">Tienda</button>
           <button class="secondary" data-go="album">Álbum</button>
         </div>
-        <button id="change-game" class="secondary" data-go="lobby">Cambiar de juego</button>
-        <button class="link" data-back>Salir</button>
+        <button id="return-to-room" class="secondary" data-back>Volver a la sala</button>
+        <button class="link" data-home>Salir</button>
       </div>
     </section>
 
-    <section data-for="workshop" hidden>
-      <div class="column">
-        <h2>Taller</h2>
-        <p id="coins"></p>
-        <button data-go="lobby">Listo</button>
-        <h2>Retos</h2>
-        <ul id="challenges"></ul>
+    <section data-for="shop" hidden>
+      <div class="pair">
+        <h2>Tienda <span data-coins></span></h2>
+        <button data-back>Listo</button>
       </div>
-      <div class="column">
-        <h2>Pistolas</h2>
-        <div class="column" id="weapons"></div>
-      </div>
+      <div id="weapons"></div>
     </section>
 
     <section data-for="album" hidden>
       <div class="pair">
-        <h2>Álbum <span id="album-count"></span></h2>
-        <button data-go="lobby">Listo</button>
+        <h2>Álbum <span data-album-count></span></h2>
+        <button data-back>Listo</button>
       </div>
       <div id="album"></div>
     </section>
@@ -122,7 +133,7 @@
         <p>Gíralo con el dedo. ¡Y tócalo!</p>
         <div class="pair" id="editions"></div>
         <button id="choose-pet"></button>
-        <button class="secondary" data-go="album">Volver al álbum</button>
+        <button class="secondary" data-back>Volver al álbum</button>
       </div>
     </section>
 

@@ -2,18 +2,24 @@ import { winnerOf } from './duel.js';
 import { createLocalRoom } from './localRoom.js';
 import { loadOnce } from './loadOnce.js';
 import { startMotionSensor } from './motionSensor.js';
+import { createNavigation } from './navigation.js';
 import { PAINT_COLORS, colorOf, nextColor, paintOf } from './paintColors.js';
+import { PlayerError } from './playerError.js';
 import { saveRecord } from './record.js';
 import { isRoundActive } from './round.js';
-import { element, showGame, showScreen } from './screens.js';
+import { clearError, element, showGame, showScreen } from './screens.js';
 import { playPop, playVictory } from './sound.js';
 import { buildTower } from './tower.js';
-import { finishMission, nextChallenge, ownWeapon, renderAlbum, renderPet, renderWorkshop } from './workshop.js';
+import {
+  finishMission, nextChallenge, ownWeapon, renderAlbum, renderBelongings, renderPreparation, renderShop,
+} from './rewards.js';
 import { WEAPONS } from './weapons.js';
 
 const firebaseConfig = import.meta.env.VITE_FIREBASE_CONFIG;
 const emulatorHost = import.meta.env.VITE_FIREBASE_EMULATOR;
 export const roomsAvailable = Boolean(firebaseConfig);
+
+const WARNING_MS = 3000;
 
 let play;
 let playDuel;
@@ -23,6 +29,32 @@ let state;
 let ownPlayer;
 // The latest round: { mode, startsAt, playerCount, hits, controls }. The hits are `{ shooter, target, at }`, by player.
 let currentRound;
+
+export const navigation = createNavigation({
+  history,
+  show(screen, path) {
+    if (room && !path.includes('lobby')) leaveRoom();
+    if (currentRound && screen === 'lobby') leaveRound();
+    clearError();
+    element('back-warning').hidden = true;
+    renderBelongings();
+    RENDERERS[screen]?.();
+    showScreen(screen);
+  },
+  warn(onEnd) {
+    element('back-warning').hidden = false;
+    setTimeout(() => {
+      element('back-warning').hidden = true;
+      onEnd();
+    }, WARNING_MS);
+  },
+});
+
+const RENDERERS = {
+  lobby: renderPreparation,
+  shop: renderShop,
+  album: () => renderAlbum(() => navigation.open('monster')),
+};
 
 export const playAlone = () => enter(null, createLocalRoom);
 
@@ -51,9 +83,9 @@ async function enter(connecting, openRoom) {
   element('room-label').hidden = !room.code;
   if (room.code) rememberCode(room.code);
   element('duel').hidden = !room.code;
-  element('change-game').hidden = !room.code;
+  element('return-to-room').hidden = !room.code;
   element('start-mission').textContent = room.code ? 'Contra monstruos' : '¡Empezar!';
-  showScreen('lobby');
+  navigation.open('lobby');
   room.subscribe(onRoomChange);
 }
 
@@ -61,32 +93,28 @@ async function enter(connecting, openRoom) {
 function rememberCode(code) {
   element('room-label').textContent = `Sala ${code}`;
   element('code-input').value = code;
-  history.replaceState(null, '', addressOf(code));
+  history.replaceState(history.state, '', addressOf(code));
 }
 
 const addressOf = (code) => `${location.origin}/?sala=${code}`;
 
 const chooseColor = (color) => room.update({ color });
 
-export const startMission = () => room.startRound('monsters');
+export const startMission = () => startRound('monsters');
 
-export const startDuel = () => room.startRound('duel');
+export const startDuel = () => startRound('duel');
 
-export const changeGame = () => showScreen('lobby');
-
-export function visitWorkshop() {
-  renderWorkshop();
-  showScreen('workshop');
-}
-
-export function visitAlbum() {
-  renderAlbum();
-  showScreen('album');
+function startRound(mode) {
+  // Entering again would delete the hits of this player, which the friends still count.
+  if (room.code && currentRound?.isLeft && isRoundActive(state.round, room.now())) {
+    throw new PlayerError('Tus amigos siguen jugando. Espera a que terminen.');
+  }
+  return room.startRound(mode);
 }
 
 /** Friends may have come or gone since the last duel, and the lobby tells who is there. */
 export const playAgain = () =>
-  (currentRound.mode === 'duel' && state.players.length !== 2 ? changeGame() : room.startRound(currentRound.mode));
+  (currentRound.mode === 'duel' && state.players.length !== 2 ? navigation.backTo('lobby') : room.startRound(currentRound.mode));
 
 /** The model is big, so it is loaded only once there is somebody to play a duel with. */
 const prepareDuel = loadOnce(async () => {
@@ -105,14 +133,17 @@ function getReadyForDuel() {
   );
 }
 
-export async function backToMenu() {
-  currentRound?.controls?.stop();
-  play?.closeCamera();
+function leaveRound() {
+  currentRound.controls?.stop();
+  currentRound = { ...currentRound, controls: undefined, isLeft: true };
+}
+
+function leaveRoom() {
+  if (currentRound) leaveRound();
   currentRound = undefined;
-  const leaving = room;
+  play.closeCamera();
+  room.leave().catch(console.error);
   room = undefined;
-  showScreen('menu');
-  await leaving?.leave();
 }
 
 export async function shareRoom() {
@@ -188,9 +219,8 @@ function countDown({ mode, startsAt, playerCount }) {
   currentRound = thisRound;
   room.enterRound({ mode, startsAt, playerCount, weapon });
   showGame(mode);
-  renderPet();
   element('next-challenge').textContent = nextChallenge() ? `Reto: ${nextChallenge()}` : '';
-  showScreen('countdown');
+  navigation.openRound('countdown');
   let shown;
   (function tick() {
     if (currentRound !== thisRound) return;
@@ -211,7 +241,7 @@ function countDown({ mode, startsAt, playerCount }) {
 function playMission() {
   const { startsAt, playerCount, weapon } = currentRound;
   const elapsedMs = () => room.now() - startsAt;
-  showScreen('playing');
+  navigation.changeRound('playing');
   currentRound.controls = play.playRound({
     seed: startsAt,
     playerCount,
@@ -230,7 +260,7 @@ function playMission() {
       finishMission({ defeated, isRecord });
       element('result').textContent = isRecord ? '¡Nuevo récord!' : 'Monstruos vencidos';
       buildTower(element('tower'), { colors: defeated.map(({ color }) => color), previousRecord });
-      showScreen('results');
+      navigation.changeRound('results');
     },
   });
 }
@@ -239,11 +269,11 @@ function fightDuel() {
   const { startsAt } = currentRound;
   const rival = state.players.find(({ uid }) => uid !== room.uid);
   if (!rival) {
-    showScreen('lobby');
+    navigation.backTo('lobby');
     return;
   }
   const [me, them] = [ownPlayer, rival].map((player) => ({ number: numberOf(player), color: paintOf(player) }));
-  showScreen('playing');
+  navigation.changeRound('playing');
   currentRound.controls = playDuel.playDuel({
     me,
     rival: them,
@@ -257,7 +287,7 @@ function fightDuel() {
       element('ranking').replaceChildren(...[{ ...me, name: 'Tú', result: mine }, { ...them, name: 'Tu rival', result: theirs }]
         .sort((a) => (a.result === winner ? -1 : 0))
         .map(rankingRow));
-      showScreen('results');
+      navigation.changeRound('results');
     },
   });
 }

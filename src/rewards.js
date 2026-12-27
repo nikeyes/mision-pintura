@@ -1,6 +1,6 @@
 import { activeChallenges } from './challenges.js';
 import { monsterDrawing } from './monsterDrawing.js';
-import { element, showScreen } from './screens.js';
+import { element } from './screens.js';
 import { playPop, playVictory } from './sound.js';
 import { EDITIONS, SPECIES, hasEditions } from './species.js';
 import { openWallet } from './wallet.js';
@@ -35,9 +35,17 @@ function listItem(text) {
   return item;
 }
 
-export function renderWorkshop() {
-  renderChallenges();
-  element('coins').textContent = `${wallet.coins} monedas`;
+/** What this phone has, wherever the page shows it. The pet waits in the menu, and watches the mission from a corner. */
+export function renderBelongings() {
+  const { pet } = wallet;
+  for (const place of document.querySelectorAll('[data-pet]')) place.innerHTML = pet ? monsterDrawing(SPECIES[pet].color, pet) : '';
+  const known = Object.keys(SPECIES).filter((species) => wallet.album[species]).length;
+  for (const place of document.querySelectorAll('[data-coins]')) place.textContent = `${wallet.coins} monedas`;
+  for (const place of document.querySelectorAll('[data-album-count]')) place.textContent = `${known}/${Object.keys(SPECIES).length}`;
+}
+
+export function renderShop() {
+  renderBelongings();
   element('weapons').replaceChildren(...Object.entries(WEAPONS).map(([weapon, { name, hint, price }]) => {
     const isOwned = wallet.owned.includes(weapon);
     const isCarried = wallet.weapon === weapon;
@@ -51,21 +59,23 @@ export function renderWorkshop() {
       if (isOwned) wallet.choose(weapon);
       else wallet.buy(weapon);
       (isOwned ? playPop : playVictory)();
-      renderWorkshop();
+      renderShop();
     });
     return button;
   }));
 }
 
-function renderChallenges() {
+/** What to know before a mission: the blaster and the challenges. */
+export function renderPreparation() {
+  element('carried').innerHTML = `${weaponDrawing(wallet.weapon)}<strong>${WEAPONS[wallet.weapon].name}</strong><small>Cambiar en la tienda</small>`;
+
   const active = activeChallenges(wallet.challengesDone).map(({ text, reward }) => `${text}: ${reward} monedas`);
   element('challenges').replaceChildren(...(active.length > 0 ? active : ['¡Todos los retos superados!']).map(listItem));
 }
 
-export function renderAlbum() {
-  const species = Object.entries(SPECIES);
-  element('album-count').textContent = `${species.filter(([key]) => wallet.album[key]).length}/${species.length}`;
-  element('album').replaceChildren(...species.map(([key, { name, color }]) => {
+/** `openMonster` shows the screen where the monster of a card is drawn. */
+export function renderAlbum(openMonster) {
+  element('album').replaceChildren(...Object.entries(SPECIES).map(([key, { name, color }]) => {
     const count = wallet.album[key];
     const card = document.createElement('button');
     card.className = 'card';
@@ -74,6 +84,7 @@ export function renderAlbum() {
     card.innerHTML = `${monsterDrawing(count ? color : '#4a3f86', key)}<strong>${count ? name : '¿?'}</strong><small>${count ? `x${count} <b>${stars}</b>` : ''}</small>`;
     card.addEventListener('click', () => {
       playPop();
+      openMonster();
       showMonster(key);
     });
     return card;
@@ -82,7 +93,6 @@ export function renderAlbum() {
 
 /** The monster of a card, in 3D. It needs `edition` only for a giant or shiny one. */
 async function showMonster(species, edition) {
-  showScreen('monster');
   element('monster-name').textContent = SPECIES[species].name;
   const choices = hasEditions(species) ? [undefined, ...Object.keys(EDITIONS)] : [];
   element('editions').replaceChildren(...choices.map((choice) => {
@@ -100,17 +110,12 @@ async function showMonster(species, edition) {
   petButton.setAttribute('aria-pressed', wallet.pet === species);
   petButton.onclick = () => {
     wallet.choosePet(species);
+    renderBelongings();
     playVictory();
     showMonster(species, edition);
   };
   const { viewMonster } = await import('./monsterViewer.js');
   viewMonster(species, edition);
-}
-
-/** The pet watches the mission from a corner. */
-export function renderPet() {
-  const { pet } = wallet;
-  element('pet').innerHTML = pet ? monsterDrawing(SPECIES[pet].color, pet) : '';
 }
 
 function label({ isOwned, isCarried, missing, price }) {
