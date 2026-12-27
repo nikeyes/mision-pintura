@@ -3,6 +3,8 @@ import { MONSTER_TYPES, angleBetween, isAimedAt, isBoss } from './monsters.js';
 import { element } from './screens.js';
 import { playAppear, playBoss, playBurst, playEscape, playGiggle, playPrize, playQuack, playSlimed, playSpit, playSwell, playVictory } from './sound.js';
 import { PAINT_COLORS } from './paintColors.js';
+import { createPetGestures } from './petGestures.js';
+import { createMood } from './petMood.js';
 import { EDITIONS, SPECIES, speciesOf } from './species.js';
 import { WEAPONS } from './weapons.js';
 import { blasterCharge, crosshair, enterStage, firePaint, leaveStage, overlay, paintAgain, scene, slime, turnEye } from './stage.js';
@@ -34,6 +36,8 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
   const battleNow = () => battleAt({ seed, boss, playerCount, hits: teamHits(), elapsedMs: Math.min(elapsedMs(), ROUND_MS) });
   const round = { pullTrigger, onTankTouched };
   const { reach, returnsMs, isRainbow } = WEAPONS[weapon];
+  const mood = createMood();
+  const pet = createPetGestures(element('pet'));
   let returnsAt = Infinity;
   let targets = [];
   let protectedOne;
@@ -49,11 +53,12 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
       scene.burstMonster(monster, now);
       overlay.showMessage('+1', now);
       playBurst();
-      cheerPet();
+      mood.feel('cheer', now);
       if (monster.type === 'golden') playPrize();
     }
     if (defeated.some(isBoss) && !shown.defeated.some(isBoss)) {
       overlay.showMessage('¡Jefe vencido!', now);
+      mood.feel('dance', now);
       playVictory();
     }
     if (monsters.some(isBoss) && !shown.monsters.some(isBoss)) {
@@ -71,6 +76,7 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
         if (monster.look || monster.edition) {
           const { name } = SPECIES[speciesOf(monster)];
           overlay.showMessage(monster.edition ? `¡${name} ${EDITIONS[monster.edition].name.toLowerCase()}!` : `¡${name}!`, now);
+          mood.feel('amaze', now);
           playAppear();
         }
         if (monster.type === 'slimeBall') {
@@ -79,6 +85,7 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
         }
         if (monster.type === 'golden') {
           overlay.showMessage('¡Dorado! ¡A por él!', now);
+          mood.feel('amaze', now);
           playAppear();
         }
         continue;
@@ -89,6 +96,7 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
       announceTrick(monster, before, now);
       if (monster.isFleeing && !before.isFleeing) {
         overlay.showMessage('¡Se escapa!', now);
+        mood.feel('lean', now);
         playEscape();
       }
       if (monster.puff && !before.puff && isInFront) {
@@ -96,7 +104,10 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
         playSwell();
       }
       if (monster.spits > before.spits && isInFront) receiveSpit(monster, now);
-      else if (before.puff && !monster.puff && monster.spits === before.spits) overlay.showMessage('¡Ataque parado!', now);
+      else if (before.puff && !monster.puff && monster.spits === before.spits) {
+        overlay.showMessage('¡Ataque parado!', now);
+        mood.feel('relief', now);
+      }
     }
   }
 
@@ -185,6 +196,7 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
       if (monster.look === 'granny') slime.kiss(monster.spitColor);
       else slime.splat(monster.spitColor);
       playSlimed();
+      mood.feel('shake', performance.now());
       navigator.vibrate?.(200);
     });
   }
@@ -230,6 +242,11 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
       overlay.showMessage('¡Que viene el jefe!', now);
       playSwell();
     }
+
+    pet.show(mood.at(now, {
+      isThreatened: monsters.some((monster) => monster.puff && angleBetween(eye, monster) < IN_FRONT),
+      isBossComing: isWarned && elapsedMs() < BOSS_AT_MS,
+    }));
 
     const nearestFirst = [...monsters].sort((a, b) => angleBetween(eye, a) - angleBetween(eye, b));
     const [nearest] = nearestFirst;
@@ -281,11 +298,6 @@ function bannerFor({ monsters, boostMs }) {
   if (paint) return `¡Píntalo de ${PAINT_COLORS[paint].name.toLowerCase()}!`;
   return boostMs ? `¡Doble daño! ${seconds(boostMs)}` : undefined;
 }
-
-const cheerPet = () => element('pet').animate(
-  [{ transform: 'none' }, { transform: 'translateY(-40px) rotate(14deg)' }, { transform: 'none' }, { transform: 'translateY(-20px) rotate(-14deg)' }, { transform: 'none' }],
-  { duration: 700 },
-);
 
 function showLife(monster) {
   element('life-bar').hidden = !monster;

@@ -5,7 +5,7 @@ import { MONSTER_TYPES } from './monsters.js';
 import { forgetRecord } from './record.js';
 import { element } from './screens.js';
 import { playGiggle, playPrize, playTap } from './sound.js';
-import { COLLECTIONS, EDITIONS, SPECIES, hasEditions } from './species.js';
+import { COLLECTIONS, EDITIONS, SPECIES, collectionOf, hasEditions } from './species.js';
 import { COLLECTION_COINS, openWallet } from './wallet.js';
 import { weaponDrawing } from './weaponDrawing.js';
 import { WEAPONS } from './weapons.js';
@@ -46,10 +46,13 @@ function listItem(text) {
   return item;
 }
 
-/** What this phone has, wherever the page shows it. The pet waits in the menu, and watches the mission from a corner. */
+/** What this phone has, wherever the page shows it. The pet waits in the menu, watches the mission from a corner and celebrates the results. */
 export function renderBelongings() {
   const { pet } = wallet;
-  for (const place of document.querySelectorAll('[data-pet]')) place.innerHTML = pet ? monsterDrawing(SPECIES[pet].color, pet) : '';
+  for (const place of document.querySelectorAll('[data-pet]')) {
+    place.innerHTML = pet ? monsterDrawing(SPECIES[pet].color, pet) : '';
+    place.dataset.collection = collectionOf(pet);
+  }
   const known = Object.keys(SPECIES).filter((species) => wallet.album[species]).length;
   for (const place of document.querySelectorAll('[data-coins]')) place.textContent = `${wallet.coins} monedas`;
   for (const place of document.querySelectorAll('[data-album-count]')) place.textContent = `${known}/${Object.keys(SPECIES).length}`;

@@ -125,8 +125,8 @@ export const monsterDrawing = (color, costume, { hasCrown = false } = {}) => `
     ${BEHIND[costume] ?? ''}
     ${isRainbow(color) ? RAINBOW_FILL : ''}
     <g fill="${isRainbow(color) ? 'url(#rainbow)' : color}">${BODY[costume] ?? BALL}</g>
-    <g fill="#fff"><circle cx="-.4" cy="-.25" r=".34"/><circle cx=".4" cy="-.25" r=".34"/></g>
-    <g fill="${NIGHT}"><circle cx="-.33" cy="-.2" r=".16"/><circle cx=".34" cy="-.32" r=".16"/><path d="M-.42 .25Q0 .3 .42 .25Q.35 .75 0 .75Q-.35 .75-.42 .25Z"/></g>
+    <g class="eyes"><g fill="#fff"><circle cx="-.4" cy="-.25" r=".34"/><circle cx=".4" cy="-.25" r=".34"/></g><g fill="${NIGHT}"><circle cx="-.33" cy="-.2" r=".16"/><circle cx=".34" cy="-.32" r=".16"/></g></g>
+    <g class="mouth" fill="${NIGHT}"><path d="M-.42 .25Q0 .3 .42 .25Q.35 .75 0 .75Q-.35 .75-.42 .25Z"/></g>
     ${IN_FRONT[costume] ?? ''}
     ${hasCrown ? CROWN : ''}
   </svg>`;
