@@ -17,7 +17,8 @@
   </style>
 </head>
 <body>
-  <p><a href="/">Ir al juego</a></p>
+  <!-- The game opens this page in another tab, so going back to it is closing this one. -->
+  <p><a href="/" onclick="if (document.referrer.startsWith(location.origin)) window.close()">Ir al juego</a></p>
   <h1>Privacidad y aviso legal</h1>
   <p>Última actualización: 26 de diciembre de 2026.</p>
 
