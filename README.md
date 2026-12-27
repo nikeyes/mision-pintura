@@ -36,7 +36,7 @@ Los totales están en la consola de Firebase, en Realtime Database, dentro de `c
 ## Monstruos compartidos
 
 - Durante la cuenta atrás todos apuntan al mismo sitio, y esa dirección pasa a ser el frente en cada móvil (`src/eye.js`).
-- Los móviles solo comparten la hora de inicio y a qué monstruo ha dado cada disparo, y cuándo. Con eso, cada uno calcula la misma batalla (`src/battle.js`, `src/monsters.js`).
+- Los móviles solo comparten la hora de inicio y a qué monstruo ha dado cada disparo, cuándo y con qué color. Con eso, cada uno calcula la misma batalla (`src/battle.js`, `src/monsters.js`).
 - Se comparte la dirección, no el punto exacto de la habitación, así que hay que jugar juntos.
 
 ## Batalla de pintura
@@ -55,7 +55,7 @@ Los totales están en la consola de Firebase, en Realtime Database, dentro de `c
 - Las pistolas son distintas, no mejores: si se cambia una, hay que comprobar que siguen igualadas.
 - El álbum colecciona especies, algunas raras, y versiones gigantes y brillantes (`src/species.js`). Al completar las especies se gana la pistola Arcoíris, que no se vende.
 - Al tocar un monstruo del álbum se ve en 3D (`src/monsterViewer.js`) y se puede elegir de mascota.
-- En cada misión sale uno de los tres jefes (`src/monsters.js`). Los retos valen para todo el equipo y salen de tres en tres (`src/challenges.js`).
+- Cada misión dura 80 segundos y su jefe llega en el 40 (`src/battle.js`). Al principio sale uno de los tres primeros. Al vencerlos aparecen, de dos en dos, los que tienen truco: Reina Globo y Glotón, Trillizos (solo con amigos) y Tarta, Dormilón y Espejo (`src/bosses.js`). Lo elige el móvil que empieza la misión. Los retos valen para todo el equipo y salen de tres en tres (`src/challenges.js`).
 - Todo se guarda solo en cada móvil (`src/wallet.js`).
 
 ## Pantallas

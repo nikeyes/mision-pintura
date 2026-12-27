@@ -1,5 +1,5 @@
 import { activeChallenges } from './challenges.js';
-import { isBoss } from './monsters.js';
+import { MONSTER_TYPES, isBoss } from './monsters.js';
 import { SPECIES, speciesOf } from './species.js';
 import { WEAPONS } from './weapons.js';
 
@@ -13,8 +13,11 @@ export const PRIZE = 'rainbow';
 export const coinsFor = ({ defeated, isRecord }) =>
   defeated.length + (defeated.some(isBoss) ? BOSS_COINS : 0) + (isRecord ? RECORD_COINS : 0);
 
+/** Those that only come to a team are not necessary, so that a child alone can also win it. */
+const PRIZE_SPECIES = Object.keys(SPECIES).filter((species) => !MONSTER_TYPES[species]?.minPlayers);
+
 const beginning = () => (
-  { coins: 0, owned: ['classic'], weapon: 'classic', album: {}, editions: {}, challengesDone: [], pet: undefined });
+  { coins: 0, owned: ['classic'], weapon: 'classic', album: {}, editions: {}, challengesDone: [], pet: undefined, lastBoss: undefined });
 
 /**
  * The coins, blasters, album, challenges and pet of this phone. The album counts how many of each species its teams defeated,
@@ -38,7 +41,8 @@ export function openWallet(openStorage = () => localStorage) {
   }
 
   return Object.assign(wallet, {
-    finishMission({ defeated, isRecord }) {
+    finishMission({ defeated, isRecord, boss }) {
+      wallet.lastBoss = boss;
       const discovered = [...new Set(defeated.map(speciesOf))].filter((species) => !wallet.album[species]);
       const completed = activeChallenges(wallet.challengesDone).filter(({ isMet }) => isMet(defeated));
       const coins = coinsFor({ defeated, isRecord }) + completed.reduce((sum, { reward }) => sum + reward, 0);
@@ -51,7 +55,7 @@ export function openWallet(openStorage = () => localStorage) {
         wallet.editions[species] = [...known, edition];
         newEditions.push({ species, edition });
       }
-      const hasWonPrize = !wallet.owned.includes(PRIZE) && Object.keys(SPECIES).every((species) => wallet.album[species]);
+      const hasWonPrize = !wallet.owned.includes(PRIZE) && PRIZE_SPECIES.every((species) => wallet.album[species]);
       if (hasWonPrize) wallet.owned = [...wallet.owned, PRIZE];
       wallet.challengesDone = [...wallet.challengesDone, ...completed.map(({ id }) => id)];
       wallet.earn(coins);

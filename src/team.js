@@ -13,7 +13,7 @@ import { isRoundActive } from './round.js';
 import { clearError, element, showGame, showScreen } from './screens.js';
 import { playTap, playTick, playVictory } from './sound.js';
 import {
-  finishMission, nextChallenge, ownWeapon, renderAlbum, renderBelongings, renderPreparation, renderShop,
+  chooseBoss, finishMission, nextChallenge, ownWeapon, renderAlbum, renderBelongings, renderPreparation, renderShop,
 } from './rewards.js';
 import { WEAPONS } from './weapons.js';
 
@@ -119,7 +119,7 @@ function startRound(mode) {
 /** Only the phone that starts the round counts it, so a game with friends is one. */
 async function beginRound(mode) {
   const kind = kindOfRound(mode); // The player may leave the room while it starts.
-  await room.startRound(mode);
+  await room.startRound(mode, mode === 'monsters' ? chooseBoss(state.players.length) : undefined);
   countPlay(kind);
 }
 
@@ -221,19 +221,19 @@ function rememberHits() {
     if (player.round !== currentRound.startsAt) continue;
     const weapon = WEAPONS[player.weapon ?? 'classic'];
     currentRound.hits.set(player.uid, player.hits.map((hit) => ({
-      ...hit, shooter: numberOf(player), damage: weapon.damage, freezesMs: weapon.freezesMs,
+      ...hit, shooter: numberOf(player), damage: weapon.damage, freezesMs: weapon.freezesMs, color: weapon.isRainbow ? 'all' : hit.color,
     })));
   }
 }
 
 const sharedHits = () => [...currentRound.hits.values()].flat();
 
-function countDown({ mode, startsAt, playerCount }) {
+function countDown({ mode, startsAt, playerCount, boss }) {
   currentRound?.controls?.stop();
   const weapon = mode === 'duel' ? 'classic' : ownWeapon();
-  const thisRound = { mode, startsAt, playerCount, weapon, hits: new Map() };
+  const thisRound = { mode, startsAt, playerCount, boss, weapon, hits: new Map() };
   currentRound = thisRound;
-  room.enterRound({ mode, startsAt, playerCount, weapon });
+  room.enterRound({ mode, startsAt, playerCount, boss, weapon });
   showGame(mode);
   element('next-challenge').textContent = nextChallenge() ? `Reto: ${nextChallenge()}` : '';
   navigation.openRound('countdown');
@@ -255,17 +255,18 @@ function countDown({ mode, startsAt, playerCount }) {
 }
 
 function playMission() {
-  const { startsAt, playerCount, weapon } = currentRound;
+  const { startsAt, playerCount, boss, weapon } = currentRound;
   const elapsedMs = () => room.now() - startsAt;
   navigation.changeRound('playing');
   currentRound.controls = play.playRound({
     seed: startsAt,
+    boss,
     playerCount,
     color: paintOf(ownPlayer),
     weapon,
     elapsedMs,
     teamHits: sharedHits,
-    onHit: (hit) => room.addHit(hit),
+    onHit: (hit) => room.addHit({ ...hit, color: colorOf(ownPlayer) }),
     onTankTouched() {
       playTap();
       chooseColor(nextColor(colorOf(ownPlayer)));
@@ -273,7 +274,7 @@ function playMission() {
     onOver(defeated) {
       const previousRecord = saveRecord(defeated.length);
       const isRecord = defeated.length > previousRecord;
-      finishMission({ defeated, isRecord });
+      finishMission({ defeated, isRecord, boss });
       element('result').textContent = missionTitle(defeated.length, previousRecord);
       fillJar(element('jar'), { defeated, previousRecord });
       navigation.changeRound('results');

@@ -1,4 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
+import { MONSTER_TYPES } from '../src/monsters.js';
 import { SPECIES } from '../src/species.js';
 import { WEAPONS } from '../src/weapons.js';
 import { CHALLENGES } from '../src/challenges.js';
@@ -117,4 +118,11 @@ test('starts from zero again, also another day', () => {
   wallet.reset();
   expect(JSON.stringify(wallet)).toBe(beginning);
   expect(JSON.stringify(open())).toBe(beginning);
+});
+
+test('the prize does not need the bosses that only come to a team', () => {
+  const alone = Object.keys(SPECIES).filter((species) => species !== 'triplets');
+  const wallet = open();
+  const defeated = alone.map((species) => (MONSTER_TYPES[species] ? { type: species } : { type: 'small', look: species }));
+  expect(wallet.finishMission({ defeated, isRecord: false }).hasWonPrize).toBe(true);
 });

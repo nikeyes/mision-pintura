@@ -29,6 +29,9 @@
             "mode": {
               ".validate": "newData.isString() && newData.val().matches(/^(monsters|duel)$/)"
             },
+            "boss": {
+              ".validate": "newData.isString() && newData.val().matches(/^(boss|octopus|giantUnicorn|queen|glutton|triplets|cake|sleeper|mirror)$/)"
+            },
             "weapon": {
               ".validate": "newData.isString() && newData.val().matches(/^(classic|balloon|burst|shower|freezer|boomerang|rainbow)$/)"
             },
@@ -37,7 +40,7 @@
             },
             "hits": {
               "$time": {
-                ".validate": "$time.matches(/^t[0-9]{1,6}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() < 10000"
+                ".validate": "$time.matches(/^t[0-9]{1,6}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() < 50000"
               }
             },
             "$other": {

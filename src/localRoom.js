@@ -27,8 +27,8 @@ export function createLocalRoom() {
       player = { ...player, hits: [...player.hits, hit] };
       publish();
     },
-    async startRound(mode) {
-      round = { mode, startsAt: Date.now() + COUNTDOWN_MS, playerCount: 1 };
+    async startRound(mode, boss) {
+      round = { mode, boss, startsAt: Date.now() + COUNTDOWN_MS, playerCount: 1 };
       publish();
     },
     async leave() {

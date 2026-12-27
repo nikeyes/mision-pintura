@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { BOOST_MS, BOSS_AT_MS, BOSS_ID, ROUND_MS, battleAt } from '../src/battle.js';
+import { BOOST_MS, BOSS_AT_MS, ROUND_MS, battleAt } from '../src/battle.js';
+import { BOSS_ID } from '../src/bosses.js';
 import { MONSTER_TYPES, isBoss } from '../src/monsters.js';
 import { RARE_LOOKS } from '../src/species.js';
 
 const DEGREE = Math.PI / 180;
+const BOSSES = Object.keys(MONSTER_TYPES).filter((type) => isBoss({ type }));
 const SEED = 1_800_000_000_123;
-const battle = (elapsedMs, { hits = [], playerCount = 1, seed = SEED } = {}) => battleAt({ seed, playerCount, hits, elapsedMs });
+const battle = (elapsedMs, { hits = [], playerCount = 1, seed = SEED, boss = 'boss' } = {}) => battleAt({ seed, boss, playerCount, hits, elapsedMs });
 
 /** Shoots all the time at a monster that `choose` picks, and calls `watch` after every step. */
-function play({ playerCount = 1, seed = SEED, until = ROUND_MS, choose = (monsters) => monsters[0], watch = () => {} }) {
+function play({ playerCount = 1, seed = SEED, boss = 'boss', until = ROUND_MS, choose = (monsters) => monsters[0], watch = () => {} }) {
   const hits = [];
   for (let at = 0; at < until; at += 300) {
-    const now = battle(at, { hits, playerCount, seed });
+    const now = battle(at, { hits, playerCount, seed, boss });
     watch(now, at);
     const target = choose(now.monsters.filter(({ canBeHit }) => canBeHit));
     if (target) hits.push({ target: target.id, at });
@@ -76,8 +78,7 @@ describe('battle', () => {
   it('has a boss that lets out from 1 to 5 monsters when it has lost half its life', () => {
     const counts = new Set();
     for (let seed = SEED; seed < SEED + 60; seed += 1) {
-      const { type } = battle(BOSS_AT_MS + 1, { seed }).monsters.find(isBoss);
-      const shots = Array.from({ length: MONSTER_TYPES[type].lifePerPlayer / 2 }, (_, shot) => ({ target: BOSS_ID, at: BOSS_AT_MS + 1000 + shot * 300 }));
+      const shots = Array.from({ length: MONSTER_TYPES.boss.lifePerPlayer / 2 }, (_, shot) => ({ target: BOSS_ID, at: BOSS_AT_MS + 1000 + shot * 300 }));
       const halfAt = shots.at(-1).at;
       const known = new Set(battle(halfAt - 1, { hits: shots.slice(0, -1), seed }).monsters.map(({ id }) => id));
       const letOut = battle(halfAt + 1000, { hits: shots, seed }).monsters.filter(({ id }) => !known.has(id));
@@ -86,9 +87,8 @@ describe('battle', () => {
     expect([...counts].sort()).toEqual([1, 2, 3, 4, 5]);
   });
 
-  it('has three different bosses', () => {
-    const bosses = [0, 1, 2].map((later) => battle(BOSS_AT_MS + 1, { seed: SEED + later }).monsters.find(isBoss).type);
-    expect(new Set(bosses).size).toBe(3);
+  it.each(BOSSES)('has the boss that was chosen: %s', (boss) => {
+    expect(battle(BOSS_AT_MS + 1, { boss }).monsters.find(isBoss).type).toBe(boss);
   });
 
   it('can be won, and then more monsters come', () => {
@@ -100,8 +100,8 @@ describe('battle', () => {
   });
 
   it('never makes children look at the floor or the ceiling', () => {
-    for (let seed = SEED; seed < SEED + 10; seed += 1) {
-      play({ seed, playerCount: 4, watch({ monsters }) {
+    for (const [index, boss] of [...BOSSES, ...BOSSES].entries()) {
+      play({ seed: SEED + index, boss, playerCount: 4, watch({ monsters }) {
         for (const { pitch } of monsters) {
           expect(pitch).toBeGreaterThan(-20 * DEGREE);
           expect(pitch).toBeLessThan(45 * DEGREE);
@@ -113,7 +113,7 @@ describe('battle', () => {
 
 describe('golden monster', () => {
   const isGolden = ({ type }) => type === 'golden';
-  const golden = (elapsedMs, options = {}) => battleAt({ seed: SEED, playerCount: 1, hits: [], elapsedMs, ...options });
+  const golden = (elapsedMs, options = {}) => battleAt({ seed: SEED, boss: 'boss', playerCount: 1, hits: [], elapsedMs, ...options });
   const times = Array.from({ length: ROUND_MS / 100 }, (_, index) => index * 100).filter((at) => golden(at).monsters.some(isGolden));
   const caughtAt = times[0] + 1000;
   const [{ id }] = golden(caughtAt).monsters.filter(isGolden);
@@ -136,15 +136,15 @@ describe('golden monster', () => {
 });
 
 describe('rare monsters', () => {
-  it('are few, but all of them exist', () => {
+  it('are fewer than the ordinary ones, but all of them exist', () => {
     const found = [];
     for (let seed = SEED; seed < SEED + 1500; seed += 1) {
-      found.push(...battleAt({ seed, playerCount: 4, hits: [], elapsedMs: 20_000 }).monsters.map(({ look }) => look));
+      found.push(...battleAt({ seed, boss: 'boss', playerCount: 4, hits: [], elapsedMs: 20_000 }).monsters.map(({ look }) => look));
     }
     const rare = found.filter(Boolean);
     expect(new Set(rare)).toEqual(new Set(Object.keys(RARE_LOOKS)));
-    expect(rare.length / found.length).toBeGreaterThan(0.02);
-    expect(rare.length / found.length).toBeLessThan(0.14);
+    expect(rare.length / found.length).toBeGreaterThan(0.25);
+    expect(rare.length / found.length).toBeLessThan(0.5);
   });
 
   it('may be giant or shiny, like the ordinary ones, but the boss and the golden one are not', () => {
@@ -169,5 +169,51 @@ describe('rare monsters', () => {
     const part = hidden.filter(Boolean).length / hidden.length;
     expect(part).toBeGreaterThan(0.15);
     expect(part).toBeLessThan(0.5);
+  });
+});
+
+describe('monsters with a trick', () => {
+  const START = 1000;
+  /** The first monster of a mission where it has that look. */
+  const withLook = (look) => {
+    const seed = Array.from({ length: 20_000 }, (_, index) => SEED + index).find((one) => battle(START, { seed: one }).monsters[0].look === look);
+    const at = (elapsedMs, hits = []) => battle(elapsedMs, { seed, hits });
+    return { at, id: at(START).monsters[0].id };
+  };
+  const shots = (target, count, start = START) => Array.from({ length: count }, (_, shot) => ({ target, at: start + shot * 10 }));
+  const find = ({ monsters }, id) => monsters.find((monster) => monster.id === id);
+
+  it('the inflatable one swells with each hit', () => {
+    const { at, id } = withLook('inflatable');
+    expect(find(at(START + 100, shots(id, 3)), id).radius).toBeGreaterThan(find(at(START + 100), id).radius * 1.4);
+  });
+
+  it.each(['turtle', 'vampire'])('nothing hurts the %s while it is closed', (look) => {
+    const { at, id } = withLook(look);
+    const closedAt = Array.from({ length: 60 }, (_, index) => START + index * 100).find((time) => find(at(time), id).isClosed);
+    expect(find(at(closedAt + 200, shots(id, 9, closedAt)), id)).toMatchObject({ life: 1, canBeHit: false });
+  });
+
+  it('the wizard disappears and comes back in another place', () => {
+    const { at, id } = withLook('wizard');
+    const hits = shots(id, 2);
+    const [before, during, after] = [START, START + 800, START + 1700].map((time) => find(at(time, hits), id));
+    expect(during.radius).toBeLessThan(before.radius / 4);
+    expect(Math.abs(after.yaw - before.yaw)).toBeGreaterThan(60 * DEGREE);
+  });
+
+  it('the twins must fall together', () => {
+    const { at, id } = withLook('twins');
+    const alone = shots(id, 3);
+    expect(at(START + 5000, alone).defeated).toEqual([]);
+    expect(at(START + 200, [...alone, ...shots(id + 1, 3, START + 100)]).defeated.map(({ look }) => look)).toEqual(['twins', 'twins']);
+  });
+
+  it('the phoenix comes back once', () => {
+    const { at, id } = withLook('phoenix');
+    const falling = shots(id, 3);
+    expect(find(at(START + 1000, falling), id).isDown).toBe(true);
+    expect(find(at(START + 2100, falling), id)).toMatchObject({ isDown: false, life: 0.5 });
+    expect(at(START + 2200, [...falling, ...shots(id, 2, START + 2100)]).defeated).toHaveLength(1);
   });
 });

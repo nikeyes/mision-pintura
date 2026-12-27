@@ -1,5 +1,7 @@
+import { nextBoss } from './bosses.js';
 import { activeChallenges } from './challenges.js';
 import { monsterDrawing } from './monsterDrawing.js';
+import { MONSTER_TYPES } from './monsters.js';
 import { forgetRecord } from './record.js';
 import { element } from './screens.js';
 import { playGiggle, playPrize, playTap } from './sound.js';
@@ -11,6 +13,8 @@ import { WEAPONS } from './weapons.js';
 const wallet = openWallet();
 
 export const ownWeapon = () => wallet.weapon;
+
+export const chooseBoss = (playerCount) => nextBoss({ ...wallet, playerCount });
 
 export function startFromZero() {
   wallet.reset();
@@ -87,7 +91,7 @@ export function renderAlbum(openMonster) {
     card.className = 'card';
     card.disabled = !count;
     const stars = '★'.repeat(wallet.editions[key]?.length ?? 0);
-    card.innerHTML = `${monsterDrawing(count ? color : '#4a3f86', key)}<strong>${count ? name : '¿?'}</strong><small>${count ? `x${count} <b>${stars}</b>` : ''}</small>`;
+    card.innerHTML = `${monsterDrawing(count ? color : '#4a3f86', key)}<strong>${count ? name : '¿?'}</strong><small>${count ? `x${count} <b>${stars}</b>` : MONSTER_TYPES[key]?.minPlayers ? 'Con amigos' : ''}</small>`;
     card.addEventListener('click', () => {
       playTap();
       openMonster();

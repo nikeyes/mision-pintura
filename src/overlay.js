@@ -1,6 +1,8 @@
 const MESSAGE_MS = 1300;
 // Below the life bar, also when the phone is on its side.
 const HIGHEST_MESSAGE = 128;
+const TEXT_PIXELS = 32;
+const TEXT_MARGIN = 16;
 const ARROW_DISTANCE = 110;
 const BANNER_DISTANCE = 80;
 const CYAN = '#5ffbff';
@@ -106,7 +108,10 @@ export class Overlay {
   #drawText(text, { x, y }, opacity, color = CYAN) {
     const context = this.#context;
     context.globalAlpha = opacity;
-    context.font = '32px Audiowide, system-ui, sans-serif';
+    const setSize = (pixels) => { context.font = `${pixels}px Audiowide, system-ui, sans-serif`; };
+    setSize(TEXT_PIXELS);
+    // A long text is written smaller, so that all of it is seen.
+    setSize(TEXT_PIXELS * Math.min(1, (window.innerWidth - 2 * TEXT_MARGIN) / context.measureText(text).width));
     context.textAlign = 'center';
     context.lineJoin = 'round';
     context.lineWidth = 8;
