@@ -78,6 +78,15 @@ describe('rooms', () => {
     expect(anaState.round).toMatchObject({ playerCount: 2, mode: 'duel' });
   });
 
+  it('tells only the player who starts a round which one it is', async () => {
+    const ana = await createRoom(await device());
+    const leo = await joinRoom(await device(), ana.code);
+    const state = latestState(leo);
+    const startsAt = await ana.startRound('monsters');
+    await vi.waitFor(() => expect(state.round?.startsAt).toBe(startsAt));
+    expect(await leo.startRound('monsters')).toBeUndefined();
+  });
+
   it.each(Object.keys(MONSTER_TYPES).filter((type) => isBoss({ type })))('brings the same boss to everybody: %s', async (boss) => {
     const ana = await createRoom(await device());
     const state = latestState(await joinRoom(await device(), ana.code));
