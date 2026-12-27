@@ -3,7 +3,7 @@
     "counts": {
       "$day": {
         "$kind": {
-          ".write": "$day.matches(/^20[0-9]{2}-[01][0-9]-[0-3][0-9]$/) && $kind.matches(/^(opened|solo|friends|duel)$/) && newData.isNumber() && ((!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1)"
+          ".write": "$day.matches(/^20[0-9]{2}-[01][0-9]-[0-3][0-9]$/) && $kind.matches(/^(opened|(solo|friends|duel)(-finished)?)$/) && newData.isNumber() && ((!data.exists() && newData.val() === 1) || newData.val() === data.val() + 1)"
         }
       }
     },

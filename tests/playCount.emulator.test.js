@@ -25,6 +25,13 @@ it('adds up what is played each day', async () => {
   });
 });
 
+it('adds up what is played until the end', async () => {
+  for (const kind of ['solo-finished', 'friends-finished', 'duel-finished']) expect((await count(kind)).ok).toBe(true);
+  expect(await read('counts', asOwner)).toEqual({
+    '2026-12-27': { 'solo-finished': 1, 'friends-finished': 1, 'duel-finished': 1 },
+  });
+});
+
 it('does not tell the players the counts', async () => {
   const response = await count('solo');
   expect(await response.text()).toBe('');
@@ -39,6 +46,7 @@ it('only lets anybody add one', async () => {
     write('2026-12-27/solo', null, 'DELETE'),
     write('2026-12-27/duel', 2),
     write('2026-12-27/other', 1),
+    write('2026-12-27/opened-finished', 1),
     write('someday/solo', 1),
     write('2026-12-27', { solo: 2 }),
   ]);

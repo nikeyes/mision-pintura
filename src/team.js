@@ -31,6 +31,8 @@ let state;
 let ownPlayer;
 // The latest round: { mode, startsAt, playerCount, hits, controls }. The hits are `{ shooter, target, at }`, by player.
 let currentRound;
+// The latest round this phone started: { startsAt, kind }.
+let ownRound;
 
 export const navigation = createNavigation({
   history,
@@ -116,11 +118,18 @@ function startRound(mode) {
   return beginRound(mode);
 }
 
-/** Only the phone that starts the round counts it, so a game with friends is one. */
+/** Only the phone that starts the round counts it, here and in `showResults`, so a game with friends is one. */
 async function beginRound(mode) {
   const kind = kindOfRound(mode); // The player may leave the room while it starts.
-  await room.startRound(mode, mode === 'monsters' ? chooseBoss(state.players.length) : undefined);
+  const startsAt = await room.startRound(mode, mode === 'monsters' ? chooseBoss(state.players.length) : undefined);
+  if (!startsAt) return;
+  ownRound = { startsAt, kind };
   countPlay(kind);
+}
+
+function showResults() {
+  navigation.changeRound('results');
+  if (currentRound.startsAt === ownRound?.startsAt) countPlay(`${ownRound.kind}-finished`);
 }
 
 function kindOfRound(mode) {
@@ -277,7 +286,7 @@ function playMission() {
       finishMission({ defeated, isRecord, boss });
       element('result').textContent = missionTitle(defeated.length, previousRecord);
       fillJar(element('jar'), { defeated, previousRecord });
-      navigation.changeRound('results');
+      showResults();
     },
   });
 }
@@ -304,7 +313,7 @@ function fightDuel() {
       element('ranking').replaceChildren(...[{ ...me, name: 'Tú', result: mine }, { ...them, name: 'Tu rival', result: theirs }]
         .sort((a) => (a.result === winner ? -1 : 0))
         .map(rankingRow));
-      navigation.changeRound('results');
+      showResults();
     },
   });
 }

@@ -30,6 +30,7 @@ export function createLocalRoom() {
     async startRound(mode, boss) {
       round = { mode, boss, startsAt: Date.now() + COUNTDOWN_MS, playerCount: 1 };
       publish();
+      return round.startsAt;
     },
     async leave() {
       notify = () => {};

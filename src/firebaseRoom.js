@@ -131,10 +131,13 @@ async function enterRoom({ auth, database }, code) {
     update,
     enterRound,
     addHit,
+    /** Gives back when it starts, or nothing when a friend has already started one. */
     async startRound(mode, boss) {
       const players = Object.values((await get(at('players'))).val());
       if (isRoundActive(latestRound(players), now())) return;
-      enterRound({ startsAt: Math.round(now() + COUNTDOWN_MS), playerCount: players.length, mode, boss });
+      const startsAt = Math.round(now() + COUNTDOWN_MS);
+      enterRound({ startsAt, playerCount: players.length, mode, boss });
+      return startsAt;
     },
     async leave() {
       stops.forEach((stop) => stop());

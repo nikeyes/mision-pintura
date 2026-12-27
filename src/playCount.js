@@ -1,6 +1,9 @@
 const { databaseURL, projectId } = JSON.parse(import.meta.env.VITE_FIREBASE_CONFIG || '{}');
 
-/** Adds one to today's count of `kind`: 'opened', 'solo', 'friends' or 'duel'. Nothing tells who played. */
+/**
+ * Adds one to today's count of `kind`: 'opened', or 'solo', 'friends' and 'duel' when they start and,
+ * with '-finished', when they reach the results. Nothing tells who played.
+ */
 export function countPlay(kind) {
   // Trying the game while developing does not count.
   if (location.hostname !== `${projectId}.web.app`) return;
