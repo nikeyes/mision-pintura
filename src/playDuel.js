@@ -3,7 +3,7 @@ import { loadOnce } from './loadOnce.js';
 import { IMAGE_SIDE } from './people.js';
 import { createPersonFinder } from './personFinder.js';
 import { element } from './screens.js';
-import { playBurst, playPuff, playSplat, playVictory } from './sound.js';
+import { playAppear, playBurst, playPrize, playSlimed } from './sound.js';
 import {
   crosshair, enterStage, firePaint, isOnStage, leaveStage, overlay, scene, slime, squareInCrosshair, stageSize, turnEye,
 } from './stage.js';
@@ -55,7 +55,7 @@ export function playDuel({ me, rival, elapsedMs, hits, onHit, onOver }) {
     if (theirs.timesHit > shown.theirs.timesHit) {
       const isEliminated = mine.eliminations > shown.mine.eliminations;
       overlay.showMessage(isEliminated ? '¡Eliminado!' : '¡Le has dado!', now);
-      if (isEliminated) playVictory();
+      if (isEliminated) playPrize();
     }
     if (mine.timesHit > shown.mine.timesHit) {
       navigator.vibrate?.(mine.isOut ? 600 : 200);
@@ -63,13 +63,13 @@ export function playDuel({ me, rival, elapsedMs, hits, onHit, onOver }) {
       else {
         overlay.showMessage('¡Te han dado!', now);
         slime.stain(rival.color);
-        playSplat();
+        playSlimed();
       }
     }
     if (shown.mine.isOut && !mine.isOut) {
       slime.clear();
       overlay.showMessage('¡Has vuelto!', now);
-      playPuff();
+      playAppear();
     }
   }
 

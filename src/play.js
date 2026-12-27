@@ -1,7 +1,7 @@
 import { ROUND_MS, battleAt } from './battle.js';
 import { angleBetween, isAimedAt, isBoss } from './monsters.js';
 import { element } from './screens.js';
-import { playBurst, playEscape, playPuff, playRoar, playSpit, playSplat, playVictory } from './sound.js';
+import { playAppear, playBoss, playBurst, playEscape, playPrize, playSlimed, playSpit, playSwell, playVictory } from './sound.js';
 import { EDITIONS, SPECIES, speciesOf } from './species.js';
 import { WEAPONS } from './weapons.js';
 import { blasterCharge, crosshair, enterStage, firePaint, leaveStage, overlay, paintAgain, scene, slime, turnEye } from './stage.js';
@@ -36,7 +36,8 @@ export function playRound({ seed, playerCount, color, weapon, elapsedMs, teamHit
       overlay.showMessage(isBoss(monster) ? '¡Jefe vencido!' : '+1', now);
       playBurst();
       cheerPet();
-      if (isBoss(monster) || monster.type === 'golden') playVictory();
+      if (isBoss(monster)) playVictory();
+      if (monster.type === 'golden') playPrize();
     }
     for (const monster of monsters) {
       const before = shown.monsters.find(({ id }) => id === monster.id);
@@ -45,15 +46,15 @@ export function playRound({ seed, playerCount, color, weapon, elapsedMs, teamHit
         const { name } = SPECIES[speciesOf(monster)];
         if (isBoss(monster)) {
           overlay.showMessage(`¡${name}!`, now);
-          playRoar();
+          playBoss();
         }
         if (monster.look || monster.edition) {
           overlay.showMessage(monster.edition ? `¡${name} ${EDITIONS[monster.edition].name.toLowerCase()}!` : `¡${name}!`, now);
-          playEscape();
+          playAppear();
         }
         if (monster.type === 'golden') {
           overlay.showMessage('¡Dorado! ¡A por él!', now);
-          playEscape();
+          playAppear();
         }
         continue;
       }
@@ -64,7 +65,7 @@ export function playRound({ seed, playerCount, color, weapon, elapsedMs, teamHit
       }
       if (monster.puff && !before.puff && isInFront) {
         overlay.showMessage('¡Va a escupir!', now);
-        playPuff();
+        playSwell();
       }
       if (monster.spits > before.spits && isInFront) receiveSpit(monster, now);
       else if (before.puff && !monster.puff && monster.spits === before.spits) overlay.showMessage('¡Ataque parado!', now);
@@ -75,7 +76,7 @@ export function playRound({ seed, playerCount, color, weapon, elapsedMs, teamHit
     playSpit();
     scene.spit(monster, now, () => {
       slime.splat(monster.color);
-      playSplat();
+      playSlimed();
       navigator.vibrate?.(200);
     });
   }

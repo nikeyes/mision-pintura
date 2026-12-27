@@ -1,7 +1,7 @@
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { MonsterModel } from './monsterModel.js';
 import { element } from './screens.js';
-import { playPop } from './sound.js';
+import { playGiggle } from './sound.js';
 import { EDITIONS, bodyOf } from './species.js';
 import { lightUp } from './studioLight.js';
 
@@ -73,7 +73,7 @@ for (const end of ['pointerup', 'pointercancel']) {
     if (isDragging && dragged < TAP_PIXELS && model) {
       hiccupAt = performance.now();
       model.hurt(hiccupAt);
-      playPop();
+      playGiggle();
     }
     isDragging = false;
   });

@@ -18,7 +18,7 @@ El texto para los jugadores está en `public/legal.html`. Si cambia lo que se gu
 
 - Las imágenes de la cámara ni se envían ni se guardan. En la batalla de pintura, el propio móvil las analiza para saber si hay una persona en la mira, pero no quién es.
 - Una sala son solo sus jugadores: color, aciertos y si están listos desaparecen de Firebase cuando salen o se desconectan.
-- El récord, las monedas, las pistolas, el álbum, la mascota y los retos se guardan solo en cada móvil. El récord es el mejor resultado de los equipos en los que ha jugado.
+- El récord, las monedas, las pistolas, el álbum, la mascota, los retos y si la música está quitada se guardan solo en cada móvil. El récord es el mejor resultado de los equipos en los que ha jugado.
 - El usuario anónimo se borra al pulsar «Salir». Si se cierra el navegador sin salir, queda un identificador aleatorio con sus fechas.
 - La cabecera `Content-Security-Policy` de `firebase.json` solo permite conectar con la propia web y con Firebase.
 
@@ -57,6 +57,16 @@ También se publica solo al subir cambios a `main`, si pasan los tests (`.github
 
 - El botón «atrás» del navegador vuelve a la pantalla anterior, y durante la partida hay que pulsarlo dos veces (`src/navigation.js`).
 - La tienda y el álbum se abren desde el inicio, sin cámara ni sala.
+
+## Sonidos
+
+- Son grabaciones CC0 (dominio público). Autor, enlace y cambios de cada una en `src/sounds/CREDITS.md`.
+- Para añadir una versión de un sonido basta con dejar otro archivo numerado (`shot-4.mp3`): el juego las alterna (`src/sound.js`).
+
+## Música
+
+- Se compone mientras suena, sin ningún archivo (`src/musicComposer.js`, `src/music.js`).
+- Solo suena en los menús. En las salas y en la partida no, porque varios móviles juntos no irían a la vez.
 
 ## Licencia
 

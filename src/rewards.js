@@ -2,7 +2,7 @@ import { activeChallenges } from './challenges.js';
 import { monsterDrawing } from './monsterDrawing.js';
 import { forgetRecord } from './record.js';
 import { element } from './screens.js';
-import { playPop, playVictory } from './sound.js';
+import { playGiggle, playPrize, playTap } from './sound.js';
 import { EDITIONS, SPECIES, hasEditions } from './species.js';
 import { openWallet } from './wallet.js';
 import { weaponDrawing } from './weaponDrawing.js';
@@ -64,7 +64,7 @@ export function renderShop() {
     button.addEventListener('click', () => {
       if (isOwned) wallet.choose(weapon);
       else wallet.buy(weapon);
-      (isOwned ? playPop : playVictory)();
+      (isOwned ? playTap : playPrize)();
       renderShop();
     });
     return button;
@@ -89,7 +89,7 @@ export function renderAlbum(openMonster) {
     const stars = '★'.repeat(wallet.editions[key]?.length ?? 0);
     card.innerHTML = `${monsterDrawing(count ? color : '#4a3f86', key)}<strong>${count ? name : '¿?'}</strong><small>${count ? `x${count} <b>${stars}</b>` : ''}</small>`;
     card.addEventListener('click', () => {
-      playPop();
+      playTap();
       openMonster();
       showMonster(key);
     });
@@ -117,7 +117,7 @@ async function showMonster(species, edition) {
   petButton.onclick = () => {
     wallet.choosePet(species);
     renderBelongings();
-    playVictory();
+    playGiggle();
     showMonster(species, edition);
   };
   const { viewMonster } = await import('./monsterViewer.js');

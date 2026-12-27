@@ -67,6 +67,7 @@ body:is([data-screen="menu"], [data-screen="friends"], [data-screen="lobby"], [d
 
 .pair { display: flex; align-items: center; gap: 12px; width: 100%; }
 .pair > * { flex: 1; }
+.pair > .link { padding-inline: 0; }
 #earned { font: 24px var(--display); color: var(--gold); }
 button small { display: block; font: 14px system-ui, sans-serif; }
 h2 [data-coins] { display: block; margin-top: 4px; color: var(--gold); }

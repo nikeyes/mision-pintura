@@ -1,39 +1,68 @@
-let audio;
+import { loadOnce } from './loadOnce.js';
 
-// Mobile browsers only allow sound that is unlocked from a tap.
+// The recordings of a sound share its name, like `shot-1.mp3` and `shot-2.mp3`. MP3 plays on every phone.
+// The files already have the right volume, low enough to sound several at once.
+const FILES = import.meta.glob('./sounds/*.mp3', { eager: true, query: '?url', import: 'default' });
+const PITCH_CHANGE = 0.06;
+
+let audio;
+const pickers = {};
+
+/** Mobile browsers only allow sound that is unlocked from a tap. Returns the AudioContext. */
 export function unlockSound() {
-  audio ??= new AudioContext();
+  if (!audio) {
+    audio = new AudioContext();
+    document.addEventListener('visibilitychange', () => (document.hidden ? audio.suspend() : audio.resume()));
+  }
   audio.resume();
+  loadSounds().catch(console.error);
+  return audio;
 }
 
-export const playPop = () => sweep({ type: 'sine', from: 280, to: 720, seconds: 0.09, volume: 0.3 });
-export const playSplat = () => sweep({ type: 'triangle', from: 520, to: 90, seconds: 0.22, volume: 0.35 });
-export const playEscape = () => {
-  sweep({ type: 'sawtooth', from: 500, to: 900, seconds: 0.25, volume: 0.12 });
-  setTimeout(sweep, 200, { type: 'sine', from: 1400, to: 300, seconds: 1.2, volume: 0.3 });
-};
-export const playPuff = () => sweep({ type: 'sine', from: 150, to: 600, seconds: 1.3, volume: 0.3 });
-export const playSpit = () => sweep({ type: 'sawtooth', from: 700, to: 120, seconds: 0.3, volume: 0.2 });
-export const playRoar = () => sweep({ type: 'sawtooth', from: 160, to: 45, seconds: 1.2, volume: 0.3 });
-export const playBurst = () => {
-  sweep({ type: 'sine', from: 200, to: 900, seconds: 0.2, volume: 0.3 });
-  setTimeout(sweep, 200, { type: 'triangle', from: 400, to: 40, seconds: 0.4, volume: 0.5 });
-  setTimeout(sweep, 300, { type: 'square', from: 784, to: 1047, seconds: 0.2, volume: 0.1 });
-};
-export const playVictory = () =>
-  [523, 659, 784, 1047].forEach((note, index) =>
-    setTimeout(sweep, index * 90, { type: 'square', from: note, to: note, seconds: 0.2, volume: 0.12 }));
+export const playShot = () => play('shot', changedPitch());
+export const playHit = () => play('hit', changedPitch());
+export const playSlimed = () => play('slimed', changedPitch());
+export const playSwell = () => play('swell', changedPitch());
+export const playSpit = () => play('spit', changedPitch());
+export const playEscape = () => play('escape', changedPitch());
+export const playBoss = () => play('boss', changedPitch());
+export const playBurst = () => play('burst', changedPitch());
+export const playGiggle = () => play('giggle', changedPitch());
+export const playLanding = () => play('landing', changedPitch());
+export const playTick = () => play('tick');
+export const playTap = () => play('tap');
+export const playAppear = () => play('appear');
+export const playPrize = () => play('prize');
+export const playVictory = () => play('victory');
 
-function sweep({ type, from, to, seconds, volume }) {
-  const now = audio.currentTime;
-  const oscillator = audio.createOscillator();
-  const gain = audio.createGain();
-  oscillator.type = type;
-  oscillator.frequency.setValueAtTime(from, now);
-  oscillator.frequency.exponentialRampToValueAtTime(to, now + seconds);
-  gain.gain.setValueAtTime(volume, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + seconds);
-  oscillator.connect(gain).connect(audio.destination);
-  oscillator.start(now);
-  oscillator.stop(now + seconds);
+const loadSounds = loadOnce(async () => {
+  const recordings = await Promise.all(Object.entries(FILES).map(async ([path, url]) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${path}: ${response.status}`);
+    return { name: path.match(/([a-z]+)(-\d+)?\.mp3$/)[1], buffer: await audio.decodeAudioData(await response.arrayBuffer()) };
+  }));
+  for (const { name } of recordings) {
+    pickers[name] = createPicker(recordings.filter((recording) => recording.name === name).map(({ buffer }) => buffer));
+  }
+});
+
+function play(name, playbackRate = 1) {
+  // Sounds started while the phone has the audio paused would all come out together later.
+  if (!pickers[name] || audio.state !== 'running') return;
+  const source = new AudioBufferSourceNode(audio, { buffer: pickers[name](), playbackRate });
+  source.connect(audio.destination);
+  source.start();
+}
+
+/** A bit higher or lower each time, so that a sound heard many times tires less. */
+const changedPitch = () => 1 + (Math.random() * 2 - 1) * PITCH_CHANGE;
+
+/** Picks at random, but never the same option twice in a row if there are more. */
+export function createPicker(options) {
+  let last;
+  return () => {
+    const others = options.length > 1 ? options.filter((option) => option !== last) : options;
+    last = others[Math.floor(Math.random() * others.length)];
+    return last;
+  };
 }
