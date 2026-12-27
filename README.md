@@ -47,6 +47,19 @@ Los totales están en la consola de Firebase, en Realtime Database, dentro de `c
 - Para usar varios núcleos, la página necesita las cabeceras `Cross-Origin-*` de `firebase.json`.
 - Los móviles comparten a quién ha dado cada disparo y cuándo, y cada uno calcula el mismo resultado (`src/duel.js`).
 
+## Duelo láser
+
+Modo aparte para dos jugadores mayores, sin monstruos ni monedas. Se abre añadiendo `?laser` a la dirección.
+
+- Tiene su propia página (`laser.html`) y su propio código (`src/laser/`). Del otro juego solo usa las salas, la navegación, la búsqueda de personas y utilidades generales.
+- Viaja por las salas como una batalla de pintura (`duel`), así que no necesita reglas nuevas en la base de datos. Cada acierto es un número con el rival, el arma y si fue a la cabeza (`src/laser/weapons.js`).
+- Los dos móviles deben entrar con `?laser`: el otro modo no entiende esos aciertos.
+- Quien abate al rival gana la ronda y un punto. Si se acaba el tiempo, el punto es de quien haya hecho más daño; si empatan, decide el siguiente impacto (`src/laser/match.js`).
+- Quien crea el duelo elige los puntos para ganar y el tiempo por ronda (`src/laser/settings.js`). Viajan como un acierto en el instante 0.
+- Cada jugador ve solo su propia vida y su escudo, nunca los del rival. Lo único que se nota es cuándo se le rompe el escudo.
+- Entre rondas hay 8 segundos para separarse y cambiar de arma, y los dos empiezan completos. Dentro de una ronda solo vuelve el escudo, tras 5 segundos sin recibir.
+- Si alguien sale del duelo, o pierde la conexión más de 10 segundos, gana quien se queda.
+
 ## Monedas, pistolas, álbum y retos
 
 - Vencer monstruos da monedas para comprar pistolas en la tienda (`src/weapons.js`). Un monstruo dorado dobla el daño de todos durante unos segundos.
