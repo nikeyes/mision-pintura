@@ -10,7 +10,8 @@ import { createDrift } from './handMotion.js';
 import { FULL_HEALTH, FULL_SHIELD, matchAt } from './match.js';
 import { blocks, renderScoreboard } from './scoreboard.js';
 import {
-  playCritical, playDown, playEmpty, playHit, playHurt, playKill, playReady, playReload, playShieldBreak, playShot, playStart, playTick,
+  playCritical, playDown, playEmpty, playHit, playHurt, playKill, playLowShot, playReady, playReload, playRunOut, playShieldBreak,
+  playShot, playStart, playTick,
 } from './sound.js';
 import { WEAPONS, createMagazine } from './weapons.js';
 
@@ -91,8 +92,17 @@ export function startFight({ me, rival, settings, ownWeapon, elapsedMs, hits, is
     gun.shoot(now, { isHit });
     aimLayer.shake(now);
     playShot(weapon);
-    if (magazine.at(now).reloading !== undefined) playReload();
-    if (!isHit) return;
+    if (isHit) land(now);
+    const { left, isLow } = magazine.at(now);
+    if (isLow) playLowShot(left);
+    if (left > 0) return;
+    playRunOut();
+    playReload();
+    // After the one of the hit, because a new vibration replaces the last one.
+    navigator.vibrate?.([45, 35, 45]);
+  }
+
+  function land(now) {
     const isCritical = isOnHead(person);
     shots.landed += 1;
     aimLayer.markHit({ damage: WEAPONS[weapon][isCritical ? 'critical' : 'damage'], isCritical }, now);
@@ -172,7 +182,8 @@ export function startFight({ me, rival, settings, ownWeapon, elapsedMs, hits, is
     announceChanges(match);
     shown = { ...match, startedRound: phase === 'fight' ? match.round : shown.startedRound };
     if (isPressed && phase === 'fight' && WEAPONS[weapon].isAutomatic) shoot();
-    const { left, reloading } = magazine.at(now);
+    const { left, isLow, reloading } = magazine.at(now);
+    const { shots: capacity } = WEAPONS[weapon];
     const isFighting = phase === 'fight';
     const drift = driftAfter((now - lastFrameAt) / 1000);
     lastFrameAt = now;
@@ -180,8 +191,8 @@ export function startFight({ me, rival, settings, ownWeapon, elapsedMs, hits, is
     wasReloading = reloading !== undefined;
     gun.render(now, { reloading, isDown: !isFighting, drift });
     element('hud').style.translate = `${drift.x * VISOR_DRIFT}px ${-drift.y * VISOR_DRIFT}px`;
-    aimLayer.draw({ person: isFighting ? person : undefined, weapon, isOnHead: person && isOnHead(person), reloading, now });
-    showNumbers(match, { left, reloading, shots: WEAPONS[weapon].shots, roundMs: settings.roundMs });
+    aimLayer.draw({ person: isFighting ? person : undefined, weapon, isOnHead: person && isOnHead(person), left, capacity, isLow, reloading, now });
+    showNumbers(match, { left, isLow, reloading, shots: capacity, roundMs: settings.roundMs });
     showPause(match);
   }
 
@@ -204,7 +215,7 @@ export function startFight({ me, rival, settings, ownWeapon, elapsedMs, hits, is
   return { stop };
 }
 
-function showNumbers({ mine, theirs, phase, leftMs, isNextHitFinal }, { left, reloading, shots, roundMs }) {
+function showNumbers({ mine, theirs, phase, leftMs, isNextHitFinal }, { left, isLow, reloading, shots, roundMs }) {
   const secondsLeft = Math.ceil(leftMs / 1000);
   element('own-points').textContent = mine.points;
   element('rival-points').textContent = theirs.points;
@@ -217,6 +228,7 @@ function showNumbers({ mine, theirs, phase, leftMs, isNextHitFinal }, { left, re
   showBlocks('own-health', HEALTH_BLOCKS, Math.ceil((mine.health / FULL_HEALTH) * HEALTH_BLOCKS));
   element('shots').textContent = reloading === undefined ? left : '··';
   showBlocks('ammunition', shots, reloading === undefined ? left : Math.floor(reloading * shots));
+  element('reload').classList.toggle('is-low', isLow);
   element('reload-hint').textContent = reloading === undefined ? 'Recargar' : 'Recargando';
   stage.classList.toggle('in-danger', phase === 'fight' && mine.health <= LITTLE_HEALTH);
   stage.classList.toggle('no-shield', phase === 'fight' && mine.shield === 0);

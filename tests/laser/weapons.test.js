@@ -19,7 +19,7 @@ describe('a hit that travels through the room', () => {
 });
 
 describe('the energy of a weapon', () => {
-  const magazine = () => createMagazine({ restMs: 100, shots: 3, reloadMs: 1000 });
+  const magazine = () => createMagazine({ restMs: 100, shots: 3, reloadMs: 1000, quickReloadMs: 600 });
 
   it('needs a rest between shots', () => {
     const weapon = magazine();
@@ -29,10 +29,43 @@ describe('the energy of a weapon', () => {
   it('reloads by itself when it is empty', () => {
     const weapon = magazine();
     [0, 100, 200].forEach(weapon.fire);
-    expect(weapon.at(700)).toEqual({ left: 0, reloading: 0.5 });
+    expect(weapon.at(700)).toMatchObject({ left: 0, reloading: 0.5 });
     expect(weapon.fire(1100)).toBe(false);
     expect(weapon.fire(1200)).toBe(true);
-    expect(weapon.at(1200)).toEqual({ left: 2, reloading: undefined });
+    expect(weapon.at(1200)).toMatchObject({ left: 2, reloading: undefined });
+  });
+
+  it.each([['pulse', 3], ['rapid', 7], ['sniper', 1]])('warns with %s when only %i shots are left', (name, lastShots) => {
+    const { shots, restMs } = WEAPONS[name];
+    const weapon = createMagazine(WEAPONS[name]);
+    const warnings = Array.from({ length: shots }, (_, index) => {
+      const { left, isLow } = weapon.at(index * restMs);
+      weapon.fire(index * restMs);
+      return isLow && left;
+    });
+    expect(warnings.filter(Boolean)[0]).toBe(lastShots);
+  });
+
+  it('does not warn while it reloads', () => {
+    const weapon = magazine();
+    [0, 100, 200].forEach(weapon.fire);
+    expect(weapon.at(700).isLow).toBe(false);
+  });
+
+  it('reloads faster when asked before it is empty', () => {
+    const weapon = magazine();
+    weapon.fire(0);
+    weapon.reload(100);
+    expect(weapon.at(400).reloading).toBe(0.5);
+    expect(weapon.fire(699)).toBe(false);
+    expect(weapon.fire(700)).toBe(true);
+  });
+
+  it('does not get faster by asking once it is empty', () => {
+    const weapon = magazine();
+    [0, 100, 200].forEach(weapon.fire);
+    expect(weapon.reload(300)).toBe(false);
+    expect(weapon.fire(1199)).toBe(false);
   });
 
   it('can reload before it is empty, but not when it is full', () => {
