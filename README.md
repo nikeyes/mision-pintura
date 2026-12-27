@@ -6,7 +6,7 @@ Juego web de realidad aumentada para 1 a 4 niños. Juntos en el centro de la hab
 
 - `npm run phone`: abre en el móvil (misma wifi) la URL "Network" y acepta el aviso del certificado.
 - `npm test`: tests de reglas.
-- `npm run test:rooms`: tests de salas con el emulador de Firebase (necesita Java).
+- `npm run test:rooms`: tests de salas y contadores con el emulador de Firebase (necesita Java).
 
 ## Salas para varios móviles
 
@@ -20,6 +20,7 @@ El texto para los jugadores está en `public/legal.html`. Si cambia lo que se gu
 - Una sala son solo sus jugadores: color, aciertos y si están listos desaparecen de Firebase cuando salen o se desconectan.
 - El récord, las monedas, las pistolas, el álbum, la mascota, los retos y si la música está quitada se guardan solo en cada móvil. El récord es el mejor resultado de los equipos en los que ha jugado.
 - El usuario anónimo se borra al pulsar «Salir». Si se cierra el navegador sin salir, queda un identificador aleatorio con sus fechas.
+- Se cuenta cuántas veces se abre y se juega cada día, sin saber quién (`src/playCount.js`). Solo cuenta en la web publicada.
 - La cabecera `Content-Security-Policy` de `firebase.json` solo permite conectar con la propia web y con Firebase.
 
 ## Publicar en Firebase
@@ -27,6 +28,10 @@ El texto para los jugadores está en `public/legal.html`. Si cambia lo que se gu
 `npm run deploy` pasa los tests y publica la web, las reglas de la base de datos y el acceso anónimo en el proyecto `mision-pintura` (https://mision-pintura.web.app). Ese proyecto es solo para este juego: el despliegue reemplaza sus reglas.
 
 También se publica solo al subir cambios a `main`, si pasan los tests (`.github/workflows/deploy.yml`). Las propuestas de cambio solo pasan los tests. GitHub no guarda ninguna clave de Google: el proyecto de Google solo deja entrar a ese archivo, en la rama `main` de este repositorio. El acceso anónimo solo se publica con `npm run deploy`.
+
+## Cuánto se juega
+
+Los totales están en la consola de Firebase, en Realtime Database, dentro de `counts`: por día (hora universal), `opened` (veces que se abre), `solo`, `friends` y `duel`. Con amigos solo cuenta el móvil que empieza. Son aproximados: cualquiera podría sumar de más, pero solo de uno en uno.
 
 ## Monstruos compartidos
 

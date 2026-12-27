@@ -2,6 +2,7 @@ import '@fontsource/audiowide';
 import './style.css';
 import { paintBackdrop } from './inkBackdrop.js';
 import { isMusicOn, saveMusicOn, setMusicPlaying, unlockMusic } from './music.js';
+import { countPlay } from './playCount.js';
 import { startFromZero } from './rewards.js';
 import { element, whileBusy } from './screens.js';
 import { unlockSound } from './sound.js';
@@ -54,6 +55,7 @@ element('play-with-friends').hidden = !roomsAvailable;
 paintBackdrop(element('ink'));
 createColorPicker();
 navigation.start();
+countPlay('opened');
 window.addEventListener('popstate', ({ state }) => navigation.onMove(state));
 
 codeInput.value = new URLSearchParams(location.search).get('sala') ?? '';

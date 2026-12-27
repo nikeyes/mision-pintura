@@ -6,6 +6,7 @@ import { isMusicOn, setMusicPlaying } from './music.js';
 import { startMotionSensor } from './motionSensor.js';
 import { createNavigation } from './navigation.js';
 import { PAINT_COLORS, colorOf, nextColor, paintOf } from './paintColors.js';
+import { countPlay } from './playCount.js';
 import { PlayerError } from './playerError.js';
 import { missionTitle, saveRecord } from './record.js';
 import { isRoundActive } from './round.js';
@@ -112,12 +113,24 @@ function startRound(mode) {
   if (room.code && currentRound?.isLeft && isRoundActive(state.round, room.now())) {
     throw new PlayerError('Tus amigos siguen jugando. Espera a que terminen.');
   }
-  return room.startRound(mode);
+  return beginRound(mode);
+}
+
+/** Only the phone that starts the round counts it, so a game with friends is one. */
+async function beginRound(mode) {
+  const kind = kindOfRound(mode); // The player may leave the room while it starts.
+  await room.startRound(mode);
+  countPlay(kind);
+}
+
+function kindOfRound(mode) {
+  if (!room.code) return 'solo';
+  return mode === 'duel' ? 'duel' : 'friends';
 }
 
 /** Friends may have come or gone since the last duel, and the lobby tells who is there. */
 export const playAgain = () =>
-  (currentRound.mode === 'duel' && state.players.length !== 2 ? navigation.backTo('lobby') : room.startRound(currentRound.mode));
+  (currentRound.mode === 'duel' && state.players.length !== 2 ? navigation.backTo('lobby') : beginRound(currentRound.mode));
 
 /** The model is big, so it is loaded only once there is somebody to play a duel with. */
 const prepareDuel = loadOnce(async () => {
