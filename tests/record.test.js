@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
-import { missionTitle, saveRecord } from '../src/record.js';
+import { forgetRecord, missionTitle, saveRecord } from '../src/record.js';
 
 let storage;
 
@@ -7,7 +7,7 @@ const save = (defeated) => saveRecord(defeated, () => storage);
 
 beforeEach(() => {
   const saved = new Map();
-  storage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, String(value)) };
+  storage = { getItem: (key) => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, String(value)), removeItem: (key) => saved.delete(key) };
 });
 
 test('there is nothing to beat in the first mission', () => {
@@ -19,6 +19,12 @@ test('the best mission is the one to beat', () => {
   expect(save(4)).toBe(9);
   expect(save(10)).toBe(9);
   expect(save(2)).toBe(10);
+});
+
+test('there is nothing to beat after forgetting the record', () => {
+  save(9);
+  forgetRecord(() => storage);
+  expect(save(4)).toBe(0);
 });
 
 test('a phone that blocks storage never announces a record', () => {

@@ -1,5 +1,6 @@
 import { activeChallenges } from './challenges.js';
 import { monsterDrawing } from './monsterDrawing.js';
+import { forgetRecord } from './record.js';
 import { element } from './screens.js';
 import { playPop, playVictory } from './sound.js';
 import { EDITIONS, SPECIES, hasEditions } from './species.js';
@@ -10,6 +11,11 @@ import { WEAPONS } from './weapons.js';
 const wallet = openWallet();
 
 export const ownWeapon = () => wallet.weapon;
+
+export function startFromZero() {
+  wallet.reset();
+  forgetRecord();
+}
 
 export const nextChallenge = () => activeChallenges(wallet.challengesDone)[0]?.text;
 

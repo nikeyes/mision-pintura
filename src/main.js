@@ -1,6 +1,7 @@
 import '@fontsource/audiowide';
 import './style.css';
 import { paintBackdrop } from './inkBackdrop.js';
+import { startFromZero } from './rewards.js';
 import { element, whileBusy } from './screens.js';
 import { unlockSound } from './sound.js';
 import {
@@ -28,6 +29,10 @@ element('join-form').addEventListener('submit', (event) => {
   whileBusy(element('join-room'), () => joinTeamRoom(codeInput.value.trim().toUpperCase()));
 });
 element('share').addEventListener('click', shareRoom);
+element('start-from-zero').addEventListener('click', () => {
+  startFromZero();
+  history.back();
+});
 for (const button of document.querySelectorAll('[data-go]')) {
   button.addEventListener('click', () => navigation.open(button.dataset.go));
 }

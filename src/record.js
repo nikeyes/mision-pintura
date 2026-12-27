@@ -13,6 +13,12 @@ export function saveRecord(defeated, openStorage = () => localStorage) {
   }
 }
 
+export function forgetRecord(openStorage = () => localStorage) {
+  try {
+    openStorage().removeItem(KEY);
+  } catch { /* The browser blocks storage, so there is none. */ }
+}
+
 export function missionTitle(defeated, previousRecord) {
   if (defeated > previousRecord) return '¡Nuevo récord!';
   if (!previousRecord) return 'Monstruos vencidos';

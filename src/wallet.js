@@ -13,12 +13,15 @@ export const PRIZE = 'rainbow';
 export const coinsFor = ({ defeated, isRecord }) =>
   defeated.length + (defeated.some(isBoss) ? BOSS_COINS : 0) + (isRecord ? RECORD_COINS : 0);
 
+const beginning = () => (
+  { coins: 0, owned: ['classic'], weapon: 'classic', album: {}, editions: {}, challengesDone: [], pet: undefined });
+
 /**
  * The coins, blasters, album, challenges and pet of this phone. The album counts how many of each species its teams defeated,
  * and `editions` has which giant or shiny ones, by species.
  */
 export function openWallet(openStorage = () => localStorage) {
-  const wallet = { coins: 0, owned: ['classic'], weapon: 'classic', album: {}, editions: {}, challengesDone: [], pet: undefined, ...load() };
+  const wallet = { ...beginning(), ...load() };
 
   function load() {
     try {
@@ -75,6 +78,10 @@ export function openWallet(openStorage = () => localStorage) {
     choose(weapon) {
       if (!wallet.owned.includes(weapon)) return;
       wallet.weapon = weapon;
+      save();
+    },
+    reset() {
+      Object.assign(wallet, beginning());
       save();
     },
   });

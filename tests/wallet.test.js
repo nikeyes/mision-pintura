@@ -106,3 +106,15 @@ test('every monster is a coin, and the boss and the record give more', () => {
   expect(coinsFor({ defeated: [small, small], isRecord: false })).toBe(2);
   expect(coinsFor({ defeated: [small, { type: 'boss' }], isRecord: true })).toBe(12);
 });
+
+test('starts from zero again, also another day', () => {
+  const wallet = open();
+  const beginning = JSON.stringify(wallet);
+  wallet.finishMission({ defeated: [{ type: 'small', at: 1000, spits: 0, edition: 'shiny' }], isRecord: true });
+  wallet.earn(price);
+  wallet.buy('balloon');
+  wallet.choosePet('small');
+  wallet.reset();
+  expect(JSON.stringify(wallet)).toBe(beginning);
+  expect(JSON.stringify(open())).toBe(beginning);
+});
