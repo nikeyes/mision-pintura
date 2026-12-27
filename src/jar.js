@@ -1,6 +1,6 @@
 import { JAR, WORLD, createHeap, jarLimit } from './heap.js';
 import { monsterDrawing } from './monsterDrawing.js';
-import { playBurst, playPop, playVictory } from './sound.js';
+import { playBurst, playLanding, playVictory } from './sound.js';
 import { EDITIONS, speciesOf } from './species.js';
 
 const STEP = 1 / 120;
@@ -41,7 +41,7 @@ export function fillJar(container, { defeated, previousRecord }) {
     onLand() {
       landed += 1;
       total.textContent = landed;
-      if (!isStill) playPop();
+      if (!isStill) playLanding();
       if (landed === defeated.length) screen.classList.add('is-over');
     },
     onBreak() {

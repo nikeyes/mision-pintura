@@ -1,39 +1,79 @@
-let audio;
+import { loadOnce } from './loadOnce.js';
 
-// Mobile browsers only allow sound that is unlocked from a tap.
+// Names like `shot-1.mp3`: the recordings of a sound share its name. MP3 plays on every phone.
+const FILES = import.meta.glob('./sounds/*.mp3', { eager: true, query: '?url', import: 'default' });
+const PITCH_CHANGE = 0.08;
+
+let audio;
+let output;
+const pickers = {};
+
+/** Mobile browsers only allow sound that is unlocked from a tap. Returns the AudioContext. */
 export function unlockSound() {
-  audio ??= new AudioContext();
+  if (!audio) {
+    audio = new AudioContext();
+    output = createLimiter(audio);
+    document.addEventListener('visibilitychange', () => (document.hidden ? audio.suspend() : audio.resume()));
+  }
   audio.resume();
+  loadSounds().catch(console.error);
+  return audio;
 }
 
-export const playPop = () => sweep({ type: 'sine', from: 280, to: 720, seconds: 0.09, volume: 0.3 });
-export const playSplat = () => sweep({ type: 'triangle', from: 520, to: 90, seconds: 0.22, volume: 0.35 });
-export const playEscape = () => {
-  sweep({ type: 'sawtooth', from: 500, to: 900, seconds: 0.25, volume: 0.12 });
-  setTimeout(sweep, 200, { type: 'sine', from: 1400, to: 300, seconds: 1.2, volume: 0.3 });
-};
-export const playPuff = () => sweep({ type: 'sine', from: 150, to: 600, seconds: 1.3, volume: 0.3 });
-export const playSpit = () => sweep({ type: 'sawtooth', from: 700, to: 120, seconds: 0.3, volume: 0.2 });
-export const playRoar = () => sweep({ type: 'sawtooth', from: 160, to: 45, seconds: 1.2, volume: 0.3 });
-export const playBurst = () => {
-  sweep({ type: 'sine', from: 200, to: 900, seconds: 0.2, volume: 0.3 });
-  setTimeout(sweep, 200, { type: 'triangle', from: 400, to: 40, seconds: 0.4, volume: 0.5 });
-  setTimeout(sweep, 300, { type: 'square', from: 784, to: 1047, seconds: 0.2, volume: 0.1 });
-};
-export const playVictory = () =>
-  [523, 659, 784, 1047].forEach((note, index) =>
-    setTimeout(sweep, index * 90, { type: 'square', from: note, to: note, seconds: 0.2, volume: 0.12 }));
+export const playShot = () => play('shot', 0.6);
+export const playHit = () => play('hit', 0.6);
+export const playSlimed = () => play('slimed', 0.9);
+export const playSwell = () => play('swell', 0.8);
+export const playSpit = () => play('spit', 0.7);
+export const playEscape = () => play('escape', 0.6);
+export const playBoss = () => play('boss', 0.9);
+export const playBurst = () => play('burst', 0.9);
+export const playGiggle = () => play('giggle', 0.6);
+export const playLanding = () => play('landing', 0.4);
+export const playTick = () => play('tick', 0.5);
+export const playTap = () => play('tap', 0.5);
+export const playAppear = () => play('appear', 0.7);
+export const playPrize = () => play('prize', 0.7);
+export const playVictory = () => play('victory', 0.8);
 
-function sweep({ type, from, to, seconds, volume }) {
-  const now = audio.currentTime;
-  const oscillator = audio.createOscillator();
+const loadSounds = loadOnce(async () => {
+  const recordings = await Promise.all(Object.entries(FILES).map(async ([path, url]) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${path}: ${response.status}`);
+    return { name: path.match(/([a-z]+)(-\d+)?\.mp3$/)[1], buffer: await audio.decodeAudioData(await response.arrayBuffer()) };
+  }));
+  for (const { name } of recordings) {
+    const buffers = recordings.filter((recording) => recording.name === name).map(({ buffer }) => buffer);
+    pickers[name] = { pick: createPicker(buffers), isVaried: buffers.length > 1 };
+  }
+});
+
+function play(name, volume) {
+  // Sounds started while the phone has the audio paused would all come out together later.
+  if (!pickers[name] || audio.state !== 'running') return;
+  const { pick, isVaried } = pickers[name];
+  const source = audio.createBufferSource();
   const gain = audio.createGain();
-  oscillator.type = type;
-  oscillator.frequency.setValueAtTime(from, now);
-  oscillator.frequency.exponentialRampToValueAtTime(to, now + seconds);
-  gain.gain.setValueAtTime(volume, now);
-  gain.gain.exponentialRampToValueAtTime(0.001, now + seconds);
-  oscillator.connect(gain).connect(audio.destination);
-  oscillator.start(now);
-  oscillator.stop(now + seconds);
+  source.buffer = pick();
+  if (isVaried) source.playbackRate.value = 1 + (Math.random() * 2 - 1) * PITCH_CHANGE;
+  gain.gain.value = volume;
+  source.connect(gain).connect(output);
+  source.start();
+}
+
+/** Picks at random, but never the same option twice in a row if there are more. */
+export function createPicker(options) {
+  let last;
+  return () => {
+    const others = options.length > 1 ? options.filter((option) => option !== last) : options;
+    last = others[Math.floor(Math.random() * others.length)];
+    return last;
+  };
+}
+
+/** Keeps many sounds at once from distorting. */
+function createLimiter(context) {
+  const limiter = new DynamicsCompressorNode(context, { threshold: -10, knee: 6, ratio: 20, attack: 0.002, release: 0.15 });
+  limiter.connect(context.destination);
+  return limiter;
 }

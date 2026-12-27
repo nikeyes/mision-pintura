@@ -4,7 +4,7 @@ import { Overlay } from './overlay.js';
 import { PlayerError } from './playerError.js';
 import { element } from './screens.js';
 import { Slime } from './slime.js';
-import { playPop, playSplat } from './sound.js';
+import { playHit, playShot } from './sound.js';
 import { RAINBOW } from './species.js';
 import { WEAPONS, createTrigger } from './weapons.js';
 
@@ -110,7 +110,7 @@ export function firePaint({ isHit }) {
   if (!trigger.fire(now)) return false;
   if (blaster.isRainbow) scene.setColor(RAINBOW[rainbowShots++ % RAINBOW.length]);
   scene.throwPaint({ isHit, now, ...blaster });
-  playPop();
+  playShot();
   if (isHit) feelHit();
   return true;
 }
@@ -122,7 +122,7 @@ export function paintAgain() {
 }
 
 function feelHit() {
-  playSplat();
+  playHit();
   navigator.vibrate?.(60);
 }
 

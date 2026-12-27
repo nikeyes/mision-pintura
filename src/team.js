@@ -2,6 +2,7 @@ import { winnerOf } from './duel.js';
 import { createLocalRoom } from './localRoom.js';
 import { loadOnce } from './loadOnce.js';
 import { fillJar } from './jar.js';
+import { isMusicOn, setMusicPlaying } from './music.js';
 import { startMotionSensor } from './motionSensor.js';
 import { createNavigation } from './navigation.js';
 import { PAINT_COLORS, colorOf, nextColor, paintOf } from './paintColors.js';
@@ -9,7 +10,7 @@ import { PlayerError } from './playerError.js';
 import { missionTitle, saveRecord } from './record.js';
 import { isRoundActive } from './round.js';
 import { clearError, element, showGame, showScreen } from './screens.js';
-import { playPop, playVictory } from './sound.js';
+import { playTap, playTick, playVictory } from './sound.js';
 import {
   finishMission, nextChallenge, ownWeapon, renderAlbum, renderBelongings, renderPreparation, renderShop,
 } from './rewards.js';
@@ -40,6 +41,8 @@ export const navigation = createNavigation({
     renderBelongings();
     RENDERERS[screen]?.();
     showScreen(screen);
+    // Friends play in the same place, and the music of several phones together would be noise.
+    setMusicPlaying(isMusicOn() && !path.includes('lobby'));
   },
   warn(onEnd) {
     element('back-warning').hidden = false;
@@ -232,7 +235,7 @@ function countDown({ mode, startsAt, playerCount }) {
     if (secondsLeft !== shown) {
       shown = secondsLeft;
       element('countdown-number').textContent = secondsLeft;
-      playPop();
+      playTick();
     }
     setTimeout(tick, 50);
   })();
@@ -251,7 +254,7 @@ function playMission() {
     teamHits: sharedHits,
     onHit: (hit) => room.addHit(hit),
     onTankTouched() {
-      playPop();
+      playTap();
       chooseColor(nextColor(colorOf(ownPlayer)));
     },
     onOver(defeated) {
