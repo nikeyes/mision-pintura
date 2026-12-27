@@ -30,7 +30,7 @@
               ".validate": "newData.isString() && newData.val().matches(/^(monsters|duel)$/)"
             },
             "boss": {
-              ".validate": "newData.isString() && newData.val().matches(/^(boss|octopus|giantUnicorn|queen|glutton|triplets|cake|sleeper|mirror)$/)"
+              ".validate": "newData.isString() && newData.val().matches(/^(boss|octopus|giantUnicorn|queen|glutton|triplets|cake|sleeper|mirror|matryoshka|hatter|sheep|worm|ballKing|egg|invisible|twoFaces)$/)"
             },
             "weapon": {
               ".validate": "newData.isString() && newData.val().matches(/^(classic|balloon|burst|shower|freezer|boomerang|rainbow)$/)"

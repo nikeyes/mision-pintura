@@ -1,9 +1,9 @@
 import { beforeEach, expect, test } from 'vitest';
 import { MONSTER_TYPES } from '../src/monsters.js';
-import { SPECIES } from '../src/species.js';
+import { COLLECTIONS, SPECIES } from '../src/species.js';
 import { WEAPONS } from '../src/weapons.js';
 import { CHALLENGES } from '../src/challenges.js';
-import { coinsFor, openWallet } from '../src/wallet.js';
+import { COLLECTION_COINS, coinsFor, openWallet } from '../src/wallet.js';
 
 let storage;
 const open = () => openWallet(() => storage);
@@ -121,8 +121,24 @@ test('starts from zero again, also another day', () => {
 });
 
 test('the prize does not need the bosses that only come to a team', () => {
-  const alone = Object.keys(SPECIES).filter((species) => species !== 'triplets');
+  const alone = Object.keys(SPECIES).filter((species) => !MONSTER_TYPES[species]?.minPlayers);
   const wallet = open();
   const defeated = alone.map((species) => (MONSTER_TYPES[species] ? { type: species } : { type: 'small', look: species }));
   expect(wallet.finishMission({ defeated, isRecord: false }).hasWonPrize).toBe(true);
+});
+
+test('pays each collection once, and also those that were complete before there were prizes', () => {
+  const [first, ...others] = COLLECTIONS.food.species;
+  storage.setItem('workshop', JSON.stringify({ album: Object.fromEntries(others.map((key) => [key, 1])) }));
+  const mission = { defeated: [{ type: 'small', look: first, at: 1000, spits: 0 }], isRecord: false };
+  const { collected, coins } = open().finishMission(mission);
+  expect(collected).toEqual(['food']);
+  expect(coins).toBe(coinsFor(mission) + COLLECTION_COINS);
+  expect(open().finishMission(mission).collected).toEqual([]);
+  storage.setItem('workshop', JSON.stringify({ album: Object.fromEntries(COLLECTIONS.magic.species.map((key) => [key, 1])) }));
+  expect(open().finishMission(mission).collected).toEqual(['magic']);
+});
+
+test('a chest has coins inside', () => {
+  expect(coinsFor({ defeated: [{ type: 'small', look: 'chest' }], isRecord: false })).toBe(6);
 });

@@ -12,6 +12,8 @@ const AIM_HELP = 2 * DEGREE;
 /**
  * `sway` is how far it moves around its place, in degrees, `speed` how fast, and `path` in which way. `flees` is how many times it
  * flies away, and `lifeToStop` how much life it must lose while it puffs, so that it does not spit. A rare look may change any of these.
+ * `pull` moves the others towards it, or away from it when it is negative, and `approaches` makes it come closer.
+ * An `isPart` belongs to a boss: it is not a monster that can be collected.
  * Each mission has one of the bosses: those of a `tier` wait until the player knows the ones before, and some need `minPlayers`.
  */
 export const MONSTER_TYPES = {
@@ -28,6 +30,17 @@ export const MONSTER_TYPES = {
   cake: { isBoss: true, tier: 2, life: 3, radius: 15, color: '#ff9fcb', sway: 3, speed: 0.6 },
   sleeper: { isBoss: true, tier: 3, lifePerPlayer: 14, radius: 16, color: '#8f9bff', sway: 0, speed: 0.6 },
   mirror: { isBoss: true, tier: 3, lifePerPlayer: 12, radius: 16, color: '#dfe6ff', sway: 14, speed: 0.6 },
+  matryoshka: { isBoss: true, tier: 4, lifePerPlayer: 15, radius: 18, color: '#ff4f7b', sway: 6, speed: 0.6 },
+  hatter: { isBoss: true, tier: 4, lifePerPlayer: 9, radius: 13, color: '#58d6a8', sway: 4, speed: 1 },
+  sheep: { isBoss: true, tier: 4, lifePerPlayer: 11, radius: 16, color: '#f79a86', sway: 16, speed: 0.7 },
+  worm: { isBoss: true, tier: 5, lifePerPlayer: 5, radius: 12, color: '#a6e22e', sway: 0, speed: 1 },
+  ballKing: { isBoss: true, tier: 5, life: 4, radius: 15, color: '#ff8f3f', sway: 14, speed: 0.6 },
+  egg: { isBoss: true, tier: 5, lifePerPlayer: 14, radius: 16, color: '#ffeccb', sway: 3, speed: 0.8 },
+  invisible: { isBoss: true, tier: 6, lifePerPlayer: 12, radius: 15, color: '#d9a8ff', sway: 24, speed: 0.6, flees: 2 },
+  twoFaces: { isBoss: true, tier: 6, minPlayers: 2, lifePerPlayer: 14, radius: 17, color: '#ff5d73', siblingColors: ['#ff5d73', '#4aa8ff'], sway: 10, speed: 0.6 },
+  hat: { isPart: true, life: 1, radius: 11, color: '#3b2a6b', sway: 0, speed: 1 },
+  wormPart: { isPart: true, lifePerPlayer: 1, radius: 11, color: '#c5f06a', sway: 0, speed: 1 },
+  slimeBall: { isPart: true, life: 1, radius: 5, color: '#ffd23e', sway: 0, speed: 1 },
   candle: { life: 1, radius: 6, color: '#7fe9ff', sway: 2, speed: 1 },
   golden: { life: 3, radius: 8, color: '#ffe45c', sway: 35, speed: 1.1 },
 };
@@ -157,8 +170,9 @@ export function monsterAt(story, elapsedMs) {
 }
 
 /** It grows when it appears out of nothing, and a wizard goes away and comes back in the same way. */
-function sizeAt({ from, leavesAt, landsAt, traits, isFleeing }, elapsedMs) {
-  if (elapsedMs >= landsAt) return 1;
+function sizeAt(story, elapsedMs) {
+  const { from, leavesAt, landsAt, traits, isFleeing } = story;
+  if (elapsedMs >= landsAt) return 1 + (traits.approaches ? traits.approaches.growth * Math.min(1, awakeMs(story, elapsedMs) / traits.approaches.ms) : 0);
   const progress = Math.max(0, elapsedMs - leavesAt) / (landsAt - leavesAt);
   if (isFleeing && traits.vanishes) return Math.max(0, Math.abs(1 - 2 * progress) * 2 - 1);
   return from ? 1 : progress;
@@ -180,20 +194,44 @@ function attackAt(story, elapsedMs) {
 
 const triangle = (angle) => (2 / Math.PI) * Math.asin(Math.sin(angle));
 
+const ease = (part) => part * part * (3 - 2 * part);
+
+/** How many times it has moved, and which `part` of the way it has done now. */
+function rests(time, { restS, moveS }) {
+  const turn = Math.floor(time / (restS + moveS));
+  return { turn, part: Math.max(0, time - turn * (restS + moveS) - restS) / moveS };
+}
+
 /** How far from its place it is, in degrees. */
 const PATHS = {
   swing: (time, sway) => ({ yaw: Math.sin(time) * sway, pitch: Math.sin(time * 1.7) * Math.min(sway, 6) }),
   zigzag: (time, sway) => ({ yaw: triangle(time) * sway, pitch: triangle(time * 2.7) * 7 }),
+  /** It runs a part of the way around the room, and rests. */
+  gallop: (time) => {
+    const { turn, part } = rests(time, { restS: 2.2, moveS: 2.6 });
+    return { yaw: (turn + ease(part)) * 110, pitch: Math.abs(Math.sin(part * Math.PI * 5)) * 7 };
+  },
+  /** It flies all the way around the room, and comes back from the other side. */
+  boomerang: (time) => {
+    const { turn, part } = rests(time, { restS: 3.4, moveS: 2.8 });
+    return { yaw: (turn + ease(part)) * 360, pitch: Math.sin(part * Math.PI) * 10 };
+  },
+  toaster: (time, sway) => {
+    const { part } = rests(time, { restS: 1.8, moveS: 1.1 });
+    return { yaw: Math.sin(time * 0.6) * sway, pitch: Math.sin(part * Math.PI) * 24 - 4 };
+  },
+  crawl: (time) => ({ yaw: time * 5, pitch: Math.sin(time * 0.5) * 3 }),
   hop: (time, sway) => ({ yaw: Math.sin(time) * sway, pitch: Math.abs(Math.sin(time * 3)) * 12 - 4 }),
 };
 
+/** `track` is the way of those that a boss moves. */
 export function placeAt(story, elapsedMs) {
-  const { place, from, leavesAt, landsAt, isFleeing, traits: { sway, speed, path = 'swing', vanishes }, pulled } = story;
+  const { place, from, leavesAt, landsAt, isFleeing, traits: { sway, speed, path = 'swing', vanishes }, pulled, track } = story;
+  if (track) return track(elapsedMs);
   if (elapsedMs < landsAt && from) {
     const progress = Math.max(0, elapsedMs - leavesAt) / (landsAt - leavesAt);
     if (isFleeing && vanishes) return progress < 0.5 ? from : place;
-    const eased = progress * progress * (3 - 2 * progress);
-    const { yaw, pitch } = between(from, place, eased);
+    const { yaw, pitch } = between(from, place, ease(progress));
     return { yaw, pitch: pitch + Math.sin(progress * Math.PI) * 8 * DEGREE };
   }
   const { yaw, pitch } = PATHS[path]((awakeMs(story, elapsedMs) / 1000) * speed, sway);
@@ -201,6 +239,29 @@ export function placeAt(story, elapsedMs) {
   if (!pulled || elapsedMs < pulled.from) return here;
   return between(here, pulled.to, Math.min(1, (elapsedMs - pulled.from) / (pulled.until - pulled.from)) ** 2);
 }
+
+const PULL_MS = 1500;
+
+/**
+ * Where a monster ends when others pull it or push it away. Those that are far feel nothing, and nobody jumps:
+ * it starts little by little, and it stops in the same way when the one that pulls is defeated.
+ */
+export function movedBy(forces, monster, at) {
+  let { yaw, pitch } = monster;
+  for (const force of forces) {
+    const { landsAt, defeatedAt = Infinity, traits: { pull: { part, near, far } } } = force;
+    const strength = clamp((at - landsAt) / PULL_MS) * clamp(1 - (at - defeatedAt) / PULL_MS);
+    if (!strength) continue;
+    const center = placeAt(force, Math.min(at, defeatedAt));
+    const left = Math.atan2(Math.sin(yaw - center.yaw), Math.cos(yaw - center.yaw));
+    const reached = 1 - ease(clamp((Math.abs(left) / DEGREE - near) / (far - near)));
+    yaw -= left * part * reached * strength;
+    pitch -= Math.max(0, part) * (pitch - center.pitch) * reached * strength;
+  }
+  return { ...monster, yaw, pitch };
+}
+
+const clamp = (number) => Math.min(1, Math.max(0, number));
 
 const between = (a, b, part) => ({ yaw: a.yaw + (b.yaw - a.yaw) * part, pitch: a.pitch + (b.pitch - a.pitch) * part });
 

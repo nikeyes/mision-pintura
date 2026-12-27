@@ -2,6 +2,8 @@ import { splatPath } from './splat.js';
 
 const BLOTCHES = 5;
 const FINGER_WIDTH = 90;
+const KISSES = 6;
+const LIPS = 'M-1 0Q-.5-.75-.2-.5Q0-.35 .2-.5Q.5-.75 1 0Q.5-.12 0-.08Q-.5-.12-1 0ZM-.95 .12Q-.5 .08 0 .1Q.5 .08 .95 .12Q.5 .75 0 .75Q-.5 .75-.95 .12Z';
 
 /** Slime that covers part of the screen until somebody rubs it off, or until it slides down by itself. */
 export class Slime {
@@ -23,6 +25,13 @@ export class Slime {
     this.#slide();
   }
 
+  /** Leaves the marks of some lips, which are easier to see through. */
+  kiss(color) {
+    this.#wipe();
+    for (let mark = 0; mark < KISSES; mark += 1) this.#draw(LIPS, color, (mark / KISSES + Math.random() * 0.1) * Math.PI * 2, 0.2);
+    this.#slide();
+  }
+
   /** Adds a small blotch at one side, which leaves the middle clear. */
   stain(color) {
     if (!this.#canvas.classList.contains('sliding')) this.#wipe();
@@ -36,6 +45,10 @@ export class Slime {
   }
 
   #drawBlotch(color, angle, part) {
+    this.#draw(splatPath(1 + Math.floor(Math.random() * 20)), color, angle, part);
+  }
+
+  #draw(path, color, angle, part) {
     const { width, height } = this.#canvas;
     const context = this.#context;
     const size = Math.min(width, height) * part;
@@ -45,7 +58,7 @@ export class Slime {
     context.fillStyle = color;
     context.strokeStyle = '#0a062060';
     context.lineWidth = 0.05;
-    const shape = new Path2D(splatPath(1 + Math.floor(Math.random() * 20)));
+    const shape = new Path2D(path);
     context.stroke(shape);
     context.fill(shape);
     context.restore();

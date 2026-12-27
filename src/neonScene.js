@@ -26,6 +26,7 @@ const CHUNKS_PER_MONSTER = 22;
 const SPIT_MS = 380;
 const TRAIL_EVERY_MS = 35;
 const TRAIL_MS = 1100;
+const SLIME_MS = 6000;
 
 const splatGeometries = Array.from({ length: 8 }, (_, index) => splatGeometry(index + 1));
 const dropGeometry = new SphereGeometry(0.06, 14, 10);
@@ -34,7 +35,7 @@ const stringMaterial = new MeshBasicMaterial({ color: 0xffffff, transparent: tru
 const UP = new Vector3(0, 1, 0);
 const boomerangGeometry = new TorusGeometry(0.22, 0.06, 10, 24, Math.PI * 0.8);
 /** These burst into paint of all colours. */
-const CONFETTI_LOOKS = ['dragon', 'rainbow', 'baby', 'donut', 'poo', 'diamond'];
+const CONFETTI_LOOKS = ['dragon', 'rainbow', 'baby', 'donut', 'poo', 'diamond', 'gift'];
 
 /** Transparent 3D layer over the camera image: the monster in the room, and the blaster and its paint in front. */
 export class NeonScene {
@@ -116,7 +117,8 @@ export class NeonScene {
       const model = this.#monsters.get(monster.id);
       placeInRoom(model.node, monster);
       model.move(now, monster);
-      if (monster.isFleeing && isTrailTime) this.#leaveTrail(model.node, monster, now);
+      if (isTrailTime && (monster.isFleeing || monster.visibility !== undefined)) this.#leaveTrail(model.node, monster, now);
+      if (isTrailTime && monster.look === 'snail') this.#leaveSlime(model.node, monster, now);
     }
     for (const { id, tiedTo } of monsters) if (tiedTo) this.#tie(id, tiedTo);
   }
@@ -140,7 +142,7 @@ export class NeonScene {
 
     const inks = monsterInks(monster.color);
     const isConfetti = CONFETTI_LOOKS.includes(monster.look) || monster.edition === 'shiny';
-    const stain = new Mesh(splatGeometries[monster.id % splatGeometries.length], inks.flat);
+    const stain = new Mesh(splatGeometries[Math.floor(Math.random() * splatGeometries.length)], inks.flat);
     stain.position.copy(position);
     stain.quaternion.copy(quaternion);
     this.#animate(stain, now + SWELL_MS, BURST_MS, (node, progress) => {
@@ -211,6 +213,17 @@ export class NeonScene {
       node.position.copy(from);
       node.position.y -= progress ** 2 * 0.8;
       node.scale.setScalar(size * (1 - progress));
+    }, this.#room);
+  }
+
+  /** The way of a snail, that stays in the air for a long time. */
+  #leaveSlime({ position, scale }, { color }, now) {
+    const drop = new Mesh(dropGeometry, monsterInks(color).shiny);
+    const from = position.clone().multiplyScalar(1.05).add(new Vector3(0, -scale.x * 0.95, 0));
+    const size = scale.x * (2.5 + Math.random() * 2.5);
+    this.#animate(drop, now, SLIME_MS, (node, progress) => {
+      node.position.copy(from);
+      node.scale.set(size, size * 0.6, size).multiplyScalar(Math.min(1, (1 - progress) * 3));
     }, this.#room);
   }
 
@@ -362,9 +375,10 @@ export class NeonScene {
   }
 }
 
-function placeInRoom(node, { yaw, pitch, radius }) {
-  node.position.setFromSphericalCoords(MONSTER_DISTANCE, Math.PI / 2 - pitch, yaw + Math.PI);
-  node.scale.setScalar(Math.max(0.001, Math.sin(radius) * MONSTER_DISTANCE));
+/** What comes to the player has its own `distance`. */
+function placeInRoom(node, { yaw, pitch, radius, distance = MONSTER_DISTANCE }) {
+  node.position.setFromSphericalCoords(distance, Math.PI / 2 - pitch, yaw + Math.PI);
+  node.scale.setScalar(Math.max(0.001, Math.sin(radius) * distance));
   node.lookAt(0, 0, 0);
   return node;
 }

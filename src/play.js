@@ -1,7 +1,7 @@
 import { BOSS_AT_MS, ROUND_MS, battleAt } from './battle.js';
-import { angleBetween, isAimedAt, isBoss } from './monsters.js';
+import { MONSTER_TYPES, angleBetween, isAimedAt, isBoss } from './monsters.js';
 import { element } from './screens.js';
-import { playAppear, playBoss, playBurst, playEscape, playPrize, playSlimed, playSpit, playSwell, playVictory } from './sound.js';
+import { playAppear, playBoss, playBurst, playEscape, playGiggle, playPrize, playQuack, playSlimed, playSpit, playSwell, playVictory } from './sound.js';
 import { PAINT_COLORS } from './paintColors.js';
 import { EDITIONS, SPECIES, speciesOf } from './species.js';
 import { WEAPONS } from './weapons.js';
@@ -10,8 +10,15 @@ import { blasterCharge, crosshair, enterStage, firePaint, leaveStage, overlay, p
 export { closeCamera, openCamera } from './stage.js';
 
 const WARNING_MS = 3000;
+const BOSS_GREETINGS = { invisible: '¡Doña Invisible! Sigue las gotas' };
 /** What to do when the paint does nothing. */
-const HINTS = { queen: '¡Rebota! Pinta a los pequeños', cake: '¡Apaga las velas!' };
+const HINTS = {
+  queen: '¡Rebota! Pinta a los pequeños', cake: '¡Apaga las velas!', worm: '¡Solo le duele la cola!', wormPart: '¡Solo le duele la cola!',
+  ballKing: '¡Dale a la pelota!', slimeBall: '¡Ahí va!', hatter: '¡Síguelo con la vista!', hat: '¡Síguelo con la vista!', chest: '¡Espera a que se abra!',
+};
+const BABY_NAMES = { dragon: 'dragón', dinosaur: 'dino', chick: 'pollito' };
+/** What a cut onion does to the eyes. */
+const TEARS = '#9fdcffb0';
 const ARROW_AFTER_MS = 1500;
 // The last hits of the friends need a moment to arrive, so that everybody gets the same result.
 const LAST_HITS_MS = 800;
@@ -50,8 +57,12 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
       playVictory();
     }
     if (monsters.some(isBoss) && !shown.monsters.some(isBoss)) {
-      overlay.showMessage(`¡${SPECIES[boss].name}!`, now);
+      overlay.showMessage(BOSS_GREETINGS[boss] ?? `¡${SPECIES[boss].name}!`, now);
       playBoss();
+    }
+    for (const part of shown.monsters.filter(({ type, isDown }) => MONSTER_TYPES[type].isPart && !isDown)) {
+      if (monsters.some(({ id }) => id === part.id)) continue;
+      announceLostPart(part, monsters, now);
     }
     for (const monster of monsters) {
       const before = shown.monsters.find(({ id }) => id === monster.id);
@@ -62,24 +73,44 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
           overlay.showMessage(monster.edition ? `¡${name} ${EDITIONS[monster.edition].name.toLowerCase()}!` : `¡${name}!`, now);
           playAppear();
         }
+        if (monster.type === 'slimeBall') {
+          overlay.showMessage('¡Devuélvesela!', now);
+          playSwell();
+        }
         if (monster.type === 'golden') {
           overlay.showMessage('¡Dorado! ¡A por él!', now);
           playAppear();
         }
         continue;
       }
-      if (monster.life < before.life) scene.hurtMonster(monster, now);
+      if (monster.life < before.life || monster.wool < before.wool) scene.hurtMonster(monster, now);
+      if (monster.life < before.life && monster.look === 'duck') playQuack();
+      if (monster.life < before.life && monster.look === 'onion' && isInFront) slime.stain(TEARS);
       announceTrick(monster, before, now);
       if (monster.isFleeing && !before.isFleeing) {
         overlay.showMessage('¡Se escapa!', now);
         playEscape();
       }
       if (monster.puff && !before.puff && isInFront) {
-        overlay.showMessage('¡Va a escupir!', now);
+        overlay.showMessage(monster.look === 'granny' ? '¡Te va a dar un beso!' : '¡Va a escupir!', now);
         playSwell();
       }
       if (monster.spits > before.spits && isInFront) receiveSpit(monster, now);
       else if (before.puff && !monster.puff && monster.spits === before.spits) overlay.showMessage('¡Ataque parado!', now);
+    }
+  }
+
+  /** A part of a boss that is not there any more. The hats also go away when the boss comes out, and a ball when it arrives. */
+  function announceLostPart(part, monsters, now) {
+    const boss = monsters.find(isBoss);
+    if (part.type === 'wormPart') {
+      scene.burstMonster(part, now);
+      playBurst();
+    }
+    if (part.type === 'hat' && boss?.isInside) {
+      scene.burstMonster(part, now);
+      overlay.showMessage('¡Aquí no hay nadie!', now);
+      playGiggle();
     }
   }
 
@@ -115,6 +146,29 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
       overlay.showMessage(`¡Ahora ${PAINT_COLORS[monster.paint].name.toLowerCase()}!`, now);
       playAppear();
     }
+    if (monster.stage > before.stage) {
+      scene.burstMonster({ ...before, id: `${before.id}-${before.stage}` }, now);
+      overlay.showMessage(monster.baby ? `¡Es un bebé ${BABY_NAMES[monster.baby]}!` : '¡Había otra dentro!', now);
+      playAppear();
+    }
+    if (monster.wool === 0 && before.wool > 0) {
+      overlay.showMessage('¡Sin lana! ¡Ahora!', now);
+      playPrize();
+    }
+    if (monster.wool > 0 && before.wool === 0) {
+      overlay.showMessage('¡Le ha crecido la lana!', now);
+      playGiggle();
+    }
+    if (monster.isInside && !before.isInside) overlay.showMessage('¡No lo pierdas de vista!', now);
+    if (monster.isUrgent && !before.isUrgent && monster.type === 'hat') overlay.showMessage('¿En qué sombrero está?', now);
+    if (monster.isOut && !before.isOut) {
+      overlay.showMessage('¡Ahí estaba! ¡Ahora!', now);
+      playPrize();
+    }
+    if (monster.isGoingBack && !before.isGoingBack) {
+      overlay.showMessage('¡Toma pelotazo!', now);
+      playEscape();
+    }
     if (monster.dizzyMs && !before.dizzyMs) {
       overlay.showMessage('¡Se ha mareado! ¡Ahora!', now);
       playPrize();
@@ -128,7 +182,8 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
   function receiveSpit(monster, now) {
     playSpit();
     scene.spit(monster, now, () => {
-      slime.splat(monster.spitColor);
+      if (monster.look === 'granny') slime.kiss(monster.spitColor);
+      else slime.splat(monster.spitColor);
       playSlimed();
       navigator.vibrate?.(200);
     });
@@ -144,7 +199,8 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
   /** Tells a player who paints in vain what to do. */
   function showHint(now) {
     const [target] = targets;
-    if (!target && protectedOne) overlay.showMessage(HINTS[protectedOne.type] ?? '¡Está escondido!', now);
+    if (!target && protectedOne) overlay.showMessage(HINTS[protectedOne.look ?? protectedOne.type] ?? '¡Está escondido!', now);
+    if (target?.type === 'twoFaces' && !target.isLinked) overlay.showMessage('¡Pintad las dos caras a la vez!', now);
     if (target?.paint && !isRainbow && PAINT_COLORS[target.paint].hex !== paint) overlay.showMessage('Toca el bote: cambia de color', now);
   }
 
@@ -181,7 +237,7 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
     const inCrosshair = isTimeUp ? [] : nearestFirst.filter((monster) => monster.canBeHit && isAimedAt(eye, monster, reach));
     targets = reach ? inCrosshair : inCrosshair.slice(0, 1);
     const [target] = targets;
-    protectedOne = nearestFirst.find((monster) => (monster.isShielded || monster.isClosed) && isAimedAt(eye, monster));
+    protectedOne = nearestFirst.find((monster) => (monster.isShielded || monster.isClosed) && !monster.isInside && isAimedAt(eye, monster));
     const goal = monsters.find(({ type }) => type === 'golden') ?? nearestFirst.find((monster) => monster.isUrgent && !monster.isDown)
       ?? nearestFirst.find((monster) => isBoss(monster) && !monster.isDown);
     const isGoalAway = goal && angleBetween(eye, goal) > IN_FRONT;

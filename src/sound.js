@@ -28,6 +28,7 @@ export const playEscape = () => play('escape', changedPitch());
 export const playBoss = () => play('boss', changedPitch());
 export const playBurst = () => play('burst', changedPitch());
 export const playGiggle = () => play('giggle', changedPitch());
+export const playQuack = () => play('quack', changedPitch());
 export const playLanding = () => play('landing', changedPitch());
 export const playTick = () => play('tick');
 export const playTap = () => play('tap');

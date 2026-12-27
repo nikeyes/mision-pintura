@@ -209,6 +209,48 @@ describe('monsters with a trick', () => {
     expect(at(START + 200, [...alone, ...shots(id + 1, 3, START + 100)]).defeated.map(({ look }) => look)).toEqual(['twins', 'twins']);
   });
 
+  it.each([['popcorn', 3, 4], ['gift', 2, 1]])('a %s lets others out', (look, life, count) => {
+    const { at, id } = withLook(look);
+    const inside = at(START + 1000, shots(id, life)).monsters.filter((monster) => monster.id > id && monster.id <= id + count);
+    expect(inside).toHaveLength(count);
+    expect(inside.every((monster) => monster.look)).toBe(true);
+    if (look === 'popcorn') expect(at(START + 3000, [...shots(id, life), ...shots(id + 1, 1, START + 1500)]).defeated).toHaveLength(2);
+  });
+
+  it('the magnet brings the others closer, the sock sends them away, and nobody jumps', () => {
+    for (const [look, isCloser] of [['magnet', true], ['sock', false]]) {
+      const pairs = [];
+      for (let seed = SEED; pairs.length < 5; seed += 1) {
+        const now = battle(9000, { seed, playerCount: 4 }).monsters;
+        const force = now.find((monster) => monster.look === look);
+        if (!force || now.filter((monster) => ['magnet', 'sock'].includes(monster.look)).length > 1) continue;
+        const gaps = (at) => battle(at, { seed, playerCount: 4 }).monsters.filter(({ id }) => id !== force.id).map((monster) => ({ id: monster.id, yaw: monster.yaw }));
+        for (let at = 6000; at < 9000; at += 100) {
+          const next = gaps(at + 100);
+          for (const { id, yaw } of gaps(at)) {
+            const later = next.find((monster) => monster.id === id);
+            if (now.find((monster) => monster.id === id)?.look !== 'boomerang') expect(Math.abs(later.yaw - yaw)).toBeLessThan(25 * DEGREE);
+          }
+        }
+        pairs.push(Math.min(...now.filter(({ id }) => id !== force.id).map(({ yaw }) => Math.abs(Math.atan2(Math.sin(yaw - force.yaw), Math.cos(yaw - force.yaw))))));
+      }
+      const average = pairs.reduce((sum, gap) => sum + gap, 0) / pairs.length;
+      if (isCloser) expect(average).toBeLessThan(35 * DEGREE);
+      else expect(average).toBeGreaterThan(35 * DEGREE);
+    }
+  });
+
+  it.each(['boomerang', 'horse'])('the %s goes around the whole room', (look) => {
+    const { at, id } = withLook(look);
+    const sides = new Set(Array.from({ length: 150 }, (_, index) => Math.floor((((find(at(START + index * 100), id).yaw / DEGREE) % 360) + 360) % 360 / 90)));
+    expect(sides.size).toBe(4);
+  });
+
+  it('the cactus comes closer', () => {
+    const { at, id } = withLook('cactus');
+    expect(find(at(START + 8000), id).radius).toBeGreaterThan(find(at(START), id).radius * 1.7);
+  });
+
   it('the phoenix comes back once', () => {
     const { at, id } = withLook('phoenix');
     const falling = shots(id, 3);
