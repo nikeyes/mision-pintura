@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, CanvasTexture, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
+  AdditiveBlending, CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
   PerspectiveCamera, Scene, Shape, ShapeGeometry, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector3, WebGLRenderer,
 } from 'three';
 import { TANK, createBlaster } from './blaster.js';
@@ -29,9 +29,12 @@ const TRAIL_MS = 1100;
 
 const splatGeometries = Array.from({ length: 8 }, (_, index) => splatGeometry(index + 1));
 const dropGeometry = new SphereGeometry(0.06, 14, 10);
+const stringGeometry = new CylinderGeometry(0.012, 0.012, 1, 6);
+const stringMaterial = new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75 });
+const UP = new Vector3(0, 1, 0);
 const boomerangGeometry = new TorusGeometry(0.22, 0.06, 10, 24, Math.PI * 0.8);
 /** These burst into paint of all colours. */
-const CONFETTI_LOOKS = ['dragon', 'rainbow'];
+const CONFETTI_LOOKS = ['dragon', 'rainbow', 'baby', 'donut', 'poo', 'diamond'];
 
 /** Transparent 3D layer over the camera image: the monster in the room, and the blaster and its paint in front. */
 export class NeonScene {
@@ -43,6 +46,8 @@ export class NeonScene {
   #eye = new PerspectiveCamera(65, 1, 0.1, 20);
   #align;
   #monsters = new Map();
+  // By the monster at the loose end.
+  #strings = new Map();
   #trailedAt = -Infinity;
   #paint = new MeshBasicMaterial();
   #paintCore = new MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
@@ -113,6 +118,7 @@ export class NeonScene {
       model.move(now, monster);
       if (monster.isFleeing && isTrailTime) this.#leaveTrail(model.node, monster, now);
     }
+    for (const { id, tiedTo } of monsters) if (tiedTo) this.#tie(id, tiedTo);
   }
 
   hurtMonster({ id }, now) {
@@ -123,6 +129,7 @@ export class NeonScene {
   burstMonster(monster, now) {
     const model = this.#monsters.get(monster.id) ?? this.#addMonster(monster);
     this.#monsters.delete(monster.id);
+    this.#untie(monster.id);
     placeInRoom(model.node, monster);
     const [position, scale, quaternion] = [model.node.position, model.node.scale, model.node.quaternion].map((part) => part.clone());
     model.hurt(now);
@@ -154,7 +161,7 @@ export class NeonScene {
 
   /** Throws slime from the monster to the screen, and calls `onArrival` when it gets there. */
   spit(monster, now, onArrival) {
-    const ball = new Mesh(dropGeometry, monsterInks(monster.color).shiny);
+    const ball = new Mesh(dropGeometry, monsterInks(monster.spitColor).shiny);
     const from = placeInRoom(ball, monster).position.clone();
     const front = new Vector3(0, 0, -0.4);
     this.#animate(ball, now, SPIT_MS, (node, progress) => {
@@ -163,8 +170,23 @@ export class NeonScene {
     }, this.#room, onArrival);
   }
 
-  #addMonster({ id, type, look, edition }) {
-    const model = new MonsterModel(type, look, edition);
+  #tie(id, tiedTo) {
+    const [from, to] = [id, tiedTo].map((end) => this.#monsters.get(end)?.node.position);
+    if (!to) return;
+    if (!this.#strings.has(id)) {
+      this.#strings.set(id, new Mesh(stringGeometry, stringMaterial));
+      this.#room.add(this.#strings.get(id));
+    }
+    const string = this.#strings.get(id);
+    const way = to.clone().sub(from);
+    string.position.copy(from).addScaledVector(way, 0.5);
+    string.scale.y = way.length();
+    string.quaternion.setFromUnitVectors(UP, way.normalize());
+  }
+
+  #addMonster(monster) {
+    const { id } = monster;
+    const model = new MonsterModel(monster);
     this.#room.add(model.node);
     this.#monsters.set(id, model);
     return model;
@@ -173,6 +195,12 @@ export class NeonScene {
   #removeMonster(id) {
     this.#monsters.get(id).node.removeFromParent();
     this.#monsters.delete(id);
+    this.#untie(id);
+  }
+
+  #untie(id) {
+    this.#strings.get(id)?.removeFromParent();
+    this.#strings.delete(id);
   }
 
   #leaveTrail({ position, scale }, { color }, now) {

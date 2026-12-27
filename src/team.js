@@ -2,16 +2,18 @@ import { winnerOf } from './duel.js';
 import { createLocalRoom } from './localRoom.js';
 import { loadOnce } from './loadOnce.js';
 import { fillJar } from './jar.js';
+import { isMusicOn, setMusicPlaying } from './music.js';
 import { startMotionSensor } from './motionSensor.js';
 import { createNavigation } from './navigation.js';
 import { PAINT_COLORS, colorOf, nextColor, paintOf } from './paintColors.js';
+import { countPlay } from './playCount.js';
 import { PlayerError } from './playerError.js';
 import { missionTitle, saveRecord } from './record.js';
 import { isRoundActive } from './round.js';
 import { clearError, element, showGame, showScreen } from './screens.js';
-import { playPop, playVictory } from './sound.js';
+import { playTap, playTick, playVictory } from './sound.js';
 import {
-  finishMission, nextChallenge, ownWeapon, renderAlbum, renderBelongings, renderPreparation, renderShop,
+  chooseBoss, finishMission, nextChallenge, ownWeapon, renderAlbum, renderBelongings, renderPreparation, renderShop,
 } from './rewards.js';
 import { WEAPONS } from './weapons.js';
 
@@ -29,6 +31,8 @@ let state;
 let ownPlayer;
 // The latest round: { mode, startsAt, playerCount, hits, controls }. The hits are `{ shooter, target, at }`, by player.
 let currentRound;
+// The latest round this phone started: { startsAt, kind }.
+let ownRound;
 
 export const navigation = createNavigation({
   history,
@@ -40,6 +44,8 @@ export const navigation = createNavigation({
     renderBelongings();
     RENDERERS[screen]?.();
     showScreen(screen);
+    // Friends play in the same place, and the music of several phones together would be noise.
+    setMusicPlaying(isMusicOn() && !path.includes('lobby'));
   },
   warn(onEnd) {
     element('back-warning').hidden = false;
@@ -109,12 +115,31 @@ function startRound(mode) {
   if (room.code && currentRound?.isLeft && isRoundActive(state.round, room.now())) {
     throw new PlayerError('Tus amigos siguen jugando. Espera a que terminen.');
   }
-  return room.startRound(mode);
+  return beginRound(mode);
+}
+
+/** Only the phone that starts the round counts it, here and in `showResults`, so a game with friends is one. */
+async function beginRound(mode) {
+  const kind = kindOfRound(mode); // The player may leave the room while it starts.
+  const startsAt = await room.startRound(mode, mode === 'monsters' ? chooseBoss(state.players.length) : undefined);
+  if (!startsAt) return;
+  ownRound = { startsAt, kind };
+  countPlay(kind);
+}
+
+function showResults() {
+  navigation.changeRound('results');
+  if (currentRound.startsAt === ownRound?.startsAt) countPlay(`${ownRound.kind}-finished`);
+}
+
+function kindOfRound(mode) {
+  if (!room.code) return 'solo';
+  return mode === 'duel' ? 'duel' : 'friends';
 }
 
 /** Friends may have come or gone since the last duel, and the lobby tells who is there. */
 export const playAgain = () =>
-  (currentRound.mode === 'duel' && state.players.length !== 2 ? navigation.backTo('lobby') : room.startRound(currentRound.mode));
+  (currentRound.mode === 'duel' && state.players.length !== 2 ? navigation.backTo('lobby') : beginRound(currentRound.mode));
 
 /** The model is big, so it is loaded only once there is somebody to play a duel with. */
 const prepareDuel = loadOnce(async () => {
@@ -205,19 +230,19 @@ function rememberHits() {
     if (player.round !== currentRound.startsAt) continue;
     const weapon = WEAPONS[player.weapon ?? 'classic'];
     currentRound.hits.set(player.uid, player.hits.map((hit) => ({
-      ...hit, shooter: numberOf(player), damage: weapon.damage, freezesMs: weapon.freezesMs,
+      ...hit, shooter: numberOf(player), damage: weapon.damage, freezesMs: weapon.freezesMs, color: weapon.isRainbow ? 'all' : hit.color,
     })));
   }
 }
 
 const sharedHits = () => [...currentRound.hits.values()].flat();
 
-function countDown({ mode, startsAt, playerCount }) {
+function countDown({ mode, startsAt, playerCount, boss }) {
   currentRound?.controls?.stop();
   const weapon = mode === 'duel' ? 'classic' : ownWeapon();
-  const thisRound = { mode, startsAt, playerCount, weapon, hits: new Map() };
+  const thisRound = { mode, startsAt, playerCount, boss, weapon, hits: new Map() };
   currentRound = thisRound;
-  room.enterRound({ mode, startsAt, playerCount, weapon });
+  room.enterRound({ mode, startsAt, playerCount, boss, weapon });
   showGame(mode);
   element('next-challenge').textContent = nextChallenge() ? `Reto: ${nextChallenge()}` : '';
   navigation.openRound('countdown');
@@ -232,35 +257,36 @@ function countDown({ mode, startsAt, playerCount }) {
     if (secondsLeft !== shown) {
       shown = secondsLeft;
       element('countdown-number').textContent = secondsLeft;
-      playPop();
+      playTick();
     }
     setTimeout(tick, 50);
   })();
 }
 
 function playMission() {
-  const { startsAt, playerCount, weapon } = currentRound;
+  const { startsAt, playerCount, boss, weapon } = currentRound;
   const elapsedMs = () => room.now() - startsAt;
   navigation.changeRound('playing');
   currentRound.controls = play.playRound({
     seed: startsAt,
+    boss,
     playerCount,
     color: paintOf(ownPlayer),
     weapon,
     elapsedMs,
     teamHits: sharedHits,
-    onHit: (hit) => room.addHit(hit),
+    onHit: (hit) => room.addHit({ ...hit, color: colorOf(ownPlayer) }),
     onTankTouched() {
-      playPop();
+      playTap();
       chooseColor(nextColor(colorOf(ownPlayer)));
     },
     onOver(defeated) {
       const previousRecord = saveRecord(defeated.length);
       const isRecord = defeated.length > previousRecord;
-      finishMission({ defeated, isRecord });
+      finishMission({ defeated, isRecord, boss });
       element('result').textContent = missionTitle(defeated.length, previousRecord);
       fillJar(element('jar'), { defeated, previousRecord });
-      navigation.changeRound('results');
+      showResults();
     },
   });
 }
@@ -287,7 +313,7 @@ function fightDuel() {
       element('ranking').replaceChildren(...[{ ...me, name: 'Tú', result: mine }, { ...them, name: 'Tu rival', result: theirs }]
         .sort((a) => (a.result === winner ? -1 : 0))
         .map(rankingRow));
-      navigation.changeRound('results');
+      showResults();
     },
   });
 }

@@ -3,6 +3,7 @@ import { connectAuthEmulator, deleteUser, inMemoryPersistence, initializeAuth, s
 import {
   connectDatabaseEmulator, forceWebSockets, get, getDatabase, onDisconnect, onValue, ref, remove, runTransaction, set,
 } from 'firebase/database';
+import { PAINT_COLORS } from './paintColors.js';
 import { PlayerError } from './playerError.js';
 import { COUNTDOWN_MS, isRoundActive } from './round.js';
 
@@ -44,10 +45,15 @@ const exists = async ({ database }, code) => (await get(ref(database, `rooms/${c
 
 // Every player carries the round, so it survives when the one who started it leaves.
 const latestRound = (players) =>
-  players.map(({ round, playerCount, mode = 'monsters' }) => ({ startsAt: round, playerCount, mode })).sort((a, b) => b.startsAt - a.startsAt)[0];
+  players.map(({ round, playerCount, mode = 'monsters', boss = 'boss' }) => ({ startsAt: round, playerCount, mode, boss })).sort((a, b) => b.startsAt - a.startsAt)[0];
 
-/** The database keeps every hit as `t<milliseconds>: <target>`, and nothing at all when there are none. */
-const listHits = ({ hits = {} }) => Object.entries(hits).map(([key, target]) => ({ target, at: Number(key.slice(1)) }));
+// Added to the target, so that a hit is still one number. Without a colour, nothing is added.
+const COLOR_STEP = 10_000;
+const COLORS = [undefined, ...Object.keys(PAINT_COLORS)];
+
+/** The database keeps every hit as `t<milliseconds>: <target and colour>`, and nothing at all when there are none. */
+const listHits = ({ hits = {} }) => Object.entries(hits).map(([key, hit]) => (
+  { target: hit % COLOR_STEP, color: COLORS[Math.floor(hit / COLOR_STEP)], at: Number(key.slice(1)) }));
 
 /** The room is only its players, so nothing stays in the database when the last one leaves or disconnects. */
 async function enterRoom({ auth, database }, code) {
@@ -92,13 +98,14 @@ async function enterRoom({ auth, database }, code) {
   }
 
   /** The blaster is shared here, so that it stays the same during the whole round. */
-  const enterRound = ({ startsAt, playerCount, mode, weapon = 'classic' }) =>
-    update({ round: startsAt, playerCount, mode, weapon, hits: {} });
+  const enterRound = ({ startsAt, playerCount, mode, boss = 'boss', weapon = 'classic' }) =>
+    update({ round: startsAt, playerCount, mode, boss, weapon, hits: {} });
 
-  function addHit({ target, at: time }) {
+  function addHit({ target, color, at: time }) {
     const key = `t${time}`;
-    player = { ...player, hits: { ...player.hits, [key]: target } };
-    set(at(`players/${slot}/hits/${key}`), target).catch(console.error);
+    const hit = target + COLOR_STEP * COLORS.indexOf(color);
+    player = { ...player, hits: { ...player.hits, [key]: hit } };
+    set(at(`players/${slot}/hits/${key}`), hit).catch(console.error);
   }
 
   stops.push(onValue(ref(database, '.info/serverTimeOffset'), (offset) => { clockOffset = offset.val(); }));
@@ -124,10 +131,13 @@ async function enterRoom({ auth, database }, code) {
     update,
     enterRound,
     addHit,
-    async startRound(mode) {
+    /** Gives back when it starts, or nothing when a friend has already started one. */
+    async startRound(mode, boss) {
       const players = Object.values((await get(at('players'))).val());
       if (isRoundActive(latestRound(players), now())) return;
-      enterRound({ startsAt: Math.round(now() + COUNTDOWN_MS), playerCount: players.length, mode });
+      const startsAt = Math.round(now() + COUNTDOWN_MS);
+      enterRound({ startsAt, playerCount: players.length, mode, boss });
+      return startsAt;
     },
     async leave() {
       stops.forEach((stop) => stop());

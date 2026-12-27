@@ -1,8 +1,15 @@
 export const element = (id) => document.getElementById(id);
 
+let albumScroll = 0;
+
+/** Every screen starts at its top, but coming back from a monster the album is where it was. */
 export function showScreen(name) {
+  const menus = element('menus');
+  const before = document.body.dataset.screen;
+  if (before === 'album') albumScroll = menus.scrollTop;
   document.body.dataset.screen = name;
   for (const section of document.querySelectorAll('[data-for]')) section.hidden = section.dataset.for !== name;
+  if (name !== before) menus.scrollTop = name === 'album' && before === 'monster' ? albumScroll : 0;
 }
 
 /** Shows the parts of the page that belong to one game only: 'monsters' or 'duel'. */

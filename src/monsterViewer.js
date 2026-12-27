@@ -1,8 +1,8 @@
 import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { MonsterModel } from './monsterModel.js';
 import { element } from './screens.js';
-import { playPop } from './sound.js';
-import { EDITIONS, bodyOf } from './species.js';
+import { playGiggle } from './sound.js';
+import { EDITIONS, SPECIES, bodyOf } from './species.js';
 import { lightUp } from './studioLight.js';
 
 const IDLE_TURN = 0.0006;
@@ -28,8 +28,7 @@ export function viewMonster(species, edition) {
   const isRunning = Boolean(model);
   const turn = model?.node.rotation.y ?? 0;
   model?.node.removeFromParent();
-  const { type, look } = bodyOf(species);
-  model = new MonsterModel(type, look, edition);
+  model = new MonsterModel({ ...bodyOf(species), edition, color: SPECIES[species].color });
   model.node.rotation.y = turn;
   model.node.position.y = -0.25;
   model.node.scale.setScalar(EDITIONS[edition]?.growth ?? 1);
@@ -73,7 +72,7 @@ for (const end of ['pointerup', 'pointercancel']) {
     if (isDragging && dragged < TAP_PIXELS && model) {
       hiccupAt = performance.now();
       model.hurt(hiccupAt);
-      playPop();
+      playGiggle();
     }
     isDragging = false;
   });

@@ -1,4 +1,5 @@
 import { beforeEach, expect, test } from 'vitest';
+import { MONSTER_TYPES } from '../src/monsters.js';
 import { SPECIES } from '../src/species.js';
 import { WEAPONS } from '../src/weapons.js';
 import { CHALLENGES } from '../src/challenges.js';
@@ -105,4 +106,23 @@ test('every monster is a coin, and the boss and the record give more', () => {
   expect(coinsFor({ defeated: [], isRecord: false })).toBe(0);
   expect(coinsFor({ defeated: [small, small], isRecord: false })).toBe(2);
   expect(coinsFor({ defeated: [small, { type: 'boss' }], isRecord: true })).toBe(12);
+});
+
+test('starts from zero again, also another day', () => {
+  const wallet = open();
+  const beginning = JSON.stringify(wallet);
+  wallet.finishMission({ defeated: [{ type: 'small', at: 1000, spits: 0, edition: 'shiny' }], isRecord: true });
+  wallet.earn(price);
+  wallet.buy('balloon');
+  wallet.choosePet('small');
+  wallet.reset();
+  expect(JSON.stringify(wallet)).toBe(beginning);
+  expect(JSON.stringify(open())).toBe(beginning);
+});
+
+test('the prize does not need the bosses that only come to a team', () => {
+  const alone = Object.keys(SPECIES).filter((species) => species !== 'triplets');
+  const wallet = open();
+  const defeated = alone.map((species) => (MONSTER_TYPES[species] ? { type: species } : { type: 'small', look: species }));
+  expect(wallet.finishMission({ defeated, isRecord: false }).hasWonPrize).toBe(true);
 });

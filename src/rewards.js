@@ -1,7 +1,10 @@
+import { nextBoss } from './bosses.js';
 import { activeChallenges } from './challenges.js';
 import { monsterDrawing } from './monsterDrawing.js';
+import { MONSTER_TYPES } from './monsters.js';
+import { forgetRecord } from './record.js';
 import { element } from './screens.js';
-import { playPop, playVictory } from './sound.js';
+import { playGiggle, playPrize, playTap } from './sound.js';
 import { EDITIONS, SPECIES, hasEditions } from './species.js';
 import { openWallet } from './wallet.js';
 import { weaponDrawing } from './weaponDrawing.js';
@@ -10,6 +13,13 @@ import { WEAPONS } from './weapons.js';
 const wallet = openWallet();
 
 export const ownWeapon = () => wallet.weapon;
+
+export const chooseBoss = (playerCount) => nextBoss({ ...wallet, playerCount });
+
+export function startFromZero() {
+  wallet.reset();
+  forgetRecord();
+}
 
 export const nextChallenge = () => activeChallenges(wallet.challengesDone)[0]?.text;
 
@@ -58,7 +68,7 @@ export function renderShop() {
     button.addEventListener('click', () => {
       if (isOwned) wallet.choose(weapon);
       else wallet.buy(weapon);
-      (isOwned ? playPop : playVictory)();
+      (isOwned ? playTap : playPrize)();
       renderShop();
     });
     return button;
@@ -81,9 +91,9 @@ export function renderAlbum(openMonster) {
     card.className = 'card';
     card.disabled = !count;
     const stars = '★'.repeat(wallet.editions[key]?.length ?? 0);
-    card.innerHTML = `${monsterDrawing(count ? color : '#4a3f86', key)}<strong>${count ? name : '¿?'}</strong><small>${count ? `x${count} <b>${stars}</b>` : ''}</small>`;
+    card.innerHTML = `${monsterDrawing(count ? color : '#4a3f86', key)}<strong>${count ? name : '¿?'}</strong><small>${count ? `x${count} <b>${stars}</b>` : MONSTER_TYPES[key]?.minPlayers ? 'Con amigos' : ''}</small>`;
     card.addEventListener('click', () => {
-      playPop();
+      playTap();
       openMonster();
       showMonster(key);
     });
@@ -111,7 +121,7 @@ async function showMonster(species, edition) {
   petButton.onclick = () => {
     wallet.choosePet(species);
     renderBelongings();
-    playVictory();
+    playGiggle();
     showMonster(species, edition);
   };
   const { viewMonster } = await import('./monsterViewer.js');

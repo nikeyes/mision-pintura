@@ -2,6 +2,7 @@ import { deleteApp } from 'firebase/app';
 import { get, goOffline, ref, set } from 'firebase/database';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { connectToFirebase, createRoom, joinRoom } from '../src/firebaseRoom.js';
+import { MONSTER_TYPES, isBoss } from '../src/monsters.js';
 import { WEAPONS } from '../src/weapons.js';
 
 const config = { apiKey: 'demo', projectId: 'demo-laser', databaseURL: 'https://demo-laser-default-rtdb.firebaseio.com' };
@@ -47,7 +48,7 @@ describe('rooms', () => {
     const ana = await createRoom(await device());
     const leo = await joinRoom(await device(), ana.code);
     const state = latestState(ana);
-    const hits = [{ target: 1000, at: 1200 }, { target: 2, at: 179_300 }];
+    const hits = [{ target: 1000, at: 1200, color: 'amber' }, { target: 2, at: 179_300, color: undefined }];
     hits.forEach(leo.addHit);
     await vi.waitFor(() => expect(state.players.find(({ slot }) => slot === 'p2').hits).toEqual(hits));
   });
@@ -75,6 +76,22 @@ describe('rooms', () => {
     await Promise.all([ana.startRound('duel'), leo.startRound('duel')]);
     await vi.waitFor(() => expect(leoState.round?.startsAt).toBe(anaState.round.startsAt));
     expect(anaState.round).toMatchObject({ playerCount: 2, mode: 'duel' });
+  });
+
+  it('tells only the player who starts a round which one it is', async () => {
+    const ana = await createRoom(await device());
+    const leo = await joinRoom(await device(), ana.code);
+    const state = latestState(leo);
+    const startsAt = await ana.startRound('monsters');
+    await vi.waitFor(() => expect(state.round?.startsAt).toBe(startsAt));
+    expect(await leo.startRound('monsters')).toBeUndefined();
+  });
+
+  it.each(Object.keys(MONSTER_TYPES).filter((type) => isBoss({ type })))('brings the same boss to everybody: %s', async (boss) => {
+    const ana = await createRoom(await device());
+    const state = latestState(await joinRoom(await device(), ana.code));
+    await ana.startRound('monsters', boss);
+    await vi.waitFor(() => expect(state.round).toMatchObject({ mode: 'monsters', boss }));
   });
 
   it('tells friends who is ready for a duel', async () => {

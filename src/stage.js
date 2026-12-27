@@ -1,13 +1,15 @@
 import { phoneTurn } from './motionSensor.js';
 import { NeonScene } from './neonScene.js';
 import { Overlay } from './overlay.js';
+import { PlayerError } from './playerError.js';
 import { element } from './screens.js';
 import { Slime } from './slime.js';
-import { playPop, playSplat } from './sound.js';
+import { playHit, playShot } from './sound.js';
 import { RAINBOW } from './species.js';
 import { WEAPONS, createTrigger } from './weapons.js';
 
 const CAMERA_CHECK_MS = 1000;
+const FIRST_IMAGE_MS = 5000;
 
 const video = element('camera');
 const stage = element('stage');
@@ -30,7 +32,12 @@ const screenAngle = () => screen.orientation?.angle ?? 0;
 
 export async function openCamera() {
   if (video.srcObject) return;
-  await startCamera();
+  try {
+    await startCamera();
+  } catch (error) {
+    closeCamera(); // So that the next try starts again.
+    throw error;
+  }
   watchCamera();
 }
 
@@ -45,8 +52,13 @@ async function startCamera() {
     return;
   }
   video.srcObject = stream;
-  await video.play();
+  await Promise.race([video.play(), noImage()]);
 }
+
+/** Without images, for example because another tab has the camera, `play` would wait forever. */
+const noImage = () => new Promise((_, reject) => {
+  setTimeout(reject, FIRST_IMAGE_MS, new PlayerError('La cámara no da imagen. Cierra otras pestañas o aplicaciones que la usen y prueba otra vez.'));
+});
 
 const stop = (stream) => stream?.getTracks().forEach((track) => track.stop());
 
@@ -98,7 +110,7 @@ export function firePaint({ isHit }) {
   if (!trigger.fire(now)) return false;
   if (blaster.isRainbow) scene.setColor(RAINBOW[rainbowShots++ % RAINBOW.length]);
   scene.throwPaint({ isHit, now, ...blaster });
-  playPop();
+  playShot();
   if (isHit) feelHit();
   return true;
 }
@@ -110,7 +122,7 @@ export function paintAgain() {
 }
 
 function feelHit() {
-  playSplat();
+  playHit();
   navigator.vibrate?.(60);
 }
 
@@ -155,3 +167,5 @@ for (const end of ['pointerup', 'pointercancel']) stage.addEventListener(end, ()
 window.addEventListener('resize', resize);
 // The video changes its shape a moment after the screen when the phone is turned.
 video.addEventListener('resize', resize);
+// Only one tab can use the camera of some phones, so a hidden one lets it go. `watchCamera` opens it again.
+document.addEventListener('visibilitychange', () => { if (document.hidden) stop(video.srcObject); });

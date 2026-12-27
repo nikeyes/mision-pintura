@@ -52,7 +52,7 @@ input { width: 100%; min-width: 0; min-height: 52px; padding: 0 14px; border: 2p
 body[data-screen="countdown"] #menus { background: none; }
 body[data-screen="countdown"] :is(#ink, #notice) { display: none; }
 #room-label { position: fixed; z-index: 1; left: var(--side); bottom: calc(env(safe-area-inset-bottom) + 14px); margin: 0; font: 16px var(--display); color: #fff; text-shadow: 0 0 4px var(--night), 0 0 8px var(--night); pointer-events: none; }
-body:is([data-screen="menu"], [data-screen="friends"], [data-screen="lobby"], [data-screen="shop"], [data-screen="album"], [data-screen="monster"]) #room-label { display: none; }
+body:is([data-screen="menu"], [data-screen="friends"], [data-screen="lobby"], [data-screen="shop"], [data-screen="album"], [data-screen="monster"], [data-screen="reset"]) #room-label { display: none; }
 #back-warning { position: fixed; z-index: 2; inset: auto 0 calc(env(safe-area-inset-bottom) + 25dvh); width: max-content; max-width: 90vw; margin: 0 auto; padding: 12px 18px; border: 2px solid var(--gold); border-radius: 14px; background: var(--night); font: 16px var(--display); color: var(--gold); text-align: center; pointer-events: none; }
 #menus #countdown-number { position: fixed; inset: 0; display: grid; place-items: center; font: 150px/1 var(--display); color: #fff; text-shadow: 0 0 12px var(--magenta), 0 0 50px var(--magenta); }
 #menus [data-for="countdown"] > [data-mode] { position: fixed; inset: calc(env(safe-area-inset-top) + 24px) var(--side) auto; font: 20px/1.4 var(--display); }
@@ -67,6 +67,10 @@ body:is([data-screen="menu"], [data-screen="friends"], [data-screen="lobby"], [d
 
 .pair { display: flex; align-items: center; gap: 12px; width: 100%; }
 .pair > * { flex: 1; }
+.pair > .link { padding-inline: 0; }
+/* Always in sight, however long the list under it is. */
+.top-bar { position: sticky; z-index: 1; top: 0; padding: env(safe-area-inset-top) 0 12px; }
+.top-bar::before { content: ""; position: absolute; z-index: -1; inset: -50vh -50vw 0; background: var(--night); }
 #earned { font: 24px var(--display); color: var(--gold); }
 button small { display: block; font: 14px system-ui, sans-serif; }
 h2 [data-coins] { display: block; margin-top: 4px; color: var(--gold); }

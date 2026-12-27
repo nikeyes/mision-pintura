@@ -6,7 +6,7 @@ Juego web de realidad aumentada para 1 a 4 niños. Juntos en el centro de la hab
 
 - `npm run phone`: abre en el móvil (misma wifi) la URL "Network" y acepta el aviso del certificado.
 - `npm test`: tests de reglas.
-- `npm run test:rooms`: tests de salas con el emulador de Firebase (necesita Java).
+- `npm run test:rooms`: tests de salas y contadores con el emulador de Firebase (necesita Java).
 
 ## Salas para varios móviles
 
@@ -18,8 +18,9 @@ El texto para los jugadores está en `public/legal.html`. Si cambia lo que se gu
 
 - Las imágenes de la cámara ni se envían ni se guardan. En la batalla de pintura, el propio móvil las analiza para saber si hay una persona en la mira, pero no quién es.
 - Una sala son solo sus jugadores: color, aciertos y si están listos desaparecen de Firebase cuando salen o se desconectan.
-- El récord, las monedas, las pistolas, el álbum, la mascota y los retos se guardan solo en cada móvil. El récord es el mejor resultado de los equipos en los que ha jugado.
+- El récord, las monedas, las pistolas, el álbum, la mascota, los retos y si la música está quitada se guardan solo en cada móvil. El récord es el mejor resultado de los equipos en los que ha jugado.
 - El usuario anónimo se borra al pulsar «Salir». Si se cierra el navegador sin salir, queda un identificador aleatorio con sus fechas.
+- Se cuenta cuántas veces se abre y se juega cada día, sin saber quién (`src/playCount.js`). Solo cuenta en la web publicada.
 - La cabecera `Content-Security-Policy` de `firebase.json` solo permite conectar con la propia web y con Firebase.
 
 ## Publicar en Firebase
@@ -28,10 +29,14 @@ El texto para los jugadores está en `public/legal.html`. Si cambia lo que se gu
 
 También se publica solo al subir cambios a `main`, si pasan los tests (`.github/workflows/deploy.yml`). Las propuestas de cambio solo pasan los tests. GitHub no guarda ninguna clave de Google: el proyecto de Google solo deja entrar a ese archivo, en la rama `main` de este repositorio. El acceso anónimo solo se publica con `npm run deploy`.
 
+## Cuánto se juega
+
+Los totales están en la consola de Firebase, en Realtime Database, dentro de `counts`: por día (hora universal), `opened` (veces que se abre), `solo`, `friends` y `duel` (partidas empezadas), y `solo-finished`, `friends-finished` y `duel-finished` (partidas que llegan a los resultados). Con amigos solo cuenta el móvil que empieza: si sale antes, la partida queda sin acabar. Son aproximados: cualquiera podría sumar de más, pero solo de uno en uno.
+
 ## Monstruos compartidos
 
 - Durante la cuenta atrás todos apuntan al mismo sitio, y esa dirección pasa a ser el frente en cada móvil (`src/eye.js`).
-- Los móviles solo comparten la hora de inicio y a qué monstruo ha dado cada disparo, y cuándo. Con eso, cada uno calcula la misma batalla (`src/battle.js`, `src/monsters.js`).
+- Los móviles solo comparten la hora de inicio y a qué monstruo ha dado cada disparo, cuándo y con qué color. Con eso, cada uno calcula la misma batalla (`src/battle.js`, `src/monsters.js`).
 - Se comparte la dirección, no el punto exacto de la habitación, así que hay que jugar juntos.
 
 ## Batalla de pintura
@@ -63,13 +68,23 @@ Modo aparte para dos jugadores mayores, sin monstruos ni monedas. Se abre añadi
 - Las pistolas son distintas, no mejores: si se cambia una, hay que comprobar que siguen igualadas.
 - El álbum colecciona especies, algunas raras, y versiones gigantes y brillantes (`src/species.js`). Al completar las especies se gana la pistola Arcoíris, que no se vende.
 - Al tocar un monstruo del álbum se ve en 3D (`src/monsterViewer.js`) y se puede elegir de mascota.
-- En cada misión sale uno de los tres jefes (`src/monsters.js`). Los retos valen para todo el equipo y salen de tres en tres (`src/challenges.js`).
+- Cada misión dura 80 segundos y su jefe llega en el 40 (`src/battle.js`). Al principio sale uno de los tres primeros. Al vencerlos aparecen, de dos en dos, los que tienen truco: Reina Globo y Glotón, Trillizos (solo con amigos) y Tarta, Dormilón y Espejo (`src/bosses.js`). Lo elige el móvil que empieza la misión. Los retos valen para todo el equipo y salen de tres en tres (`src/challenges.js`).
 - Todo se guarda solo en cada móvil (`src/wallet.js`).
 
 ## Pantallas
 
 - El botón «atrás» del navegador vuelve a la pantalla anterior, y durante la partida hay que pulsarlo dos veces (`src/navigation.js`).
 - La tienda y el álbum se abren desde el inicio, sin cámara ni sala.
+
+## Sonidos
+
+- Son grabaciones CC0 (dominio público). Autor, enlace y cambios de cada una en `src/sounds/CREDITS.md`.
+- Para añadir una versión de un sonido basta con dejar otro archivo numerado (`shot-4.mp3`): el juego las alterna (`src/sound.js`).
+
+## Música
+
+- Se compone mientras suena, sin ningún archivo (`src/musicComposer.js`, `src/music.js`).
+- Solo suena en los menús. En las salas y en la partida no, porque varios móviles juntos no irían a la vez.
 
 ## Licencia
 
