@@ -25,26 +25,34 @@ export function battleAt(mission) {
   const golden = goldenStory(mission);
   const boosts = golden.defeatedAt === undefined ? [] : [{ from: golden.defeatedAt, until: golden.defeatedAt + BOOST_MS }];
   const granted = new Set();
-  // A genie changes only what comes after it, so the ones before stay as they were.
+  // A genie changes only what comes after it, so those defeated before stay as they were and are not worked out again.
+  const finished = new Map();
   for (;;) {
-    const stories = storiesOf(mission, golden, boosts);
+    const stories = storiesOf(mission, golden, boosts, finished);
     const [genie] = stories.filter(({ id, defeatedAt, traits }) => traits.boostsMs && defeatedAt !== undefined && !granted.has(id)).sort((a, b) => a.defeatedAt - b.defeatedAt);
     if (!genie) return viewOf(stories, boosts, mission.elapsedMs);
     granted.add(genie.id);
+    for (const [id, { defeatedAt }] of finished) if (!(defeatedAt <= genie.defeatedAt)) finished.delete(id);
     boosts.push({ from: genie.defeatedAt, until: genie.defeatedAt + genie.traits.boostsMs });
   }
 }
 
 const isBoostedBy = (at) => ({ from, until }) => at > from && at <= until;
 
-function storiesOf({ seed, boss: bossType, playerCount, hits, elapsedMs }, golden, boosts) {
+function storiesOf({ seed, boss: bossType, playerCount, hits, elapsedMs }, golden, boosts, finished) {
   const isBoosted = (at) => boosts.some(isBoostedBy(at));
   const hitsOf = {};
   for (const { target, at, damage = 1, freezesMs = 0, color } of hits) {
     (hitsOf[target] ??= []).push({ at, damage: isBoosted(at) ? damage * 2 : damage, freezesMs, color });
   }
   const hitsOn = (id) => (hitsOf[id] ?? []).sort(byTime);
-  const live = ({ isPlain, look: wanted, changes, ...monster }) => {
+  const live = (monster) => {
+    if (finished.has(monster.id)) return finished.get(monster.id);
+    const story = tell(monster);
+    if (story.defeatedAt !== undefined) finished.set(monster.id, story);
+    return story;
+  };
+  const tell = ({ isPlain, look: wanted, changes, ...monster }) => {
     const { look, edition, ...body } = dressUp({ seed: seed - monster.id, type: monster.type, isPlain, look: wanted });
     const born = { seed, playerCount, ...monster, ...body, traits: { ...body.traits, ...changes } };
     if (look === 'twins') return { twins: twinStories({ ...born, look, edition }, hitsOn) };
@@ -61,8 +69,9 @@ function storiesOf({ seed, boss: bossType, playerCount, hits, elapsedMs }, golde
 
 function viewOf(stories, boosts, elapsedMs) {
   const [forces, lenses, remotes] = ['pull', 'magnifies', 'warps'].map((trick) => stories.filter(({ traits }) => traits[trick]));
+  const isOrdinary = forces.length + lenses.length + remotes.length === 0;
   const seenAt = (story, at) => {
-    if (story.id >= BOSS_ID) return monsterAt(story, at);
+    if (isOrdinary || story.id >= BOSS_ID) return monsterAt(story, at);
     const [pulling, magnifying, warping] = [forces, lenses, remotes].map((ones) => ones.filter(({ id }) => id !== story.id));
     return seenThrough(magnifying, movedBy(pulling, warpedBy(warping, story, at), at), at);
   };

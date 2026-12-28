@@ -99,9 +99,9 @@ describe('battle', () => {
     expect(defeated.length).toBeGreaterThan(boss + 1);
   });
 
-  it('never makes children look at the floor or the ceiling', () => {
-    for (const [index, boss] of [...BOSSES, ...BOSSES].entries()) {
-      play({ seed: SEED + index, boss, playerCount: 4, watch({ monsters }) {
+  it.each(BOSSES)('never makes children look at the floor or the ceiling: %s', (boss) => {
+    for (const seed of [BOSSES.indexOf(boss), BOSSES.length + BOSSES.indexOf(boss)].map((index) => SEED + index)) {
+      play({ seed, boss, playerCount: 4, watch({ monsters }) {
         for (const { pitch } of monsters) {
           expect(pitch).toBeGreaterThan(-20 * DEGREE);
           expect(pitch).toBeLessThan(45 * DEGREE);

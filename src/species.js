@@ -125,10 +125,11 @@ export const hasEditions = (species) => species !== 'golden' && !MONSTER_TYPES[s
 /** The key of `options` for a number from 0 to 1, or undefined for most of them. */
 export function pickByChance(options, number) {
   let limit = 0;
-  return Object.keys(options).find((key) => {
+  for (const key in options) {
     limit += options[key].chance;
-    return number < limit;
-  });
+    if (number < limit) return key;
+  }
+  return undefined;
 }
 
 /** `look` is only for one that must have it. The type, look, edition and traits of an ordinary monster. The ones that come with others are `plain`: without tricks of their own. */
