@@ -9,6 +9,7 @@ import { forgetRecord } from './record.js';
 import { element } from './screens.js';
 import { playGiggle, playPrize, playTap } from './sound.js';
 import { COLLECTIONS, EDITIONS, SPECIES, hasEditions } from './species.js';
+import { TRICKS } from './tricks.js';
 import { COLLECTION_COINS, openWallet } from './wallet.js';
 import { weaponDrawing } from './weaponDrawing.js';
 import { WEAPONS } from './weapons.js';
@@ -196,8 +197,8 @@ function createMonsterCard(key, openMonster) {
     drawing: monsterDrawing(count ? color : '#4a3f86', key),
     name: count ? name : '¿?',
     hint: count ? `x${count} <b>${stars}</b>` : MONSTER_TYPES[key]?.minPlayers ? 'Con amigos' : '',
-    isLocked: !count,
   });
+  card.classList.toggle('is-unknown', !count);
   card.addEventListener('click', () => {
     playTap();
     openMonster();
@@ -215,10 +216,13 @@ function createCard({ drawing, name, hint = '', isLocked = false, isChosen }) {
   return card;
 }
 
-/** The monster of a card, in 3D. It needs `edition` only for a giant or shiny one. */
+/** The monster of a card, in 3D, and its trick. Only its shape and a rumour, if nobody has defeated it. It needs `edition` only for a giant or shiny one. */
 async function showMonster(species, edition) {
-  element('monster-name').textContent = SPECIES[species].name;
-  const choices = hasEditions(species) ? [undefined, ...Object.keys(EDITIONS)] : [];
+  const isUnknown = !wallet.album[species];
+  const { rule, rumour, isPlain } = TRICKS[species];
+  element('monster-name').textContent = isUnknown ? '¿?' : SPECIES[species].name;
+  element('monster-rule').textContent = isUnknown ? rumour : rule;
+  const choices = !isUnknown && hasEditions(species) ? [undefined, ...Object.keys(EDITIONS)] : [];
   element('editions').replaceChildren(...choices.map((choice) => {
     const isFound = !choice || wallet.editions[species]?.includes(choice);
     const button = document.createElement('button');
@@ -230,6 +234,12 @@ async function showMonster(species, edition) {
     return button;
   }));
   const petButton = element('choose-pet');
+  const trickButton = element('show-trick');
+  petButton.hidden = isUnknown;
+  trickButton.hidden = isUnknown;
+  const rest = () => { trickButton.textContent = isPlain ? '¡A pintarlo!' : '¡Haz tu truco!'; };
+  rest();
+  trickButton.onclick = undefined;
   petButton.textContent = wallet.pet === species ? 'Ya es tu mascota' : 'Que me acompañe';
   petButton.setAttribute('aria-pressed', wallet.pet === species);
   petButton.onclick = () => {
@@ -238,8 +248,14 @@ async function showMonster(species, edition) {
     playGiggle();
     showMonster(species, edition);
   };
-  const { viewMonster } = await import('./monsterViewer.js');
-  viewMonster(species, edition);
+  const [{ viewMonster }, { playTrick, stopTrick }] = await Promise.all([import('./monsterViewer.js'), import('./trickStage.js')]);
+  viewMonster(species, { edition, isUnknown });
+  stopTrick();
+  trickButton.onclick = () => {
+    if (stopTrick()) return;
+    trickButton.textContent = 'Parar';
+    playTrick(species, rest);
+  };
 }
 
 function label({ isOwned, isCarried, missing, price }) {

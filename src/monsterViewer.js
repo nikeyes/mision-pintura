@@ -1,4 +1,4 @@
-import { PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import { MeshBasicMaterial, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
 import { MonsterModel } from './monsterModel.js';
 import { element } from './screens.js';
 import { playGiggle } from './sound.js';
@@ -14,6 +14,7 @@ const canvas = element('monster-canvas');
 const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
 const scene = new Scene();
 const camera = new PerspectiveCamera(30, 1, 0.1, 30);
+const shadow = new MeshBasicMaterial({ color: '#4a3f86' });
 lightUp(renderer, [scene]);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 camera.position.z = 8.5;
@@ -23,8 +24,9 @@ let isDragging = false;
 let dragged = 0;
 let hiccupAt = -Infinity;
 
-/** Shows a monster that turns with the finger, until another screen comes. */
-export function viewMonster(species, edition) {
+/** Shows a monster that turns with the finger, until another screen comes. Only its shape, while it `isUnknown`. */
+export function viewMonster(species, { edition, isUnknown }) {
+  scene.overrideMaterial = isUnknown ? shadow : null;
   const isRunning = Boolean(model);
   const turn = model?.node.rotation.y ?? 0;
   model?.node.removeFromParent();

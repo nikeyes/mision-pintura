@@ -166,12 +166,19 @@
     <section data-for="monster" hidden>
       <div class="column">
         <h2 id="monster-name"></h2>
-        <canvas id="monster-canvas" aria-label="Monstruo en 3D. Gíralo con el dedo."></canvas>
+        <div id="monster-view">
+          <canvas id="monster-canvas" aria-label="Monstruo en 3D. Gíralo con el dedo."></canvas>
+          <div id="trick" hidden>
+            <canvas id="trick-scene"></canvas>
+            <canvas id="trick-slime"></canvas>
+          </div>
+        </div>
       </div>
       <div class="column">
-        <p>Gíralo con el dedo. ¡Y tócalo!</p>
+        <p id="monster-rule"></p>
+        <button id="show-trick"></button>
         <div class="pair" id="editions"></div>
-        <button id="choose-pet"></button>
+        <button id="choose-pet" class="secondary"></button>
         <button class="secondary" data-back>Volver al álbum</button>
       </div>
     </section>

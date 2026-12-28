@@ -1,5 +1,5 @@
 import {
-  AdditiveBlending, CanvasTexture, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
+  AdditiveBlending, CanvasTexture, CylinderGeometry, DoubleSide, Euler, Group, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
   PerspectiveCamera, Scene, Shape, ShapeGeometry, SphereGeometry, Sprite, SpriteMaterial, TorusGeometry, Vector3, WebGLRenderer,
 } from 'three';
 import { TANK, createBlaster } from './blaster.js';
@@ -108,6 +108,11 @@ export class NeonScene {
   turnEye(phoneTurn, screenAngle) {
     this.#eye.quaternion.copy(this.#align(eyeFrom(phoneTurn, screenAngle)));
     return directionOf(this.#eye.quaternion);
+  }
+
+  /** Turns the view without a phone, to where `turnEye` would say that it looks. */
+  faceTo({ yaw, pitch }) {
+    this.#eye.quaternion.setFromEuler(new Euler(pitch, yaw, 0, 'YXZ'));
   }
 
   placeMonsters(monsters, now) {

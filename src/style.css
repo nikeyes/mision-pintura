@@ -16,7 +16,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night)
 @keyframes blackout { 8%, 60% { opacity: .96; } 14% { opacity: .6; } 20% { opacity: .96; } }
 #scene, #slime, #overlay, #hud { pointer-events: none; }
 #slime { opacity: .94; }
-#slime.sliding { animation: slide-off 4s ease-in both; }
+#slime.sliding, #trick-slime.sliding { animation: slide-off 4s ease-in both; }
 @keyframes slide-off { 75% { opacity: .94; transform: none; } to { opacity: 0; transform: translateY(30%); } }
 #hud { position: absolute; inset: 0 0 auto; display: flex; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 14px) var(--side) 0; font: 28px/1.15 var(--display); color: var(--cyan); text-shadow: 0 0 12px var(--cyan), 0 1px 4px var(--night); }
 #hud small { display: block; font-size: 14px; }
@@ -106,13 +106,22 @@ h2 [data-coins] { display: block; margin-top: 4px; color: var(--gold); }
 .card strong { margin-top: 6px; font: 12px var(--display); }
 .card small { min-height: 15px; font: 12px system-ui, sans-serif; color: #cfc9ea; }
 .card b { color: var(--gold); }
-.card:disabled svg { opacity: .6; }
+.card:is(:disabled, .is-unknown) svg { opacity: .6; }
 .card[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--gold); }
 #menus h3 { width: 100%; margin: 12px 0 0; font: 18px var(--display); text-align: left; }
 #accessories .card svg { width: 48px; height: 44px; }
 #big-pet { width: 150px; margin: 34px 0 12px; padding: 0; border: 0; background: none; box-shadow: none; }
 #big-pet:empty { display: none; }
-#monster-canvas { width: 100%; height: min(320px, 45dvh); touch-action: none; }
+#monster-view { position: relative; width: 100%; height: min(300px, 38dvh); }
+#monster-canvas { width: 100%; height: 100%; touch-action: none; }
+/* A short battle in place of the monster. The dots move when the view turns. */
+#trick { position: absolute; inset: 0; overflow: hidden; border-radius: 14px; background: radial-gradient(circle, #4a3a90 2px, transparent 3px) 0 0 / 44px 44px, #1d1450; }
+#trick.is-out { animation: lights-out 2.2s; }
+@keyframes lights-out { 8%, 60% { background-color: #05030f; } 14% { background-color: #1d1450; } 20% { background-color: #05030f; } }
+#trick-slime.sliding { animation-duration: 1.8s; }
+#trick canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#menus #monster-rule { min-height: 2.8em; }
+#menus [data-for="monster"], [data-for="monster"] .column { gap: 12px; }
 #editions button { min-height: 48px; padding: 8px 4px; font-size: 15px; }
 #editions button:disabled { background: var(--panel); color: #8f88b8; }
 #editions button[aria-pressed="true"], #choose-pet[aria-pressed="true"] { border-color: var(--gold); background: var(--panel); color: var(--gold); }
@@ -270,6 +279,6 @@ body:not([data-screen="playing"]) :is(#hud, #scene, #slime, #overlay, #life-bar,
   #menus h1 { margin: 0; font-size: 32px; }
   #menus h1 br { display: none; }
   #menus #room-code { font-size: 44px; }
-  #monster-canvas { height: calc(100dvh - 90px); }
+  #monster-view { height: calc(100dvh - 90px); }
   button, input { min-height: 48px; padding-block: 8px; }
 }
