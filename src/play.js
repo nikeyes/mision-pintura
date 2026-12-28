@@ -1,5 +1,5 @@
 import { BOSS_AT_MS, ROUND_MS, battleAt } from './battle.js';
-import { MONSTER_TYPES, angleBetween, isAimedAt, isBoss } from './monsters.js';
+import { MONSTER_TYPES, angleBetween, isAimedAt, isBoss, isNearMiss } from './monsters.js';
 import { element } from './screens.js';
 import { playAppear, playBoss, playBurst, playEscape, playGiggle, playPrize, playQuack, playSlimed, playSpit, playSwell, playVictory } from './sound.js';
 import { PAINT_COLORS } from './paintColors.js';
@@ -17,8 +17,15 @@ const BOSS_GREETINGS = { invisible: '¡Doña Invisible! Sigue las gotas' };
 const HINTS = {
   queen: '¡Rebota! Pinta a los pequeños', cake: '¡Apaga las velas!', worm: '¡Solo le duele la cola!', wormPart: '¡Solo le duele la cola!',
   ballKing: '¡Dale a la pelota!', slimeBall: '¡Ahí va!', hatter: '¡Síguelo con la vista!', hat: '¡Síguelo con la vista!', chest: '¡Espera a que se abra!', hedgehog: '¡Espera a que asome!',
+  frog: '¡Se come la pintura! Espera', puffer: '¡Espera a que se desinfle!', bat: '¡Espera a que abra las alas!', friedEgg: '¡Dale a la yema!', trafficLight: '¡Espera al verde!',
 };
 const BABY_NAMES = { dragon: 'dragón', dinosaur: 'dino', chick: 'pollito' };
+/** What to say when some of those that were inside another come out. */
+const CHILDREN_NEWS = { stone: '¡Que se escapa el hueso!', joey: '¡Llevaba un bebé!', pea: '¡Guisantes a la fuga!' };
+/** What some leave when they are defeated. */
+const LAST_WORDS = { genie: '¡Deseo concedido! Doble daño', bulb: '¡Se ha ido la luz!', toothFairy: '¡Deja 3 monedas más!' };
+const THREATS = { granny: '¡Te va a dar un beso!', yeti: '¡Va a lanzar una bola de nieve!' };
+const CLOCK_WARNING_MS = 4000;
 /** What a cut onion does to the eyes. */
 const TEARS = '#9fdcffb0';
 const ARROW_AFTER_MS = 1500;
@@ -51,8 +58,9 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
     const isKnown = ({ id }) => shown.defeated.some((monster) => monster.id === id);
     for (const monster of defeated.filter((one) => !isKnown(one))) {
       scene.burstMonster(monster, now);
-      overlay.showMessage('+1', now);
+      overlay.showMessage((!monster.part && LAST_WORDS[monster.look]) || '+1', now);
       playBurst();
+      if (monster.look === 'bulb') turnLightsOff();
       mood.feel('cheer', now);
       if (monster.type === 'golden') playPrize();
     }
@@ -73,8 +81,8 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
       const before = shown.monsters.find(({ id }) => id === monster.id);
       const isInFront = angleBetween(eye, monster) < IN_FRONT;
       if (!before) {
-        if (monster.part === 'stone') {
-          overlay.showMessage('¡Que se escapa el hueso!', now);
+        if (monster.part) {
+          overlay.showMessage(CHILDREN_NEWS[monster.part], now);
           playEscape();
         } else if (monster.look || monster.edition) {
           const { name } = SPECIES[speciesOf(monster)];
@@ -103,7 +111,7 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
         playEscape();
       }
       if (monster.puff && !before.puff && isInFront) {
-        overlay.showMessage(monster.look === 'granny' ? '¡Te va a dar un beso!' : '¡Va a escupir!', now);
+        overlay.showMessage(THREATS[monster.look] ?? '¡Va a escupir!', now);
         playSwell();
       }
       if (monster.spits > before.spits && isInFront) receiveSpit(monster, now);
@@ -130,6 +138,14 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
 
   /** What happens only to the bosses that come later, and to a few monsters. */
   function announceTrick(monster, before, now) {
+    if (before.hasTray && !monster.hasTray) {
+      overlay.showMessage(`¡Bandeja al suelo! +${monster.bonus} monedas`, now);
+      playPrize();
+    }
+    if (before.ringsInMs > 0 && monster.ringsInMs <= 0) {
+      overlay.showMessage('¡RIIIING! Ha despertado a otro', now);
+      playAppear();
+    }
     if (monster.look === 'cloud' && monster.life > before.life) overlay.showMessage('¡La lluvia borra tu pintura!', now);
     const isCandle = monster.type === 'candle';
     if (monster.isDown && !before.isDown) {
@@ -198,6 +214,7 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
     playSpit();
     scene.spit(monster, now, () => {
       if (monster.look === 'granny') slime.kiss(monster.spitColor);
+      else if (monster.look === 'yeti') slime.frost(monster.spitColor);
       else slime.splat(monster.spitColor);
       playSlimed();
       mood.feel('shake', performance.now());
@@ -258,7 +275,7 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
     const inCrosshair = isTimeUp ? [] : nearestFirst.filter((monster) => monster.canBeHit && isAimedAt(eye, monster, reach));
     targets = reach ? inCrosshair : inCrosshair.slice(0, 1);
     const [target] = targets;
-    protectedOne = nearestFirst.find((monster) => (monster.isShielded || monster.isClosed) && !monster.isInside && isAimedAt(eye, monster));
+    protectedOne = nearestFirst.find((monster) => (((monster.isShielded || monster.isClosed) && isAimedAt(eye, monster)) || isNearMiss(eye, monster)) && !monster.isInside);
     const goal = monsters.find(({ type }) => type === 'golden') ?? nearestFirst.find((monster) => monster.isUrgent && !monster.isDown)
       ?? nearestFirst.find((monster) => isBoss(monster) && !monster.isDown);
     const isGoalAway = goal && angleBetween(eye, goal) > IN_FRONT;
@@ -299,8 +316,17 @@ function bannerFor({ monsters, boostMs }) {
   const [firstBack] = monsters.filter(({ isDown }) => isDown).sort((a, b) => a.downMs - b.downMs);
   if (dizzyMs || openMs) return `¡Ahora! ${seconds(dizzyMs || openMs)}`;
   if (firstBack) return `${firstBack.type === 'candle' ? 'Se enciende' : 'Revive'} en ${seconds(firstBack.downMs)}`;
+  const clock = monsters.find(({ ringsInMs }) => ringsInMs > 0 && ringsInMs < CLOCK_WARNING_MS);
+  if (clock) return `¡Suena en ${seconds(clock.ringsInMs)}!`;
   if (paint) return `¡Píntalo de ${PAINT_COLORS[paint].name.toLowerCase()}!`;
   return boostMs ? `¡Doble daño! ${seconds(boostMs)}` : undefined;
+}
+
+function turnLightsOff() {
+  const { classList } = element('darkness');
+  classList.remove('is-out');
+  void element('darkness').offsetWidth; // Restarts the animation.
+  classList.add('is-out');
 }
 
 function showLife(monster) {

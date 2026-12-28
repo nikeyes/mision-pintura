@@ -11,6 +11,21 @@ const dots = (places, color, r) => `<g fill="${color}">${places.map(([x, y]) => 
 
 /** The ones that are not a ball with drips. */
 const BODY = {
+  frog: '<ellipse cy=".15" rx="1.15" ry=".92"/><circle cx="-.42" cy="-.55" r=".46"/><circle cx=".42" cy="-.55" r=".46"/><ellipse cy=".62" rx=".7" ry=".4" fill="#c9f2a0"/>',
+  kangaroo: '<path d="M-.85-.2Q-.85-1 0-1Q.85-1 .85-.2Q1.2 .5 .95 1.2H-.95Q-1.2 .5-.85-.2Z"/>',
+  puffer: '<circle r="1"/><path d="M-.98 .2Q0 .75 .98 .2Q.85 1 0 1Q-.85 1-.98 .2Z" fill="#fff6dc"/>',
+  bat: '<circle r=".98"/>',
+  friedEgg: '<path d="M-1.35-.1Q-1.5-.8-.85-.95Q-.4-1.4 .15-1.15Q.9-1.35 1.15-.7Q1.6-.2 1.25 .4Q1.2 1.1 .5 1.05Q0 1.4-.55 1.1Q-1.3 1.05-1.2 .45Q-1.5 .2-1.35-.1Z" fill="#fff"/><circle r=".88"/>',
+  peas: '<path d="M-1.6 0Q-1.1-1.05 0-1.05Q1.1-1.05 1.6 0Q1.1 1.05 0 1.05Q-1.1 1.05-1.6 0Z" fill="#3f8f2c"/><circle cx="-1.05" cy=".08" r=".4"/><circle cx="1.05" cy=".08" r=".4"/><circle r=".88"/>',
+  gum: '<path d="M-.95-.75Q0-1.05 .95-.75Q1.25-.1 1 .8Q.5 1.15 .3 .85Q0 1.25-.35 .88Q-.7 1.2-1 .8Q-1.25-.1-.95-.75Z"/>',
+  chilli: '<path d="M-.8-.75Q0-1.1 .8-.75Q1.05 .1 .55 .8Q.15 1.4-.75 1.55Q-.3 1.15-.45 .85Q-1.05 .1-.8-.75Z"/>',
+  alarmClock: '<path d="M-.7 .75L-.95 1.25M.7 .75L.95 1.25" stroke="currentColor" stroke-width=".26" stroke-linecap="round"/><circle r="1.05"/><circle r=".88" fill="#fff6dc"/>',
+  trafficLight: '<rect x="-.88" y="-1.55" width="1.76" height="2.8" rx=".34"/>',
+  toiletPaper: '<path d="M-.95-.8V.85Q0 1.25 .95 .85V-.8Z"/><ellipse cy="-.8" rx=".95" ry=".34"/><ellipse cy="-.8" rx=".34" ry=".13" fill="#b98a5c"/>',
+  bulb: '<path d="M0-1.3Q1.08-1.25 1.08-.2Q1.05 .4 .5 .85H-.5Q-1.05 .4-1.08-.2Q-1.08-1.25 0-1.3Z"/><path d="M-.45 .85H.45V1.3Q0 1.55-.45 1.3Z" fill="#9aa3bd"/><path d="M-.45 1.02H.45M-.45 1.2H.45" stroke="#5c6580" stroke-width=".07"/>',
+  remote: `<rect x="-.82" y="-1.2" width="1.64" height="2.65" rx=".3"/>${dots([[-.4, 1.0], [0, 1.0], [.4, 1.0]], '#fff', .11)}${dots([[-.4, 1.24], [0, 1.24]], '#5ffbff', .09)}${dots([[.42, -.92]], '#ff3355', .13)}`,
+  genie: '<path d="M-1-.1Q-1-1.05 0-1.05Q1-1.05 1-.1Q1 .65 .45 .9Q.1 1.05 .35 1.35Q-.35 1.35-.35 .95Q-1 .7-1-.1Z"/>',
+  yeti: '<path d="M-1.05 .1Q-1.15-1.1 0-1.15Q1.15-1.1 1.05 .1L1.25 .5L1 .55L1.1 1L.75 .95L.6 1.3L.3 1.05L0 1.35L-.3 1.05L-.6 1.3L-.75 .95L-1.1 1L-1 .55L-1.25 .5Z"/><ellipse cy=".08" rx=".84" ry=".74" fill="#8fc3e6"/>',
   popcorn: '<g fill="#fff6dc"><circle cx="-.65" cy="-.45" r=".52"/><circle cy="-.75" r=".58"/><circle cx=".65" cy="-.45" r=".52"/><circle cx="-.8" cy=".25" r=".45"/><circle cx=".8" cy=".25" r=".45"/><circle cx="-.35" cy=".75" r=".45"/><circle cx=".4" cy=".72" r=".45"/></g><circle cy=".05" r=".85"/>',
   gift: '<rect x="-.95" y="-.6" width="1.9" height="1.7" rx=".12"/><rect x="-1.08" y="-.98" width="2.16" height=".42" rx=".1"/><path d="M-.16-.98H.16V1.1H-.16Z" fill="#ffd84a"/><path d="M0-1Q-.85-1.75-.75-1.15Q-.6-.9 0-1Q.85-1.75 .75-1.15Q.6-.9 0-1Z" fill="#ffd84a"/>',
   onion: '<path d="M0-1.5Q.15-1 .75-.75Q1.25-.35 1.1 .3Q.9 1.05 0 1.1Q-.9 1.05-1.1 .3Q-1.25-.35-.75-.75Q-.15-1 0-1.5Z"/><g fill="none" stroke="#fff8" stroke-width=".07"><path d="M-.35-.95Q-1.2 0-.35 1M.35-.95Q1.2 0 .35 1"/></g>',
@@ -50,6 +65,19 @@ const BALL = '<ellipse rx="1.1" ry="1"/><ellipse cx="-.65" cy=".8" rx=".22" ry="
 
 /** What each species has behind its body. */
 const BEHIND = {
+  waiter: '<path d="M-.8 .5Q-1.5 .6-1.3 1.2M-.5 .8Q-.9 1.2-.6 1.5M.5 .8Q.9 1.2 .6 1.5M.8 .3Q1.5 .2 1.3-.75M-.8 .2Q-1.45 .1-1.4-.4" stroke="currentColor" stroke-width=".28" stroke-linecap="round" fill="none"/>',
+  frog: bothSides('<path d="M.7 .7Q1.5 .5 1.3 1.1Q1.2 1.3 .75 1.2Z" fill="currentColor"/>'),
+  kangaroo: `${bothSides('<path d="M.25-.85Q.3-1.75 .62-1.7Q.85-1.4 .62-.75Z" fill="currentColor"/><path d="M.42-1Q.42-1.5 .58-1.5Q.68-1.3 .56-.95Z" fill="#ffd9c0"/>')}<path d="M.8 .9Q1.6 1.1 1.6 .4" stroke="currentColor" stroke-width=".26" stroke-linecap="round" fill="none"/>`,
+  puffer: `<path d="M-.7-.7L-1-1.15L-.45-.9L-.3-1.4L-.05-1L.25-1.4L.4-.9L.95-1.15L.72-.7L1.2-.55L.95-.2L1.35 .1L.98 .3L1.2 .75L.75 .7L.6 1.15L.2 .95L0 1.35L-.2 .95L-.6 1.15L-.75 .7L-1.2 .75L-.98 .3L-1.35 .1L-.95-.2L-1.2-.55Z" fill="#ff9a3c"/>`,
+  bat: `<g class="wings">${bothSides('<path d="M.6-.3L1.65-.9Q1.75-.1 1.6 .55L1.3 .25L1.1 .7L.85 .4Z" fill="#5a4aa0"/>')}</g>${bothSides('<path d="M.3-.85L.7-1.5L.92-.55Z" fill="currentColor"/><path d="M.47-.92L.68-1.25L.78-.72Z" fill="#ff9fcb"/>')}`,
+  gum: '<g class="bubble"><circle cx="1.1" cy=".55" r=".55" fill="#ffb3e6cc"/><path d="M.85 .35Q.95 .15 1.15 .15" stroke="#fff" stroke-width=".08" stroke-linecap="round" fill="none"/></g>',
+  chilli: `<path d="M-.05-.85Q-.1-1.35 .3-1.6" stroke="#2f9e48" stroke-width=".2" stroke-linecap="round" fill="none"/><g class="smoke" fill="#e6e9f5cc">${bothSides('<circle cx="1.15" cy="-.55" r=".2"/><circle cx="1.4" cy="-.85" r=".27"/>')}</g>`,
+  alarmClock: `${bothSides('<path d="M.25-1.02A.48 .48 0 0 1 1-.62Z" fill="#ffd84a"/>')}<path d="M0-1V-1.4" stroke="#6d7690" stroke-width=".12"/><circle cy="-1.42" r=".13" fill="#6d7690"/>`,
+  bulb: '<g class="glow" stroke="#ffd84a" stroke-width=".13" stroke-linecap="round"><path d="M0-1.55V-1.85M.95-1.2L1.17-1.42M-.95-1.2L-1.17-1.42M1.35-.3H1.65M-1.35-.3H-1.65"/></g>',
+  genie: `<path d="M-.65 1.35Q0 1.05 .65 1.35L1.2 1.15Q1.1 1.65 .3 1.7H-.3Q-.95 1.65-.95 1.35Z" fill="#ffd84a"/>${bothSides('<path d="M.8 .3Q1.45 .35 1.3-.15" stroke="currentColor" stroke-width=".25" stroke-linecap="round" fill="none"/>')}`,
+  detective: '<path d="M-.7 .55L-1.25 1.35H1.25L.7 .55Z" fill="#9a7440"/>',
+  yeti: bothSides('<path d="M.55-.8Q1.1-1 1-1.5Q1.45-1.1 1-.5Z" fill="#ffe3bd"/>'),
+  toothFairy: `<g class="wings">${bothSides('<ellipse cx="1.15" cy="-.45" rx=".38" ry=".7" transform="rotate(38 1.15 -.45)" fill="#bfe8ffcc"/><ellipse cx="1.1" cy=".4" rx=".26" ry=".45" transform="rotate(118 1.1 .4)" fill="#d9f3ffcc"/>')}</g>`,
   puppy: '<path class="tail" d="M.7 .65Q1.35 .6 1.4-.05" stroke="currentColor" stroke-width=".28" stroke-linecap="round" fill="none"/>',
   penguin: `<g class="wings">${bothSides('<path d="M.85-.1Q1.5 .3 1.25 .8Q1 .75 .85 .5Z" fill="currentColor"/>')}</g>${bothSides('<ellipse cx=".4" cy="1.15" rx=".36" ry=".16" fill="#ff9a3c"/>')}`,
   hedgehog: '<path d="M-1.02 .55L-1.5 .4L-1.15 .1L-1.55-.25L-1.1-.35L-1.3-.85L-.82-.72L-.8-1.28L-.38-.95L-.15-1.5L.12-1L.55-1.38L.6-.85L1.12-.98L.98-.5L1.5-.42L1.15-.05L1.52 .25L1.08 .4L1.02 .75Z" fill="#6b4630"/>',
@@ -99,6 +127,21 @@ const BEHIND = {
 
 /** What it wears over its face. */
 const IN_FRONT = {
+  waiter: `<path d="M0 .95L-.35 .75V1.15ZM0 .95L.35 .75V1.15Z" fill="${NIGHT}"/><g class="tray"><ellipse cx="1.25" cy="-.95" rx=".55" ry=".13" fill="#dfe6f5"/><path d="M.95-1.05V-1.4H1.2V-1.05Z" fill="#5ffbff"/><path d="M1.3-1.05L1.35-1.35H1.6L1.55-1.05Z" fill="#ff5fa8"/></g><g class="balls"><circle cx="-.7" cy="-1.25" r=".16" fill="#ff3355"/><circle cy="-1.6" r=".16" fill="#ffd84a"/><circle cx=".7" cy="-1.25" r=".16" fill="#2fe0c0"/></g>`,
+  frog: `<path class="tongue" d="M.1 .5Q.8 .5 1.2-.6" stroke="#ff5fa8" stroke-width=".18" stroke-linecap="round" fill="none"/><g class="fly"><circle cx="1.25" cy="-.7" r=".12" fill="${NIGHT}" stroke="#fff" stroke-width=".04"/><ellipse cx="1.15" cy="-.86" rx=".13" ry=".07" fill="#bfe8ff"/><ellipse cx="1.36" cy="-.86" rx=".13" ry=".07" fill="#bfe8ff"/></g>`,
+  kangaroo: `<ellipse cy=".12" rx=".15" ry=".11" fill="${NIGHT}"/><g class="joey"><circle cy=".82" r=".28" fill="#e6aa73"/><path d="M-.2 .65L-.28 .32L-.04 .58ZM.2 .65L.28 .32L.04 .58Z" fill="#e6aa73"/><circle cx="-.1" cy=".78" r=".06" fill="${NIGHT}"/><circle cx=".1" cy=".78" r=".06" fill="${NIGHT}"/></g><path d="M-.55 .88Q0 1.1 .55 .88Q.5 1.25 0 1.25Q-.5 1.25-.55 .88Z" fill="#a8652f"/>`,
+  bat: bothSides('<path d="M.08 .27L.18 .52L.28 .27Z" fill="#fff"/>'),
+  peas: '<path d="M-1.6 0Q-1.1 1.25 0 1.25Q1.1 1.25 1.6 0Q1.1 .85 0 .88Q-1.1 .85-1.6 0Z" fill="#54ad3a"/><path d="M1.5-.05Q1.75-.2 1.75-.45" stroke="#3f8f2c" stroke-width=".12" stroke-linecap="round" fill="none"/>',
+  gum: '<path d="M-.75-.6Q-.45-.75-.15-.76" stroke="#fff" stroke-width=".11" stroke-linecap="round" fill="none"/>',
+  chilli: '<path d="M-.85-.72Q-.6-1.12 0-1.05Q.6-1.12 .85-.72Q.55-.6 .35-.75Q.1-.55-.1-.75Q-.45-.58-.85-.72Z" fill="#2f9e48"/>',
+  alarmClock: `<g stroke="${NIGHT}" stroke-width=".07" stroke-linecap="round"><path d="M0-.78V-.68M.78 0H.68M-.78 0H-.68"/></g>`,
+  trafficLight: `<circle cx="-.5" cy="-1.17" r=".2" fill="#5c1622"/><circle cy="-1.17" r=".2" fill="#6b4a10"/><circle cx=".5" cy="-1.17" r=".2" fill="#39ff88" class="green"/><g class="red"><circle cx="-.5" cy="-1.17" r=".24" fill="#ff3355"/><circle cx=".5" cy="-1.17" r=".21" fill="#124a28"/></g>`,
+  toiletPaper: '<path class="strip" d="M.95-.4Q1.3-.35 1.25 .3Q1.2 .9 1.5 1.35L1.1 1.45Q.85 .9 .95 .3Z" fill="#fff"/><path d="M-.95 .7Q0 1.08 .95 .7" stroke="#b7c3e0" stroke-width=".06" stroke-dasharray=".14 .1" fill="none"/>',
+  bulb: '<path d="M-.75-.7Q-.55-1-.2-1.08" stroke="#fff" stroke-width=".12" stroke-linecap="round" fill="none"/>',
+  genie: `<path d="M-.85-.6Q-.8-1.25 0-1.3Q.8-1.25 .85-.6Q0-.95-.85-.6Z" fill="#8a4bff"/><circle cy="-.95" r=".15" fill="#ff3355"/><path d="M0-1.1Q-.15-1.65 .2-1.75Q.3-1.4 .1-1.1Z" fill="#ffd84a"/><path class="wish" d="M1-1.1${STAR}" fill="#ffd84a"/>`,
+  detective: `<path d="M-1.2-.55Q0-.95 1.2-.55Q1.15-.72 .75-.8Q.7-1.5 0-1.5Q-.7-1.5-.75-.8Q-1.15-.72-1.2-.55Z" fill="#8a6433"/><path d="M-.76-.82Q0-1.08 .76-.82L.74-1Q0-1.25-.74-1Z" fill="#3a2a1a"/><g class="lens"><path d="M.75 .2L1.2 .85" stroke="#6b4a2a" stroke-width=".18" stroke-linecap="round"/><circle cx=".42" cy="-.25" r=".5" fill="#bfe8ff44" stroke="#ffd84a" stroke-width=".11"/></g>`,
+  yeti: `${bothSides('<path d="M.2 .27L.28 .52L.36 .27Z" fill="#fff"/>')}<path d="M-.45-1.05L-.3-1.4L-.1-1.12L.05-1.5L.2-1.12L.42-1.35L.45-1Z" fill="#fff"/>`,
+  toothFairy: `<path d="M-.4-.85L-.45-1.3L-.18-1.08L0-1.45L.18-1.08L.45-1.3L.4-.85Z" fill="#ffd84a"/><path d="M.95 .75L1.35 .15" stroke="#fff" stroke-width=".08" stroke-linecap="round"/><path d="M1.1-.05Q1.2-.25 1.35-.15Q1.5-.25 1.6-.05Q1.6 .15 1.5 .35L1.42 .15H1.28L1.2 .35Q1.1 .15 1.1-.05Z" fill="#fff"/><g class="coin"><circle cx="-1.15" cy=".85" r=".3" fill="#ffd84a" stroke="#ff9a3c" stroke-width=".07"/><path d="M-1.22 .72V.98" stroke="#ff9a3c" stroke-width=".07"/></g>`,
   puppy: `${bothSides('<path d="M.55-.95Q1.35-1.1 1.3-.2Q1.2 .25 .95-.05Q.95-.55 .55-.95Z" fill="#9a5f2c"/>')}<ellipse cy=".12" rx=".17" ry=".12" fill="${NIGHT}"/>`,
   penguin: '<path d="M-.26 .1Q0-.04 .26 .1L0 .4Z" fill="#ff9a3c"/>',
   hedgehog: `<ellipse cy=".14" rx=".15" ry=".12" fill="${NIGHT}"/><g class="curled"><path d="M0-1.35L.3-1.05L.75-1.15L.8-.72L1.22-.6L1.05-.2L1.4 .1L1.05 .38L1.15 .82L.72 .85L.5 1.25L.15 1L-.25 1.28L-.45 .95L-.9 1L-.92 .58L-1.32 .4L-1.08 .05L-1.35-.32L-.95-.5L-.98-.95L-.52-.92L-.35-1.32Z" fill="#6b4630"/><path d="M-.4-.4L-.2-.7M.3-.45L.5-.7M-.6 .2L-.35-.05M.1 .15L.3-.1M.6 .35L.8 .1M-.2 .7L0 .45" stroke="#d9a679" stroke-width=".09" stroke-linecap="round"/></g>`,

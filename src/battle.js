@@ -1,5 +1,5 @@
 import { BOSS_ID, bossStories } from './bosses.js';
-import { EASY_TYPES, MONSTER_TYPES, comfortablePitch, fallTogether, liveMonster, monsterAt, movedBy, newStory, placeAt } from './monsters.js';
+import { EASY_TYPES, MONSTER_TYPES, comfortablePitch, fallTogether, liveMonster, monsterAt, movedBy, newStory, placeAt, seenThrough, warpedBy } from './monsters.js';
 import { seededRandom } from './seededRandom.js';
 import { RARE_LOOKS, dressUp } from './species.js';
 
@@ -21,10 +21,24 @@ const TWINS_REVIVE_MS = 3500;
  * `boss` is the type of the one that comes in this mission.
  * A few monsters have a rare look or are giant or shiny, and a golden one passes by. Whoever catches it doubles the damage of everybody for `boostMs`.
  */
-export function battleAt({ seed, boss: bossType, playerCount, hits, elapsedMs }) {
-  const golden = goldenStory({ seed, playerCount, hits });
-  const boostedFrom = golden.defeatedAt ?? Infinity;
-  const isBoosted = (at) => at > boostedFrom && at <= boostedFrom + BOOST_MS;
+export function battleAt(mission) {
+  const golden = goldenStory(mission);
+  const boosts = golden.defeatedAt === undefined ? [] : [{ from: golden.defeatedAt, until: golden.defeatedAt + BOOST_MS }];
+  const granted = new Set();
+  // A genie changes only what comes after it, so the ones before stay as they were.
+  for (;;) {
+    const stories = storiesOf(mission, golden, boosts);
+    const [genie] = stories.filter(({ id, defeatedAt, traits }) => traits.boostsMs && defeatedAt !== undefined && !granted.has(id)).sort((a, b) => a.defeatedAt - b.defeatedAt);
+    if (!genie) return viewOf(stories, boosts, mission.elapsedMs);
+    granted.add(genie.id);
+    boosts.push({ from: genie.defeatedAt, until: genie.defeatedAt + genie.traits.boostsMs });
+  }
+}
+
+const isBoostedBy = (at) => ({ from, until }) => at > from && at <= until;
+
+function storiesOf({ seed, boss: bossType, playerCount, hits, elapsedMs }, golden, boosts) {
+  const isBoosted = (at) => boosts.some(isBoostedBy(at));
   const hitsOf = {};
   for (const { target, at, damage = 1, freezesMs = 0, color } of hits) {
     (hitsOf[target] ??= []).push({ at, damage: isBoosted(at) ? damage * 2 : damage, freezesMs, color });
@@ -42,13 +56,18 @@ export function battleAt({ seed, boss: bossType, playerCount, hits, elapsedMs })
     laneStories({ lane, opensAt, middle: (lane / length) * 360, seed, live, elapsedMs, reopensAt: lane === 0 && MONSTER_TYPES[bossType].tier > 0 ? BOSS_AT_MS : boss.defeatedAt }));
   stories.push(...boss.stories);
   if (elapsedMs >= golden.leavesAt && (golden.defeatedAt || elapsedMs < golden.leavesAt + GOLDEN_STAYS_MS)) stories.push(golden);
-  const forces = stories.filter(({ traits }) => traits.pull);
+  return stories;
+}
+
+function viewOf(stories, boosts, elapsedMs) {
+  const [forces, lenses, remotes] = ['pull', 'magnifies', 'warps'].map((trick) => stories.filter(({ traits }) => traits[trick]));
   const seenAt = (story, at) => {
-    const others = forces.filter(({ id }) => id !== story.id);
-    return story.id >= BOSS_ID ? monsterAt(story, at) : movedBy(others, monsterAt(story, at), at);
+    if (story.id >= BOSS_ID) return monsterAt(story, at);
+    const [pulling, magnifying, warping] = [forces, lenses, remotes].map((ones) => ones.filter(({ id }) => id !== story.id));
+    return seenThrough(magnifying, movedBy(pulling, warpedBy(warping, story, at), at), at);
   };
   return {
-    boostMs: isBoosted(elapsedMs) ? boostedFrom + BOOST_MS - elapsedMs : 0,
+    boostMs: Math.max(0, ...boosts.filter(isBoostedBy(elapsedMs)).map(({ until }) => until - elapsedMs)),
     monsters: stories.filter(({ defeatedAt }) => defeatedAt === undefined).map((story) => seenAt(story, elapsedMs)),
     defeated: stories
       .filter(({ defeatedAt }) => defeatedAt !== undefined)
@@ -95,7 +114,7 @@ function laneStories({ lane, opensAt, middle, seed, live, elapsedMs, reopensAt =
     const random = seededRandom(seed + id);
     const place = { yaw: (middle + (random() - 0.5) * 50) * DEGREE, pitch: comfortablePitch(random) };
     const monster = live({ id, type: typeOf({ lane, turn, arrivesAt, random }), arrivesAt, place });
-    const family = monster.twins ?? [monster, ...(monster.defeatedAt ? childrenOf(monster, { seed, live }) : [])];
+    const family = monster.twins ?? [monster, ...(monster.defeatedAt ? childrenOf(monster, { seed, live }) : []), ...wokenBy(monster, { live, elapsedMs })];
     stories.push(...family);
     if (family.some(({ defeatedAt }) => defeatedAt === undefined)) return stories;
     arrivesAt = Math.max(...family.map(({ defeatedAt }) => defeatedAt)) + NEXT_AFTER_MS;
@@ -110,13 +129,15 @@ function typeOf({ lane, turn, arrivesAt, random }) {
 }
 
 /** Those that a gift may have inside: any rare one that comes alone. */
-const SURPRISES = Object.keys(RARE_LOOKS).filter((look) => !['gift', 'popcorn', 'twins', 'avocado'].includes(look));
+const SURPRISES = Object.keys(RARE_LOOKS).filter((look) => !['gift', 'popcorn', 'twins', 'avocado', 'kangaroo', 'peas', 'alarmClock'].includes(look));
 
 /** Who jumps out of a monster when it is defeated. */
 const CHILDREN = {
   fat: () => [-20, 20].map((side) => ({ side, isPlain: true })),
   popcorn: () => [-36, -12, 12, 36].map((side) => ({ side, look: 'popcorn', changes: { life: 1, radius: 4.5, sway: 10, speed: 1.6, path: 'hop' } })),
-  avocado: () => [{ side: 30, look: 'avocado', changes: { part: 'stone', color: '#a5643a', life: 2, radius: 5, sway: 24, speed: 1.6, path: 'hop' } }],
+  avocado: () => [{ side: 30, look: 'avocado', changes: { part: 'stone', color: '#a5643a', life: 1, radius: 5.5, sway: 22, speed: 1.3, path: 'hop' } }],
+  kangaroo: () => [{ side: 25, look: 'kangaroo', changes: { part: 'joey', life: 2, radius: 5, sway: 20, speed: 1.2 } }],
+  peas: () => [-32, -16, 0, 16, 32].map((side) => ({ side, look: 'peas', changes: { part: 'pea', life: 1, radius: 4.5, sway: 5, path: 'hop' } })),
   gift: (random) => [{ side: 0, look: SURPRISES[Math.floor(random() * SURPRISES.length)] }],
 };
 
@@ -126,6 +147,13 @@ function childrenOf(parent, { seed, live }) {
   return children.map(({ side, ...child }, index) => live({
     id: parent.id + index + 1, type: 'small', ...child, arrivesAt: parent.defeatedAt, from, place: { ...from, yaw: from.yaw + side * DEGREE },
   }));
+}
+
+/** An alarm clock that rings brings somebody else. */
+function wokenBy(clock, { live, elapsedMs }) {
+  const ringsAt = clock.landsAt + clock.traits.ringsAfterMs;
+  if (!(ringsAt <= elapsedMs) || clock.defeatedAt <= ringsAt) return [];
+  return [live({ id: clock.id + 1, type: 'small', isPlain: true, arrivesAt: ringsAt, place: { ...clock.place, yaw: clock.place.yaw + 40 * DEGREE } })];
 }
 
 /** Both must fall more or less at the same time. */

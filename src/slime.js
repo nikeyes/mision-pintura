@@ -3,6 +3,7 @@ import { splatPath } from './splat.js';
 const BLOTCHES = 5;
 const FINGER_WIDTH = 90;
 const KISSES = 6;
+const FLAKES = 9;
 const LIPS = 'M-1 0Q-.5-.75-.2-.5Q0-.35 .2-.5Q.5-.75 1 0Q.5-.12 0-.08Q-.5-.12-1 0ZM-.95 .12Q-.5 .08 0 .1Q.5 .08 .95 .12Q.5 .75 0 .75Q-.5 .75-.95 .12Z';
 
 /** Slime that covers part of the screen until somebody rubs it off, or until it slides down by itself. */
@@ -29,6 +30,13 @@ export class Slime {
   kiss(color) {
     this.#wipe();
     for (let mark = 0; mark < KISSES; mark += 1) this.#draw(LIPS, color, (mark / KISSES + Math.random() * 0.1) * Math.PI * 2, 0.2);
+    this.#slide();
+  }
+
+  /** A snowball that breaks: small flakes everywhere, with room to look between them. */
+  frost(color) {
+    this.#wipe();
+    for (let flake = 0; flake < FLAKES; flake += 1) this.#drawBlotch(color, (flake / FLAKES + Math.random() * 0.1) * Math.PI * 2, 0.13);
     this.#slide();
   }
 

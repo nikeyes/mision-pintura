@@ -11,6 +11,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night)
 #camera { object-fit: cover; }
 /* Dark enough for the paint to glow, light enough to see where you walk. */
 #darkness { background: var(--night); opacity: .55; }
+/* A light bulb has burst. The monsters are still seen. */
+#darkness.is-out { animation: blackout 2.2s; }
+@keyframes blackout { 8%, 60% { opacity: .96; } 14% { opacity: .6; } 20% { opacity: .96; } }
 #scene, #slime, #overlay, #hud { pointer-events: none; }
 #slime { opacity: .94; }
 #slime.sliding { animation: slide-off 4s ease-in both; }
@@ -135,7 +138,25 @@ h2 [data-coins] { display: block; margin-top: 4px; color: var(--gold); }
 [data-pet="puppy"][data-feeling="cheer"] .tail { animation-duration: .1s; }
 [data-pet="penguin"][data-feeling="cheer"] .wings { transform-origin: 0 .3px; animation: flap .15s ease-in-out infinite alternate; }
 [data-pet="avocado"][data-feeling="cheer"] .stone { transform-origin: 0 .92px; animation: heartbeat .3s ease-in-out infinite alternate; }
-:is(.curled, .heart, .sun) { display: none; }
+:is(.curled, .heart, .sun, .balls, .tongue, .fly, .bubble, .smoke, .red, .glow, .wish, .coin) { display: none; }
+[data-feeling="cheer"]:is([data-pet="waiter"], [data-pet="gum"], [data-pet="chilli"], [data-pet="bulb"], [data-pet="genie"], [data-pet="toothFairy"], [data-pet="frog"]) :is(.balls, .bubble, .smoke, .glow, .wish, .coin, .fly, .tongue) { display: inline; }
+[data-pet="waiter"][data-feeling="cheer"] .tray { display: none; }
+[data-pet="waiter"][data-feeling="cheer"] .balls { transform-origin: 0 -1.3px; animation: juggle .6s linear infinite; }
+[data-pet="frog"][data-feeling="cheer"] :is(.fly, .tongue) { animation: gulp .6s both; }
+[data-pet="kangaroo"] .joey { transform: translateY(.35px); transition: transform .2s; }
+[data-pet="kangaroo"][data-feeling] .joey { transform: translateY(-.1px); }
+[data-pet="puffer"]:is([data-feeling="duck"], [data-feeling="tremble"], [data-feeling="amaze"], [data-feeling="cheer"]) svg { scale: 1.25; }
+:is(#menu-pet, #big-pet)[data-pet="bat"]:not([data-feeling]) svg { rotate: 180deg; }
+[data-pet="gum"][data-feeling="cheer"] .bubble { transform-origin: .7px .5px; animation: blow .9s both; }
+[data-pet="chilli"][data-feeling="cheer"] .smoke { animation: blow .5s ease-in infinite; }
+[data-feeling="cheer"][data-pet="alarmClock"] { animation-name: ring; }
+[data-pet="trafficLight"]:is([data-feeling="duck"], [data-feeling="tremble"], [data-feeling="shake"]) .red { display: inline; }
+[data-pet="toiletPaper"] .strip { transform-origin: .95px -.4px; animation: wag 1.2s ease-in-out infinite alternate; }
+[data-feeling="cheer"][data-pet="toiletPaper"] { animation-name: float; }
+[data-pet="remote"][data-feeling="cheer"] svg { animation: zapping .9s steps(5) both; }
+[data-pet="detective"][data-feeling="cheer"] .lens { transform-origin: .4px -.25px; animation: heartbeat .3s ease-in-out infinite alternate; }
+[data-pet="yeti"]:not([data-feeling]) { animation: tremble .18s linear infinite; }
+:is([data-pet="bat"], [data-pet="toothFairy"])[data-feeling="cheer"] .wings { animation: flap .12s ease-in-out infinite alternate; }
 [data-pet="hedgehog"]:is([data-feeling="duck"], [data-feeling="tremble"], [data-feeling="shake"]) .curled { display: inline; }
 [data-pet="pencil"][data-feeling="cheer"] .heart { display: inline; stroke-dasharray: 3; animation: draw .5s both; }
 [data-pet="cloud"]:is([data-feeling="cheer"], [data-feeling="dance"], [data-feeling="relief"]) .sun { display: inline; }
@@ -168,6 +189,11 @@ h2 [data-coins] { display: block; margin-top: 4px; color: var(--gold); }
 @keyframes bow { 35%, 65% { transform: perspective(220px) rotateX(-52deg); } 85% { transform: perspective(220px) rotateX(10deg); } }
 @keyframes spring { 6%, 18%, 30% { transform: translateX(-4px) scale(1.08, .88); } 12%, 24%, 36% { transform: translateX(4px) scale(1.12, .8); } 60% { transform: translateY(-54px) scale(.86, 1.2); } 85% { transform: scale(1.15, .8); } }
 @keyframes show-off { 30%, 50% { transform: scale(1.28); } 65% { transform: translateY(-18px) scale(1.28); } 78% { transform: scale(1.3, .65); } 90% { transform: scale(.96, 1.06); } }
+@keyframes juggle { to { transform: rotate(360deg); } }
+@keyframes gulp { 60% { opacity: 1; transform: none; } to { opacity: 0; transform: translate(-1px, 1px); } }
+@keyframes blow { from { transform: scale(.1); } 85% { opacity: 1; transform: scale(1.2); } to { opacity: 0; transform: scale(1.5); } }
+@keyframes ring { 10%, 30%, 50%, 70% { transform: rotate(-18deg) translateY(-10px); } 20%, 40%, 60%, 80% { transform: rotate(18deg) translateY(-10px); } }
+@keyframes zapping { to { filter: hue-rotate(360deg); } }
 @keyframes leap { 45% { transform: translateY(-110px) scale(.9, 1.2); } 85% { transform: scale(1.3, .6); } }
 @keyframes roll-over { 50% { transform: translateX(34px) rotate(360deg); } to { transform: rotate(0); } }
 @keyframes wag { from { transform: rotate(-12deg); } to { transform: rotate(26deg); } }

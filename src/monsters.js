@@ -13,6 +13,8 @@ const AIM_HELP = 2 * DEGREE;
  * `sway` is how far it moves around its place, in degrees, `speed` how fast, and `path` in which way. `flees` is how many times it
  * flies away, and `lifeToStop` how much life it must lose while it puffs, so that it does not spit. A rare look may change any of these.
  * `pull` moves the others towards it, or away from it when it is negative, and `approaches` makes it come closer.
+ * One that `puffsUp` swells and nothing hurts it for a while, and one that `hurries` runs more after each hit. Only the `weakPart` of some can be painted.
+ * `tray`, `ringsAfterMs`, `boostsMs`, `warps` and `magnifies` are what others notice of a few of them (`battle.js`).
  * Some wash the paint away `washesEveryMs`, and `part` is what somebody who comes out of another is of it.
  * An `isPart` belongs to a boss: it is not a monster that can be collected.
  * Each mission has one of the bosses: those of a `tier` wait until the player knows the ones before, and some need `minPlayers`.
@@ -71,6 +73,7 @@ export function liveMonster({ seed, hits, ...monster }) {
     story.hits.push({ at, damage });
     story.lost = Math.max(0, story.lost + damage);
     if (passes(fullLife / 2)) story.halfLifeAt ??= at;
+    if (isInTurn(story.traits.tray, story, at)) story.trayFellAt ??= at;
     if (story.lost >= fullLife) {
       if (revivesAfterMs && !story.hasRevived) {
         story.hasRevived = true;
@@ -80,6 +83,8 @@ export function liveMonster({ seed, hits, ...monster }) {
       story.defeatedAt = at;
       break;
     }
+    const { puffsUp } = story.traits;
+    if (puffsUp && passes(puffsUp.every)) story.puffedUp = { from: at, until: at + puffsUp.ms };
     freeze(story, at, freezesMs);
     if (flees && !isFrozen(story, at) && passes(fullLife / (flees + 1))) {
       const here = placeAt(story, at);
@@ -132,8 +137,9 @@ const isFrozen = (story, at) => Boolean(stillAt(story, at)) && !isDown(story, at
 
 /** The last part of every `everyMs` that it spends there. */
 const isInTurn = (turn, { landsAt }, at) => Boolean(turn) && at >= landsAt && (at - landsAt) % turn.everyMs >= turn.everyMs - turn.ms;
-/** Inside its shell or its cape nothing hurts it. */
-const isClosed = (story, at) => isInTurn(story.traits.closes, story, at);
+const isPuffedUp = ({ puffedUp }, at) => Boolean(puffedUp) && at >= puffedUp.from && at < puffedUp.until;
+/** Inside its shell or its cape, or while it is swollen, nothing hurts it. */
+const isClosed = (story, at) => isInTurn(story.traits.closes, story, at) || isPuffedUp(story, at);
 
 /** For how long it has been able to move and to attack since it landed. */
 function awakeMs({ landsAt, freezes }, at) {
@@ -147,6 +153,7 @@ export function monsterAt(story, elapsedMs) {
   const isMoving = elapsedMs < landsAt;
   const down = isDown(story, elapsedMs);
   const lostPart = Math.min(1, lost / fullLife);
+  const radius = traits.radius * DEGREE * sizeAt(story, elapsedMs) * (traits.swells ? 1 + lostPart * traits.swells : 1);
   return {
     id,
     type,
@@ -156,7 +163,11 @@ export function monsterAt(story, elapsedMs) {
     sibling,
     color: traits.siblingColors?.[sibling] ?? traits.color,
     spitColor: traits.spitColor ?? traits.color,
-    radius: traits.radius * DEGREE * sizeAt(story, elapsedMs) * (traits.swells ? 1 + lostPart * traits.swells : 1),
+    radius,
+    ...(traits.weakPart && { hitRadius: radius * traits.weakPart }),
+    ...(traits.tray && { hasTray: !story.trayFellAt, isTrayUp: isInTurn(traits.tray, story, elapsedMs), bonus: story.trayFellAt ? traits.tray.coins : 0 }),
+    ...(traits.ringsAfterMs && { ringsInMs: landsAt + traits.ringsAfterMs - elapsedMs }),
+    ...(traits.warps && { isFast: warpSpeed(story, elapsedMs) > 1 }),
     life: down ? 0 : 1 - lostPart,
     canBeHit: !isMoving && !down && !isClosed(story, elapsedMs) && !state.isShielded,
     isFleeing: isFleeing && isMoving,
@@ -171,10 +182,12 @@ export function monsterAt(story, elapsedMs) {
   };
 }
 
+const swellingAt = ({ puffedUp }, at) => (puffedUp ? clamp(Math.min((at - puffedUp.from) / 150, (puffedUp.until - at) / 300)) : 0);
+
 /** It grows when it appears out of nothing, and a wizard goes away and comes back in the same way. */
 function sizeAt(story, elapsedMs) {
   const { from, leavesAt, landsAt, traits, isFleeing } = story;
-  if (elapsedMs >= landsAt) return 1 + (traits.approaches ? traits.approaches.growth * Math.min(1, awakeMs(story, elapsedMs) / traits.approaches.ms) : 0);
+  if (elapsedMs >= landsAt) return 1 + (traits.approaches ? traits.approaches.growth * Math.min(1, awakeMs(story, elapsedMs) / traits.approaches.ms) : 0) + 0.5 * swellingAt(story, elapsedMs);
   const progress = Math.max(0, elapsedMs - leavesAt) / (landsAt - leavesAt);
   if (isFleeing && traits.vanishes) return Math.max(0, Math.abs(1 - 2 * progress) * 2 - 1);
   return from ? 1 : progress;
@@ -240,6 +253,12 @@ const PATHS = {
     const [from, to] = [turn, turn + 1].map((leap) => Math.sin(leap * 2.4) * 42);
     return { yaw: from + (to - from) * ease(part), pitch: Math.sin(part * Math.PI) * 24 - 4 };
   },
+  /** It goes slowly to one side, and returns at once like a rubber band. */
+  stretch: (time) => {
+    const { turn, part } = rests(time, { restS: 0.8, moveS: 2.6 });
+    const stride = part < 0.8 ? ease(part / 0.8) : 1 - ease((part - 0.8) / 0.2);
+    return { yaw: stride * (turn % 2 ? -42 : 42), pitch: 0, stride };
+  },
   roll: (time, sway) => ({ yaw: Math.sin(time) * sway, pitch: -3, stride: Math.sin(time) }),
   /** It moves like others do, each time like a different one. */
   mimic: (time, sway) => {
@@ -252,6 +271,14 @@ const PATHS = {
   hop: (time, sway) => ({ yaw: Math.sin(time) * sway, pitch: Math.abs(Math.sin(time * 3)) * 12 - 4 }),
 };
 
+/** The time that it has been moving, which counts more after each hit for those that hurry. */
+function runningMs(story, elapsedMs) {
+  const { hits, traits: { hurries = 0 } } = story;
+  const awake = awakeMs(story, elapsedMs);
+  if (!hurries) return awake;
+  return awake + hits.reduce((sum, { at, damage }) => sum + Math.max(0, awake - awakeMs(story, at)) * damage * hurries, 0);
+}
+
 /** `track` is the way of those that a boss moves. */
 export function placeAt(story, elapsedMs) {
   const { place, from, leavesAt, landsAt, isFleeing, traits: { sway, speed, path = 'swing', vanishes }, pulled, track } = story;
@@ -262,7 +289,7 @@ export function placeAt(story, elapsedMs) {
     const { yaw, pitch } = between(from, place, ease(progress));
     return { yaw, pitch: pitch + Math.sin(progress * Math.PI) * 8 * DEGREE };
   }
-  const { yaw, pitch, stride } = PATHS[path]((awakeMs(story, elapsedMs) / 1000) * speed, sway);
+  const { yaw, pitch, stride } = PATHS[path]((runningMs(story, elapsedMs) / 1000) * speed, sway);
   const here = { yaw: place.yaw + yaw * DEGREE, pitch: place.pitch + pitch * DEGREE, stride };
   if (!pulled || elapsedMs < pulled.from) return here;
   return between(here, pulled.to, Math.min(1, (elapsedMs - pulled.from) / (pulled.until - pulled.from)) ** 2);
@@ -277,16 +304,42 @@ const PULL_MS = 1500;
 export function movedBy(forces, monster, at) {
   let { yaw, pitch } = monster;
   for (const force of forces) {
-    const { landsAt, defeatedAt = Infinity, traits: { pull: { part, near, far } } } = force;
-    const strength = clamp((at - landsAt) / PULL_MS) * clamp(1 - (at - defeatedAt) / PULL_MS);
+    const { part } = force.traits.pull;
+    const strength = strengthOf(force, at);
     if (!strength) continue;
-    const center = placeAt(force, Math.min(at, defeatedAt));
-    const left = Math.atan2(Math.sin(yaw - center.yaw), Math.cos(yaw - center.yaw));
-    const reached = 1 - ease(clamp((Math.abs(left) / DEGREE - near) / (far - near)));
+    const { center, left, reached } = reachOf(force, force.traits.pull, yaw, at);
     yaw -= left * part * reached * strength;
     pitch -= Math.max(0, part) * (pitch - center.pitch) * reached * strength;
   }
   return { ...monster, yaw, pitch };
+}
+
+/** It starts and ends little by little, so that nobody jumps. */
+const strengthOf = ({ landsAt, defeatedAt = Infinity }, at) => clamp((at - landsAt) / PULL_MS) * clamp(1 - (at - defeatedAt) / PULL_MS);
+
+function reachOf(force, { near, far }, yaw, at) {
+  const center = placeAt(force, Math.min(at, force.defeatedAt ?? Infinity));
+  const left = Math.atan2(Math.sin(yaw - center.yaw), Math.cos(yaw - center.yaw));
+  return { center, left, reached: 1 - ease(clamp((Math.abs(left) / DEGREE - near) / (far - near))) };
+}
+
+/** The magnifying glasses make bigger those that are near. */
+export const seenThrough = (lenses, monster, at) => ({
+  ...monster,
+  radius: lenses.reduce((radius, lens) => {
+    const { magnifies } = lens.traits;
+    return radius * (1 + magnifies.part * strengthOf(lens, at) * reachOf(lens, magnifies, monster.yaw, at).reached);
+  }, monster.radius),
+});
+
+const WARP_MS = 4000;
+const LONGEST_LAG_MS = 1000;
+const warpSpeed = ({ landsAt }, at) => 1 - (LONGEST_LAG_MS * Math.PI / WARP_MS) * Math.sin((2 * Math.PI * (at - landsAt)) / WARP_MS);
+
+/** Those with a remote control make the others move in slow motion, and then faster until they are where they should. */
+export function warpedBy(remotes, story, at) {
+  const lag = remotes.reduce((sum, remote) => sum + strengthOf(remote, at) * (LONGEST_LAG_MS / 2) * (1 - Math.cos((2 * Math.PI * (at - remote.landsAt)) / WARP_MS)), 0);
+  return { ...monsterAt(story, at), ...(lag && placeAt(story, at - lag)) };
 }
 
 const clamp = (number) => Math.min(1, Math.max(0, number));
@@ -301,7 +354,10 @@ function farFrom({ yaw }, seed) {
 
 export const comfortablePitch = (random) => (-5 + random() * 25) * DEGREE;
 
-export const isAimedAt = (eye, monster, reach = AIM_HELP) => angleBetween(eye, monster) < monster.radius + reach;
+export const isAimedAt = (eye, monster, reach = AIM_HELP) => angleBetween(eye, monster) < (monster.hitRadius ?? monster.radius) + reach;
+
+/** It would touch the monster, but not the part that matters. */
+export const isNearMiss = (eye, monster) => Boolean(monster.hitRadius) && !isAimedAt(eye, monster) && angleBetween(eye, monster) < monster.radius;
 
 export const angleBetween = (a, b) =>
   Math.acos(Math.min(1, Math.sin(a.pitch) * Math.sin(b.pitch) + Math.cos(a.pitch) * Math.cos(b.pitch) * Math.cos(a.yaw - b.yaw)));

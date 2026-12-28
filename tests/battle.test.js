@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BOOST_MS, BOSS_AT_MS, ROUND_MS, battleAt } from '../src/battle.js';
 import { BOSS_ID } from '../src/bosses.js';
-import { MONSTER_TYPES, isBoss } from '../src/monsters.js';
+import { MONSTER_TYPES, isAimedAt, isBoss } from '../src/monsters.js';
 import { RARE_LOOKS } from '../src/species.js';
 
 const DEGREE = Math.PI / 180;
@@ -293,5 +293,90 @@ describe('monsters with a trick', () => {
     const yaws = Array.from({ length: 100 }, (_, index) => find(at(START + index * 50), id).yaw / DEGREE);
     expect(Math.max(...yaws.map((yaw) => Math.abs(yaw - yaws[0])))).toBeGreaterThan(40);
     expect(Math.abs(find(at(START + 4100), id).yaw / DEGREE - yaws[0])).toBeLessThan(5);
+  });
+
+  const lifeOf = (look) => RARE_LOOKS[look].traits.life ?? MONSTER_TYPES.small.life;
+  const timeWhen = (at, id, isSo) => Array.from({ length: 200 }, (_, index) => START + index * 50).find((time) => isSo(find(at(time), id)));
+
+  it('the waiter gives coins to whoever paints the tray while it is up', () => {
+    const { at, id } = withLook('waiter');
+    const upAt = timeWhen(at, id, ({ isTrayUp }) => isTrayUp);
+    const dropped = shots(id, lifeOf('waiter'), upAt);
+    expect(at(upAt + 200, dropped).defeated[0].bonus).toBeGreaterThan(0);
+    expect(at(START + 100, shots(id, lifeOf('waiter'))).defeated[0].bonus).toBe(0);
+  });
+
+  it.each(['frog', 'bat', 'trafficLight'])('nothing hurts the %s at some moments', (look) => {
+    const { at, id } = withLook(look);
+    const closedAt = timeWhen(at, id, ({ isClosed }) => isClosed);
+    expect(find(at(closedAt + 100, shots(id, 9, closedAt)), id)).toMatchObject({ life: 1, canBeHit: false });
+  });
+
+  it.each([['kangaroo', 'joey', 1], ['peas', 'pea', 5]])('the %s had others inside', (look, part, count) => {
+    const { at, id } = withLook(look);
+    const inside = at(START + 1000, shots(id, lifeOf(look))).monsters.filter((monster) => monster.id > id && monster.id < id + 10);
+    expect(inside.map((monster) => monster.part)).toEqual(Array(count).fill(part));
+  });
+
+  it('the pufferfish swells when it is hurt, and nothing hurts it until it shrinks', () => {
+    const { at, id } = withLook('puffer');
+    const first = shots(id, 9);
+    const swollen = find(at(START + 500, first), id);
+    expect(swollen).toMatchObject({ canBeHit: false, isClosed: true });
+    expect(swollen.radius).toBeGreaterThan(find(at(START + 500), id).radius * 1.3);
+    expect(find(at(START + 3000, first), id).canBeHit).toBe(true);
+  });
+
+  it('only the yolk of the fried egg can be painted', () => {
+    const { at, id } = withLook('friedEgg');
+    const egg = find(at(START), id);
+    expect(isAimedAt({ yaw: egg.yaw, pitch: egg.pitch }, egg)).toBe(true);
+    expect(isAimedAt({ yaw: egg.yaw, pitch: egg.pitch + egg.radius }, egg)).toBe(false);
+  });
+
+  it('the chilli runs more after each hit, without jumping', () => {
+    const { at, id } = withLook('chilli');
+    const hurt = shots(id, 3, START + 1000);
+    const way = (hits) => Array.from({ length: 200 }, (_, index) => find(at(START + 1000 + index * 20, hits), id).yaw)
+      .reduce((sum, yaw, index, yaws) => sum + (index ? Math.abs(yaw - yaws[index - 1]) : 0), 0);
+    expect(way(hurt)).toBeGreaterThan(way([]) * 1.4);
+    expect(find(at(START + 1030, hurt), id).yaw).toBeCloseTo(find(at(START + 1000), id).yaw, 1);
+  });
+
+  it('the alarm clock wakes another monster, unless it is defeated before', () => {
+    const { at, id } = withLook('alarmClock');
+    const ringsAt = START + find(at(START), id).ringsInMs;
+    expect(find(at(ringsAt - 100), id + 1)).toBeUndefined();
+    expect(find(at(ringsAt + 700), id + 1)).toMatchObject({ canBeHit: true });
+    expect(find(at(ringsAt + 700, shots(id, lifeOf('alarmClock'))), id + 1)).toBeUndefined();
+  });
+
+  it('the genie doubles the damage of everybody for a while, but not the damage before', () => {
+    const { at, id } = withLook('genie');
+    const other = at(START + 7000).monsters.find((monster) => monster.id !== id && monster.canBeHit && !monster.look && monster.type !== 'fast');
+    const freeing = shots(id, lifeOf('genie'), START + 6500);
+    const lifeAfter = (hits) => find(at(START + 7100, hits), other.id)?.life ?? 0;
+    const shot = [{ target: other.id, at: START + 7000 }];
+    expect(1 - lifeAfter([...freeing, ...shot])).toBeCloseTo(2 * (1 - lifeAfter(shot)));
+    expect(at(START + 7000, freeing).boostMs).toBeGreaterThan(0);
+    expect(at(START + 7000).boostMs).toBe(0);
+  });
+
+  it.each([['remote', 'yaw'], ['detective', 'radius']])('the %s changes the %s of those around, little by little', (look, what) => {
+    let changes = 0;
+    for (let seed = SEED, found = 0; found < 4; seed += 1) {
+      const strange = battle(12_000, { seed, playerCount: 4 }).monsters.find((monster) => monster.look === look);
+      if (!strange) continue;
+      found += 1;
+      const values = (at) => new Map(battle(at, { seed, playerCount: 4 }).monsters.filter(({ id }) => id !== strange.id).map((monster) => [monster.id, monster[what] / DEGREE]));
+      for (let at = 8000; at < 12_000; at += 50) {
+        const next = values(at + 50);
+        for (const [id, value] of values(at)) {
+          expect(Math.abs(next.get(id) - value)).toBeLessThan(what === 'yaw' ? 25 : 2);
+          if (Math.abs(next.get(id) - value) > 0.01) changes += 1;
+        }
+      }
+    }
+    expect(changes).toBeGreaterThan(50);
   });
 });

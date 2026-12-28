@@ -172,3 +172,8 @@ test('keeps the egg and the special pets, and lets the player choose them', () =
   open().choosePet('baby-sheep');
   expect(open().pet).toBe('baby-sheep');
 });
+
+test('the tray of the waiter and the tooth fairy give more coins', () => {
+  expect(coinsFor({ defeated: [{ type: 'small', look: 'waiter', bonus: 5 }], isRecord: false })).toBe(6);
+  expect(coinsFor({ defeated: [{ type: 'small', look: 'toothFairy', bonus: 0 }], isRecord: false })).toBe(4);
+});

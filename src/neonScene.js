@@ -35,9 +35,9 @@ const stringMaterial = new MeshBasicMaterial({ color: 0xffffff, transparent: tru
 const UP = new Vector3(0, 1, 0);
 const boomerangGeometry = new TorusGeometry(0.22, 0.06, 10, 24, Math.PI * 0.8);
 /** These burst into paint of all colours. */
-const CONFETTI_LOOKS = ['dragon', 'rainbow', 'baby', 'donut', 'poo', 'diamond', 'gift', 'parrot'];
+const CONFETTI_LOOKS = ['dragon', 'rainbow', 'baby', 'donut', 'poo', 'diamond', 'gift', 'parrot', 'genie', 'toothFairy'];
 /** What some leave behind them in the air. */
-const LINE_COLORS = { snail: undefined, pencil: '#ff2bd6' };
+const LINE_COLORS = { snail: undefined, pencil: '#ff2bd6', toiletPaper: '#ffffff' };
 
 /** Transparent 3D layer over the camera image: the monster in the room, and the blaster and its paint in front. */
 export class NeonScene {

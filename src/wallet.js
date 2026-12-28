@@ -14,7 +14,7 @@ export const PRIZE = 'rainbow';
 
 /** The whole team gets the same, whoever gave the last hit. */
 export const coinsFor = ({ defeated, isRecord }) =>
-  defeated.reduce((sum, monster) => sum + 1 + (SPECIES[speciesOf(monster)].coins ?? 0), 0) + (defeated.some(isBoss) ? BOSS_COINS : 0) + (isRecord ? RECORD_COINS : 0);
+  defeated.reduce((sum, monster) => sum + 1 + (SPECIES[speciesOf(monster)].coins ?? 0) + (monster.bonus ?? 0), 0) + (defeated.some(isBoss) ? BOSS_COINS : 0) + (isRecord ? RECORD_COINS : 0);
 
 /** Those that only come to a team are not necessary, so that a child alone can also win it. */
 const isNecessary = (species) => !MONSTER_TYPES[species]?.minPlayers;
