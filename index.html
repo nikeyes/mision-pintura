@@ -38,9 +38,10 @@
       <div class="column">
         <button id="play-alone">Jugar solo</button>
         <button id="play-with-friends" data-go="friends">Jugar con amigos</button>
-        <div class="pair">
+        <div class="pair trio">
           <button class="secondary" data-go="shop">Tienda <small data-coins></small></button>
           <button class="secondary" data-go="album">Álbum <small data-album-count></small></button>
+          <button class="secondary" data-go="pets">Mascotas <small data-pet-count></small></button>
         </div>
         <div class="pair">
           <button class="link" id="music-switch"></button>
@@ -51,7 +52,7 @@
 
     <section data-for="reset" hidden>
       <h2>¿Empezar de cero?</h2>
-      <p>Este móvil perderá <strong data-coins></strong>, las pistolas, el álbum (<span data-album-count></span>), la mascota, los retos y el récord. No se puede deshacer.</p>
+      <p>Este móvil perderá <strong data-coins></strong>, las pistolas, el álbum (<span data-album-count></span>), las mascotas, los retos y el récord. No se puede deshacer.</p>
       <div class="column">
         <button data-back>No, volver</button>
         <button class="secondary" id="start-from-zero">Sí, borrar todo</button>
@@ -116,9 +117,10 @@
       <ul id="ranking" data-mode="duel"></ul>
       <div class="column">
         <button id="mission-again">Otra vez</button>
-        <div class="pair" data-mode="monsters">
+        <div class="pair trio" data-mode="monsters">
           <button class="secondary" data-go="shop">Tienda</button>
           <button class="secondary" data-go="album">Álbum</button>
+          <button class="secondary" data-go="pets">Mascotas</button>
         </div>
         <button id="return-to-room" class="secondary" data-back>Volver a la sala</button>
         <button class="link" data-home>Salir</button>
@@ -131,6 +133,26 @@
         <button data-back>Listo</button>
       </div>
       <div id="weapons"></div>
+    </section>
+
+    <section data-for="pets" hidden>
+      <div class="pair top-bar">
+        <h2>Mascotas <span data-coins></span></h2>
+        <button data-back>Listo</button>
+      </div>
+      <div class="column">
+        <button id="big-pet" data-pet aria-label="Hazle cosquillas a tu mascota"></button>
+        <h2 id="pet-name"></h2>
+        <p id="pet-growth"></p>
+      </div>
+      <div class="column">
+        <h3>Accesorios</h3>
+        <div id="accessories" class="cards"></div>
+      </div>
+      <h3>Mascotas especiales</h3>
+      <p>También puedes elegir cualquier monstruo de tu álbum.</p>
+      <button class="secondary" data-go="album">Ir al álbum</button>
+      <div id="special-pets" class="cards"></div>
     </section>
 
     <section data-for="album" hidden>

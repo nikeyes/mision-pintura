@@ -13,6 +13,7 @@ const AIM_HELP = 2 * DEGREE;
  * `sway` is how far it moves around its place, in degrees, `speed` how fast, and `path` in which way. `flees` is how many times it
  * flies away, and `lifeToStop` how much life it must lose while it puffs, so that it does not spit. A rare look may change any of these.
  * `pull` moves the others towards it, or away from it when it is negative, and `approaches` makes it come closer.
+ * Some wash the paint away `washesEveryMs`, and `part` is what somebody who comes out of another is of it.
  * An `isPart` belongs to a boss: it is not a monster that can be collected.
  * Each mission has one of the bosses: those of a `tier` wait until the player knows the ones before, and some need `minPlayers`.
  */
@@ -151,6 +152,7 @@ export function monsterAt(story, elapsedMs) {
     type,
     look,
     edition,
+    part: traits.part,
     sibling,
     color: traits.siblingColors?.[sibling] ?? traits.color,
     spitColor: traits.spitColor ?? traits.color,
@@ -202,6 +204,8 @@ function rests(time, { restS, moveS }) {
   return { turn, part: Math.max(0, time - turn * (restS + moveS) - restS) / moveS };
 }
 
+const MIMICKED = ['hop', 'zigzag', 'toaster', 'swing'];
+
 /** How far from its place it is, in degrees. */
 const PATHS = {
   swing: (time, sway) => ({ yaw: Math.sin(time) * sway, pitch: Math.sin(time * 1.7) * Math.min(sway, 6) }),
@@ -221,6 +225,30 @@ const PATHS = {
     return { yaw: Math.sin(time * 0.6) * sway, pitch: Math.sin(part * Math.PI) * 24 - 4 };
   },
   crawl: (time) => ({ yaw: time * 5, pitch: Math.sin(time * 0.5) * 3 }),
+  /** It runs for something, once to each side, and brings it back. `stride` is how much of the way it has done. */
+  fetch: (time) => {
+    const { turn, part } = rests(time, { restS: 1.6, moveS: 2.4 });
+    return { yaw: Math.sin(ease(part) * Math.PI) * (turn % 2 ? -60 : 60), pitch: Math.abs(Math.sin(part * Math.PI * 6)) * 5, stride: part };
+  },
+  slide: (time) => {
+    const { turn, part } = rests(time, { restS: 2, moveS: 1.5 });
+    return { yaw: (turn + ease(part)) * 65, pitch: -3 * Math.sin(part * Math.PI), stride: part };
+  },
+  /** From one place to another that is far, in one leap. */
+  leap: (time) => {
+    const { turn, part } = rests(time, { restS: 1, moveS: 0.9 });
+    const [from, to] = [turn, turn + 1].map((leap) => Math.sin(leap * 2.4) * 42);
+    return { yaw: from + (to - from) * ease(part), pitch: Math.sin(part * Math.PI) * 24 - 4 };
+  },
+  roll: (time, sway) => ({ yaw: Math.sin(time) * sway, pitch: -3, stride: Math.sin(time) }),
+  /** It moves like others do, each time like a different one. */
+  mimic: (time, sway) => {
+    const { turn, part } = rests(time, { restS: 0.4, moveS: 4 });
+    const { yaw, pitch } = PATHS[MIMICKED[turn % MIMICKED.length]](time, sway);
+    const strength = ease(clamp(Math.min(part, 1 - part) * 6));
+    return { yaw: yaw * strength, pitch: pitch * strength };
+  },
+  scribble: (time, sway) => ({ yaw: Math.sin(time) * sway + Math.sin(time * 3.3) * sway * 0.35, pitch: Math.cos(time * 2) * 7 + Math.sin(time * 5) * 3 }),
   hop: (time, sway) => ({ yaw: Math.sin(time) * sway, pitch: Math.abs(Math.sin(time * 3)) * 12 - 4 }),
 };
 
@@ -234,8 +262,8 @@ export function placeAt(story, elapsedMs) {
     const { yaw, pitch } = between(from, place, ease(progress));
     return { yaw, pitch: pitch + Math.sin(progress * Math.PI) * 8 * DEGREE };
   }
-  const { yaw, pitch } = PATHS[path]((awakeMs(story, elapsedMs) / 1000) * speed, sway);
-  const here = { yaw: place.yaw + yaw * DEGREE, pitch: place.pitch + pitch * DEGREE };
+  const { yaw, pitch, stride } = PATHS[path]((awakeMs(story, elapsedMs) / 1000) * speed, sway);
+  const here = { yaw: place.yaw + yaw * DEGREE, pitch: place.pitch + pitch * DEGREE, stride };
   if (!pulled || elapsedMs < pulled.from) return here;
   return between(here, pulled.to, Math.min(1, (elapsedMs - pulled.from) / (pulled.until - pulled.from)) ** 2);
 }

@@ -32,6 +32,17 @@ const BODY = {
   pizza: `<path d="M-1.2-.8L0 1.4L1.2-.8Z" stroke="currentColor" stroke-width=".2" stroke-linejoin="round"/><path d="M-1.2-.85Q0-1.25 1.2-.85" stroke="#9a5f2c" stroke-width=".34" stroke-linecap="round" fill="none"/>${dots([[0, 1], [-.75, -.55], [.75, -.55]], '#ff3355', .17)}`,
   watermelon: `<path d="M-1.25-.6A1.25 1.7 0 0 0 1.25-.6Z" fill="#2f9e48"/><path d="M-1.1-.6A1.1 1.5 0 0 0 1.1-.6Z" fill="#fff0dc"/><path d="M-1-.6A1 1.36 0 0 0 1-.6Z"/>${dots([[-.75, 0], [.75, 0], [-.55, .4], [.55, .4]], NIGHT, .06)}`,
   poo: '<ellipse cy=".75" rx="1.15" ry=".45"/><ellipse cy=".15" rx=".95" ry=".55"/><ellipse cy="-.45" rx=".7" ry=".5"/><path d="M-.45-.7Q-.1-1.1 .2-1.35Q.35-.9 .45-.6Z"/>',
+  hedgehog: '<circle r="1.02"/>',
+  parrot: '<path d="M-.95-.1Q-.95-1.1 0-1.1Q.95-1.1 .95-.1Q1 1.15 0 1.2Q-1 1.15-.95-.1Z"/><ellipse cy=".75" rx=".5" ry=".38" fill="#ffd84a"/>',
+  penguin: '<path d="M-1-.1Q-1-1.1 0-1.1Q1-1.1 1-.1Q1.1 1.15 0 1.15Q-1.1 1.15-1-.1Z"/><path d="M-.82 0Q-.8-.7-.35-.68Q0-.55 .35-.68Q.8-.7 .82 0Q.85 1.02 0 1.02Q-.85 1.02-.82 0Z" fill="#fff"/>',
+  flea: '<ellipse cy=".05" rx="1" ry=".95"/><path d="M-.75 .62Q0 .95 .75 .62M-.5 .85Q0 1.08 .5 .85" stroke="#7a2a3c" stroke-width=".07" fill="none"/>',
+  cloud: '<circle cx="-.75" cy=".15" r=".6"/><circle cx=".75" cy=".15" r=".6"/><circle cx="-.4" cy="-.45" r=".65"/><circle cx=".4" cy="-.5" r=".68"/><rect x="-1.1" y="0" width="2.2" height=".85" rx=".42"/>',
+  croquette: `<rect x="-1.2" y="-.85" width="2.4" height="1.8" rx=".85"/>${dots([[-.95, -.2], [.95, .3], [-.5, -.7], [.1, -.72], [.75, -.55], [-.8, .55], [.6, .75], [0, .88]], '#f7c77a', .08)}${dots([[-1, .2], [1, -.1], [-.15, -.62], [-.45, .8], [.85, .55]], '#a8611c', .06)}`,
+  avocado: '<path d="M0-1.4Q.6-1.4 .75-.7Q1.15-.1 1.1 .4Q1 1.25 0 1.25Q-1 1.25-1.1 .4Q-1.15-.1-.75-.7Q-.6-1.4 0-1.4Z" fill="#3f7a2a"/><path d="M0-1.22Q.48-1.22 .6-.6Q.96-.05 .92 .4Q.85 1.08 0 1.08Q-.85 1.08-.92 .4Q-.96-.05-.6-.6Q-.48-1.22 0-1.22Z" fill="#e4f29a"/>',
+  pencil: '<path d="M-.75-.55L0-1.75L.75-.55Z" fill="#ffe3bd"/><path d="M-.27-1.32L0-1.75L.27-1.32Z" fill="#ff2bd6"/><rect x="-.75" y="-.6" width="1.5" height="1.45"/><path d="M-.75 .85H.75V1.05H-.75Z" fill="#cfd6e6"/><path d="M-.75 1.05H.75V1.2Q.75 1.4 .55 1.4H-.55Q-.75 1.4-.75 1.2Z" fill="#ff7fc0"/>',
+  snowman: '<circle cy=".75" r=".78"/><circle cy="-.2" r=".88"/>',
+  bunny: '<ellipse cy=".08" rx="1" ry=".98"/>',
+  pumpkin: '<ellipse cx="-.55" cy=".1" rx=".68" ry=".92"/><ellipse cx=".55" cy=".1" rx=".68" ry=".92"/><ellipse cy=".1" rx=".62" ry="1"/><path d="M-.35-.8Q-.75 .1-.35 1M.35-.8Q.75 .1 .35 1" stroke="#c95a10" stroke-width=".07" fill="none"/>',
   diamond: '<path d="M-.7-.95H.7L1.2-.35L0 1.3L-1.2-.35Z"/><path d="M-.7-.95L-.45-.35L0 1.3L.45-.35L.7-.95M-1.2-.35H1.2" stroke="#fff" stroke-width=".05" fill="none"/>',
   cake: '<rect x="-.45" y="-1.5" width=".9" height=".5" rx=".12" fill="#2fe0c0"/><circle cy="-1.6" r=".16" fill="#ff3355"/><rect x="-.8" y="-1.08" width="1.6" height=".5" rx=".12" fill="#ff7fc0"/><rect x="-1.12" y="-.65" width="2.24" height="1.75" rx=".2" fill="#e0a050"/><path d="M-1.12-.45Q-1.12-.65-.9-.65H.9Q1.12-.65 1.12-.45Q.84-.2 .56-.45Q.28-.2 0-.45Q-.28-.2-.56-.45Q-.84-.2-1.12-.45Z" fill="#fff0dc"/>',
 };
@@ -39,6 +50,16 @@ const BALL = '<ellipse rx="1.1" ry="1"/><ellipse cx="-.65" cy=".8" rx=".22" ry="
 
 /** What each species has behind its body. */
 const BEHIND = {
+  puppy: '<path class="tail" d="M.7 .65Q1.35 .6 1.4-.05" stroke="currentColor" stroke-width=".28" stroke-linecap="round" fill="none"/>',
+  penguin: `<g class="wings">${bothSides('<path d="M.85-.1Q1.5 .3 1.25 .8Q1 .75 .85 .5Z" fill="currentColor"/>')}</g>${bothSides('<ellipse cx=".4" cy="1.15" rx=".36" ry=".16" fill="#ff9a3c"/>')}`,
+  hedgehog: '<path d="M-1.02 .55L-1.5 .4L-1.15 .1L-1.55-.25L-1.1-.35L-1.3-.85L-.82-.72L-.8-1.28L-.38-.95L-.15-1.5L.12-1L.55-1.38L.6-.85L1.12-.98L.98-.5L1.5-.42L1.15-.05L1.52 .25L1.08 .4L1.02 .75Z" fill="#6b4630"/>',
+  parrot: `<path d="M-.3 .9L-.45 1.6L0 1.35L.45 1.6L.3 .9Z" fill="#2f6bff"/>${bothSides('<path d="M.8-.2Q1.55 .2 1.2 .95Q.85 .8 .8 .4Z" fill="#2fbf5a"/><path d="M1.02 .55Q1.32 .7 1.2 .95Q.95 .85 .9 .6Z" fill="#ffd84a"/>')}<path d="M-.3-.95L-.45-1.5L-.05-1.15L.1-1.65L.3-1L.3-.9Z" fill="#ffd84a"/>`,
+  sloth: bothSides('<path d="M.8 .1Q1.45-.2 1.25-1" stroke="currentColor" stroke-width=".34" stroke-linecap="round" fill="none"/><path d="M1.12-1.05L1.05-1.38M1.25-1.08V-1.42M1.38-1.05L1.45-1.36" stroke="#fff0dc" stroke-width=".08" stroke-linecap="round"/>'),
+  flea: bothSides('<path d="M.8 .3L1.45-.3L1.35 1.2M.85 .1L1.25 .05M.7 .75L1.05 1.25" stroke="currentColor" stroke-width=".14" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M.25-.85L.5-1.45" stroke="currentColor" stroke-width=".08" stroke-linecap="round"/>'),
+  cloud: '<g class="sun"><circle cx=".85" cy="-.95" r=".42" fill="#ffd84a"/><path d="M.85-1.5V-1.68M1.4-.95H1.58M1.24-1.34L1.37-1.47M.46-1.34L.33-1.47" stroke="#ffd84a" stroke-width=".1" stroke-linecap="round"/></g><g class="rain" stroke="#4fa8ff" stroke-width=".12" stroke-linecap="round"><path d="M-.7 1.05L-.78 1.3M-.25 1.05L-.33 1.38M.25 1.05L.17 1.3M.7 1.05L.62 1.38"/></g>',
+  bunny: `<g class="ears">${bothSides('<ellipse cx=".42" cy="-1.3" rx=".25" ry=".68" transform="rotate(10 .42 -1.3)" fill="currentColor"/><ellipse cx=".42" cy="-1.25" rx=".12" ry=".46" transform="rotate(10 .42 -1.25)" fill="#ff7fc0"/>')}</g>`,
+  pumpkin: '<path d="M-.12-.8Q-.15-1.25-.4-1.4L-.1-1.5Q.2-1.25 .16-.8Z" fill="#2f9e48"/><path d="M.1-.95Q.55-1.45 .9-1.05Q.55-.75 .1-.95Z" fill="#2f9e48"/>',
+  snowman: `${bothSides('<path d="M.7 .5L1.4 .05M1.15 .2L1.2-.12M1.2 .17L1.5 .25" stroke="#9a5f2c" stroke-width=".09" stroke-linecap="round" fill="none"/>')}`,
   onion: '<path d="M-.1-1.3L-.35-1.8L0-1.5L.3-1.85L.1-1.3Z" fill="#2f9e48"/>',
   snail: '<path d="M-.35-.3L-.5-.95M.35-.3L.5-.95" stroke="currentColor" stroke-width=".14" stroke-linecap="round"/>',
   magnet: `<g stroke="#5ffbff" stroke-width=".09" stroke-linecap="round">${bothSides('<path d="M-1.35 1.25L-1.5 1.5M-.85 1.35V1.65"/>')}</g>`,
@@ -78,6 +99,16 @@ const BEHIND = {
 
 /** What it wears over its face. */
 const IN_FRONT = {
+  puppy: `${bothSides('<path d="M.55-.95Q1.35-1.1 1.3-.2Q1.2 .25 .95-.05Q.95-.55 .55-.95Z" fill="#9a5f2c"/>')}<ellipse cy=".12" rx=".17" ry=".12" fill="${NIGHT}"/>`,
+  penguin: '<path d="M-.26 .1Q0-.04 .26 .1L0 .4Z" fill="#ff9a3c"/>',
+  hedgehog: `<ellipse cy=".14" rx=".15" ry=".12" fill="${NIGHT}"/><g class="curled"><path d="M0-1.35L.3-1.05L.75-1.15L.8-.72L1.22-.6L1.05-.2L1.4 .1L1.05 .38L1.15 .82L.72 .85L.5 1.25L.15 1L-.25 1.28L-.45 .95L-.9 1L-.92 .58L-1.32 .4L-1.08 .05L-1.35-.32L-.95-.5L-.98-.95L-.52-.92L-.35-1.32Z" fill="#6b4630"/><path d="M-.4-.4L-.2-.7M.3-.45L.5-.7M-.6 .2L-.35-.05M.1 .15L.3-.1M.6 .35L.8 .1M-.2 .7L0 .45" stroke="#d9a679" stroke-width=".09" stroke-linecap="round"/></g>`,
+  parrot: '<path d="M-.3 .05Q0-.22 .3 .05Q.32 .42 0 .62Q.08 .4-.12 .38Q-.32 .3-.3 .05Z" fill="#ffd84a"/>',
+  sloth: `${bothSides('<path d="M.1-.42Q.4-.7 .74-.42Q1 0 .72 .14Q.75-.2 .1-.42Z" fill="#5d4632"/>')}<path d="M-.75-.36Q-.4-.7-.05-.36L-.05-.25H-.75ZM.05-.36Q.4-.7 .75-.36V-.25H.05Z" fill="#b99a7c"/><ellipse cy=".12" rx=".15" ry=".1" fill="${NIGHT}"/>`,
+  avocado: '<g class="stone"><circle cy=".92" r=".36" fill="#a5643a"/><path d="M-.18 .82Q-.12 .7 .02 .68" stroke="#fff8" stroke-width=".07" stroke-linecap="round" fill="none"/></g>',
+  pencil: '<path class="heart" d="M1.35-.75Q.85-1.15 1.1-1.4Q1.3-1.52 1.38-1.28Q1.5-1.52 1.68-1.38Q1.9-1.12 1.35-.75Z" fill="none" stroke="#ff2bd6" stroke-width=".1" stroke-linejoin="round"/>',
+  snowman: `<path d="M-.72-.82H.72V-.98H-.72Z" fill="#3d3478"/><path d="M-.45-.95V-1.6H.45V-.95Z" fill="#3d3478"/><path d="M-.45-1.12H.45V-.98H-.45Z" fill="#ff3355"/><path d="M-.05 0L.55 .14L-.05 .22Z" fill="#ff8a3c"/>${dots([[0, .95], [0, 1.25]], '#3d3478', .08)}`,
+  bunny: `<path d="M-.13 .06H.13L0 .2Z" fill="#ff5fa8"/><path d="M-.13 .28H-.01V.5H-.13ZM.01 .28H.13V.5H.01Z" fill="#fff"/>${bothSides('<circle cx=".72" cy=".25" r=".16" fill="#ff7fc0"/>')}`,
+  pumpkin: '<path d="M-.3 .27L-.2 .42L-.1 .28M.06 .28L.16 .42L.26 .27" fill="#ff8a2a"/>',
   onion: '<path d="M-.75 .15Q-.9 .45-.75 .5Q-.6 .45-.75 .15ZM.75 .15Q.9 .45 .75 .5Q.6 .45 .75 .15Z" fill="#2f6bff"/>',
   chest: '<g fill="#ffd84a"><circle cx="-.5" cy=".95" r=".16"/><circle cx=".5" cy="1" r=".16"/><circle cy="1.1" r=".18"/></g>',
   sock: '<path d="M-1.15-1.2Q-1.35-1.4-1.15-1.6M-.9-1.4Q-1.1-1.6-.9-1.8" stroke="#9be04a" stroke-width=".1" stroke-linecap="round" fill="none"/>',
@@ -119,8 +150,21 @@ const RAINBOW_FILL = `<linearGradient id="rainbow" gradientUnits="userSpaceOnUse
 
 const isRainbow = (color) => color === RARE_LOOKS.rainbow.color;
 
-/** `costume` is a species. The one that breaks the record also has a crown. */
-export const monsterDrawing = (color, costume, { hasCrown = false } = {}) => `
+const PACIFIER = '<ellipse cy=".5" rx=".36" ry=".24" fill="#5ffbff"/><circle cy=".56" r=".17" fill="none" stroke="#ffd84a" stroke-width=".08"/>';
+
+const SHELL_CRACKS = ['<path d="M-1-.1L-.7-.35L-.45-.05L-.2-.3"/>', '<path d="M-.2-.3L.1 0L.4-.3L.65-.02L1-.25"/>'];
+
+/** An egg that nobody knows what is inside, with more cracks after each mission. */
+export const eggDrawing = (cracks, accessories = []) => `
+  <svg viewBox="-1.25 -1.1 2.5 2.5">
+    <path d="M0-1.45Q1.05-.7 1.05 .15A1.05 1.1 0 0 1-1.05 .15Q-1.05-.7 0-1.45Z" fill="#fff0dc"/>
+    ${dots([[-.55, .6], [.6, -.6], [.1, .95]], '#ff5fa8', .17)}${dots([[.65, .5], [-.5, -.7]], '#2fe0c0', .17)}${dots([[0, .4], [.1, -1.02]], '#ffd84a', .15)}
+    <g fill="none" stroke="${NIGHT}" stroke-width=".08" stroke-linejoin="round">${SHELL_CRACKS.slice(0, cracks).join('')}</g>
+    ${accessories.join('')}
+  </svg>`;
+
+/** `costume` is a species, or a pet of its own. `accessories` are the drawings of what it wears. The one that breaks the record also has a crown. */
+export const monsterDrawing = (color, costume, { hasCrown = false, hasPacifier = false, accessories = [] } = {}) => `
   <svg viewBox="-1.25 -1.1 2.5 2.5" style="color:${color}">
     ${BEHIND[costume] ?? ''}
     ${isRainbow(color) ? RAINBOW_FILL : ''}
@@ -128,5 +172,7 @@ export const monsterDrawing = (color, costume, { hasCrown = false } = {}) => `
     <g class="eyes"><g fill="#fff"><circle cx="-.4" cy="-.25" r=".34"/><circle cx=".4" cy="-.25" r=".34"/></g><g fill="${NIGHT}"><circle cx="-.33" cy="-.2" r=".16"/><circle cx=".34" cy="-.32" r=".16"/></g></g>
     <g class="mouth" fill="${NIGHT}"><path d="M-.42 .25Q0 .3 .42 .25Q.35 .75 0 .75Q-.35 .75-.42 .25Z"/></g>
     ${IN_FRONT[costume] ?? ''}
+    ${hasPacifier ? PACIFIER : ''}
+    ${accessories.join('')}
     ${hasCrown ? CROWN : ''}
   </svg>`;

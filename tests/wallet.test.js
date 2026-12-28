@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from 'vitest';
 import { MONSTER_TYPES } from '../src/monsters.js';
 import { COLLECTIONS, SPECIES } from '../src/species.js';
+import { ACCESSORIES } from '../src/accessories.js';
 import { WEAPONS } from '../src/weapons.js';
 import { CHALLENGES } from '../src/challenges.js';
 import { COLLECTION_COINS, coinsFor, openWallet } from '../src/wallet.js';
@@ -141,4 +142,33 @@ test('pays each collection once, and also those that were complete before there 
 
 test('a chest has coins inside', () => {
   expect(coinsFor({ defeated: [{ type: 'small', look: 'chest' }], isRecord: false })).toBe(6);
+});
+
+test('sells accessories, and the pet wears one in each place', () => {
+  const wallet = open();
+  const [hat, otherHat] = Object.keys(ACCESSORIES).filter((key) => ACCESSORIES[key].place === 'head');
+  const glasses = Object.keys(ACCESSORIES).find((key) => ACCESSORIES[key].place === 'eyes');
+  expect(wallet.buyAccessory(hat)).toBe(false);
+  wallet.earn(1000);
+  for (const accessory of [hat, otherHat, glasses]) expect(wallet.buyAccessory(accessory)).toBe(true);
+  expect(wallet.buyAccessory(hat)).toBe(false);
+  expect(open().worn).toEqual({ head: otherHat, eyes: glasses });
+  expect(open().coins).toBe(1000 - [hat, otherHat, glasses].reduce((sum, key) => sum + ACCESSORIES[key].price, 0));
+  wallet.wear(hat);
+  wallet.wear(glasses);
+  expect(open().worn).toEqual({ head: hat });
+});
+
+test('keeps the egg and the special pets, and lets the player choose them', () => {
+  const today = new Date(2026, 5, 10);
+  const mission = { defeated: [{ type: 'sheep', at: 50_000, spits: 0 }], isRecord: false, today };
+  expect(open().finishMission(mission).petNews).toEqual([{ kind: 'eggFound' }]);
+  expect(open()).toMatchObject({ pet: 'surpriseEgg', egg: { boss: 'sheep', missions: 0 } });
+  open().choosePet('baby-sheep');
+  expect(open().pet).toBe('surpriseEgg');
+  for (let count = 0; count < 3; count += 1) open().finishMission(mission);
+  expect(open()).toMatchObject({ pet: 'baby-sheep', pets: ['baby-sheep'] });
+  open().choosePet('sheep');
+  open().choosePet('baby-sheep');
+  expect(open().pet).toBe('baby-sheep');
 });

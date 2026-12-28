@@ -35,7 +35,9 @@ const stringMaterial = new MeshBasicMaterial({ color: 0xffffff, transparent: tru
 const UP = new Vector3(0, 1, 0);
 const boomerangGeometry = new TorusGeometry(0.22, 0.06, 10, 24, Math.PI * 0.8);
 /** These burst into paint of all colours. */
-const CONFETTI_LOOKS = ['dragon', 'rainbow', 'baby', 'donut', 'poo', 'diamond', 'gift'];
+const CONFETTI_LOOKS = ['dragon', 'rainbow', 'baby', 'donut', 'poo', 'diamond', 'gift', 'parrot'];
+/** What some leave behind them in the air. */
+const LINE_COLORS = { snail: undefined, pencil: '#ff2bd6' };
 
 /** Transparent 3D layer over the camera image: the monster in the room, and the blaster and its paint in front. */
 export class NeonScene {
@@ -117,8 +119,8 @@ export class NeonScene {
       const model = this.#monsters.get(monster.id);
       placeInRoom(model.node, monster);
       model.move(now, monster);
-      if (isTrailTime && (monster.isFleeing || monster.visibility !== undefined)) this.#leaveTrail(model.node, monster, now);
-      if (isTrailTime && monster.look === 'snail') this.#leaveSlime(model.node, monster, now);
+      if (isTrailTime && (monster.isFleeing || monster.visibility !== undefined || monster.look === 'croquette')) this.#leaveTrail(model.node, monster, now);
+      if (isTrailTime && monster.look in LINE_COLORS) this.#leaveLine(model.node, LINE_COLORS[monster.look] ?? monster.color, now);
     }
     for (const { id, tiedTo } of monsters) if (tiedTo) this.#tie(id, tiedTo);
   }
@@ -216,8 +218,8 @@ export class NeonScene {
     }, this.#room);
   }
 
-  /** The way of a snail, that stays in the air for a long time. */
-  #leaveSlime({ position, scale }, { color }, now) {
+  /** The way of a snail or a pencil, that stays in the air for a long time. */
+  #leaveLine({ position, scale }, color, now) {
     const drop = new Mesh(dropGeometry, monsterInks(color).shiny);
     const from = position.clone().multiplyScalar(1.05).add(new Vector3(0, -scale.x * 0.95, 0));
     const size = scale.x * (2.5 + Math.random() * 2.5);

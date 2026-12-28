@@ -1,5 +1,7 @@
+import { ACCESSORIES } from './accessories.js';
 import { activeChallenges } from './challenges.js';
 import { MONSTER_TYPES, isBoss } from './monsters.js';
+import { EGG, petsAfterMission } from './pets.js';
 import { COLLECTIONS, SPECIES, speciesOf } from './species.js';
 import { WEAPONS } from './weapons.js';
 
@@ -19,11 +21,12 @@ const isNecessary = (species) => !MONSTER_TYPES[species]?.minPlayers;
 const hasAll = (album, species) => species.filter(isNecessary).every((one) => album[one]);
 
 const beginning = () => (
-  { coins: 0, owned: ['classic'], weapon: 'classic', album: {}, editions: {}, challengesDone: [], collectionsDone: [], pet: undefined, lastBoss: undefined });
+  { coins: 0, owned: ['classic'], weapon: 'classic', album: {}, editions: {}, challengesDone: [], collectionsDone: [], pet: undefined, pets: [], egg: undefined, together: {}, wardrobe: [], worn: {}, lastBoss: undefined });
 
 /**
  * The coins, blasters, album, challenges and pet of this phone. The album counts how many of each species its teams defeated,
- * and `editions` has which giant or shiny ones, by species.
+ * and `editions` has which giant or shiny ones, by species. `pets` are the special ones, `together` how many missions each pet has gone to,
+ * and `worn` the accessory of the `wardrobe` that the pet has in each place.
  */
 export function openWallet(openStorage = () => localStorage) {
   const wallet = { ...beginning(), ...load() };
@@ -43,7 +46,7 @@ export function openWallet(openStorage = () => localStorage) {
   }
 
   return Object.assign(wallet, {
-    finishMission({ defeated, isRecord, boss }) {
+    finishMission({ defeated, isRecord, boss, today = new Date() }) {
       wallet.lastBoss = boss;
       const discovered = [...new Set(defeated.map(speciesOf))].filter((species) => !wallet.album[species]);
       const completed = activeChallenges(wallet.challengesDone).filter(({ isMet }) => isMet(defeated));
@@ -62,8 +65,10 @@ export function openWallet(openStorage = () => localStorage) {
       const hasWonPrize = !wallet.owned.includes(PRIZE) && hasAll(wallet.album, Object.keys(SPECIES));
       if (hasWonPrize) wallet.owned = [...wallet.owned, PRIZE];
       wallet.challengesDone = [...wallet.challengesDone, ...completed.map(({ id }) => id)];
+      const { news: petNews, ...pets } = petsAfterMission(wallet, { defeated, today });
+      Object.assign(wallet, pets);
       wallet.earn(coins);
-      return { coins, discovered, newEditions, completed, collected, hasWonPrize };
+      return { coins, discovered, newEditions, completed, collected, hasWonPrize, petNews };
     },
     earn(coins) {
       wallet.coins += coins;
@@ -78,9 +83,24 @@ export function openWallet(openStorage = () => localStorage) {
       return true;
     },
     /** Choosing the same one again leaves the player without a pet. */
-    choosePet(species) {
-      if (!wallet.album[species]) return;
-      wallet.pet = wallet.pet === species ? undefined : species;
+    choosePet(pet) {
+      if (!wallet.album[pet] && !wallet.pets.includes(pet) && !(pet === EGG && wallet.egg)) return;
+      wallet.pet = wallet.pet === pet ? undefined : pet;
+      save();
+    },
+    buyAccessory(accessory) {
+      const { price } = ACCESSORIES[accessory];
+      if (wallet.wardrobe.includes(accessory) || wallet.coins < price) return false;
+      wallet.coins -= price;
+      wallet.wardrobe = [...wallet.wardrobe, accessory];
+      wallet.wear(accessory);
+      return true;
+    },
+    /** Wearing the same one again takes it off. */
+    wear(accessory) {
+      if (!wallet.wardrobe.includes(accessory)) return;
+      const { place } = ACCESSORIES[accessory];
+      wallet.worn = { ...wallet.worn, [place]: wallet.worn[place] === accessory ? undefined : accessory };
       save();
     },
     choose(weapon) {

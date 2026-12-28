@@ -1,12 +1,13 @@
 import {
-  BoxGeometry, ConeGeometry, CylinderGeometry, DataTexture, DoubleSide, Group, IcosahedronGeometry, LinearFilter, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
-  OctahedronGeometry, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3,
+  BoxGeometry, ConeGeometry, CylinderGeometry, DataTexture, DoubleSide, Euler, Group, IcosahedronGeometry, LinearFilter, MathUtils, Mesh, MeshBasicMaterial, MeshPhysicalMaterial,
+  OctahedronGeometry, Quaternion, SphereGeometry, SRGBColorSpace, TorusGeometry, Vector3,
 } from 'three';
 import { RAINBOW } from './species.js';
 
 const HURT_MS = 450;
 const COMING_BACK_MS = 1200;
 const PUDDLE = new Vector3(1.25, 0.45, 1);
+const UP = new Vector3(0, 1, 0);
 const ball = new SphereGeometry(1, 40, 30);
 const smile = new TorusGeometry(0.3, 0.07, 12, 32, Math.PI);
 const spike = new ConeGeometry(0.16, 0.5, 20);
@@ -68,6 +69,11 @@ const eggshell = new MeshPhysicalMaterial({ color: 0xd9b27c, roughness: 0.5, emi
 const crumb = new MeshPhysicalMaterial({ color: 0xe0b56a, roughness: 0.8, emissive: 0x33230c });
 const corn = new MeshPhysicalMaterial({ color: 0xdfc07a, roughness: 0.7, emissive: 0x33280f });
 const green = plain(0x2f9e48);
+const paper = new MeshPhysicalMaterial({ color: 0xc9d2e6, roughness: 0.4, emissive: 0x2a3040 });
+const fur = new MeshPhysicalMaterial({ color: 0xc9a988, roughness: 0.7, emissive: 0x2e2418 });
+const darkFur = plain(0x5d4632, { emissiveIntensity: 0.1 });
+const flesh = new MeshPhysicalMaterial({ color: 0xc8dc72, roughness: 0.5, emissive: 0x3a4410 });
+const rain = plain(0x4fa8ff);
 const purple = plain(0x4a35c8);
 const blue = plain(0x2f6bff);
 const waffle = plain(0xe0a050);
@@ -186,11 +192,52 @@ const BODIES = {
     [horn, SLIME, [0.08, 0.98, 0], [1.9, 0.9, 1.9], -0.25],
   ] },
   diamond: { up: 0.22, out: 0.02, parts: [[gemTop, SLIME, [0, 0.62, 0], 1, 0], [gemTip, SLIME, [0, -0.26, 0], 1, Math.PI]] },
+  puppy: { parts: [[ball, SLIME, [0, 0, 0], [0.98, 0.95, 0.9], 0], [ball, cream, [0, -0.32, 0.5], [0.5, 0.36, 0.36], 0]] },
+  penguin: { up: 0.05, parts: [
+    [ball, SLIME, [0, 0, 0], [0.95, 1.1, 0.86], 0], [ball, paper, [0, -0.2, 0.24], [0.76, 0.82, 0.68], 0], ...pair((side) => [ball, paper, [side * 0.36, 0.4, 0.4], [0.42, 0.42, 0.42], 0]),
+    ...pair((side) => [ball, orange, [side * 0.38, -1.05, 0.3], [0.32, 0.12, 0.42], 0]),
+  ] },
+  hedgehog: { parts: [[ball, SLIME, [0, -0.05, 0.1], [0.88, 0.86, 0.86], 0]] },
+  parrot: { up: 0.12, parts: [[ball, SLIME, [0, 0, 0], [0.88, 1.08, 0.85], 0], [ball, gold, [0, -0.6, 0.4], [0.5, 0.42, 0.45], 0]] },
+  sloth: { parts: [[ball, SLIME, [0, 0, 0], [0.98, 0.92, 0.88], 0], [ball, fur, [0, 0.12, 0.3], [0.82, 0.62, 0.62], 0]] },
+  flea: { parts: [[ball, SLIME, [0, 0, 0], [0.8, 0.92, 0.85], 0], ...[-0.35, -0.62].map((y) => [ring, scarlet, [0, y, 0], [Math.sqrt(1 - y * y) * 0.79, Math.sqrt(1 - y * y) * 0.83, 0.8], 0, FACING])] },
+  cloud: { up: -0.12, out: 0.02, parts: [
+    [ball, SLIME, [0, -0.1, 0], [0.85, 0.7, 0.75], 0],
+    ...[[-0.72, -0.2, 0.46], [0.72, -0.2, 0.46], [-0.42, 0.42, 0.52], [0.38, 0.5, 0.56], [0, 0.62, 0.45], [-0.3, -0.5, 0.42], [0.35, -0.5, 0.42]].map(([x, y, size]) => [ball, SLIME, [x, y, -0.05], size, 0]),
+  ] },
+  croquette: { up: -0.2, parts: [
+    [barrel, SLIME, [0, 0, 0], [0.88, 0.9, 0.88], FACING], ...pair((side) => [ball, SLIME, [side * 0.45, 0, 0], [0.72, 0.88, 0.88], 0]),
+    ...Array.from({ length: 26 }, (_, index) => {
+      const angle = index * 2.4;
+      return [ball, index % 2 ? crumb : brown, [-0.95 + index * 0.076, Math.sin(angle) * 0.82, Math.cos(angle) * 0.82], [0.1, 0.07, 0.1], angle];
+    }),
+  ] },
+  avocado: { up: 0.02, out: -0.18, parts: [
+    [ball, green, [0, -0.3, -0.12], [1.02, 0.86, 0.72], 0], [ball, green, [0, 0.5, -0.12], [0.72, 0.82, 0.58], 0],
+    [ball, flesh, [0, -0.3, 0.05], [0.9, 0.75, 0.66], 0], [ball, flesh, [0, 0.45, 0.05], [0.62, 0.74, 0.55], 0], [ball, brown, [0, -0.72, 0.55], [0.34, 0.32, 0.3], 0],
+  ] },
+  stone: { parts: [[ball, SLIME, [0, 0, 0], [0.95, 1, 0.9], 0], [ball, waffle, [-0.4, 0.75, 0.3], [0.25, 0.1, 0.15], 0.5]] },
+  pencil: { up: -0.1, out: -0.12, parts: [
+    [barrel, SLIME, [0, -0.15, 0], [0.72, 1.3, 0.72], 0], [horn, crumb, [0, 0.93, 0], [3.6, 1.15, 3.6], 0], [horn, pink, [0, 1.2, 0], [1.35, 0.48, 1.35], 0],
+    [ring, white, [0, -0.82, 0], [0.7, 0.7, 1.8], 0, FACING], [barrel, icing, [0, -1.02, 0], [0.7, 0.32, 0.7], 0],
+  ] },
   cake: { up: -0.65, out: 0.38, parts: [
     [barrel, waffle, [0, -0.6, 0], [1.12, 1.05, 1.05], 0], [ring, cream, [0, -0.08, 0], [1.08, 1.02, 1.6], 0, FACING],
   ] },
   candle: { up: -0.3, out: -0.12, parts: [[barrel, SLIME, [0, -0.35, 0], [0.62, 1.4, 0.62], 0], [ring, white, [0, -0.85, 0], [0.62, 0.62, 1.4], 0.25, FACING], [ring, white, [0, 0.25, 0], [0.62, 0.62, 1.2], 0.25, FACING]] },
 };
+
+/** Spread evenly over a ball, those that point where `isWanted`. */
+function quills(count, isWanted) {
+  return Array.from({ length: count }, (_, index) => {
+    const y = 1 - ((index + 0.5) * 2) / count;
+    const around = Math.sqrt(1 - y * y);
+    return new Vector3(Math.sin(index * 2.4) * around, y, Math.cos(index * 2.4) * around);
+  }).filter(isWanted).map((way) => {
+    const { x, z } = new Euler().setFromQuaternion(new Quaternion().setFromUnitVectors(UP, way), 'XYZ');
+    return [spike, darkFur, way.clone().multiplyScalar(0.95).toArray(), [0.75, 0.85, 0.75], z, x];
+  });
+}
 
 /** From the lowest to the highest: the cake loses the highest one first. */
 const CAKE_TIERS = [
@@ -201,6 +248,7 @@ const CAKE_TIERS = [
 
 /** What covers those that close: a shell or a cape. */
 const COVERS = {
+  hedgehog: [[ball, darkFur, [0, 0, 0], [0.92, 0.92, 0.92], 0], ...quills(46, () => true)],
   turtle: [[ball, brown, [0, 0, 0], [1.08, 1.05, 0.8], 0]],
   vampire: [[ball, cloth, [0, 0, 0], [1.08, 1.05, 0.8], 0]],
   chest: [
@@ -211,6 +259,24 @@ const COVERS = {
 
 /** What each rare look or boss has on its head or body: `[geometry, material, position, scale, tilt]`. */
 const COSTUMES = {
+  puppy: [
+    ...pair((side) => [ball, brown, [side * 0.88, 0.35, 0.05], [0.24, 0.55, 0.34], side * 0.25]), [ball, black, [0, -0.02, 0.98], [0.14, 0.1, 0.08], 0], [ball, SLIME, [0.55, -0.35, -0.85], [0.14, 0.45, 0.14], -0.5],
+  ],
+  penguin: [[horn, orange, [0, 0.1, 0.98], [1.1, 0.6, 0.8], 0, FACING], ...pair((side) => [ball, SLIME, [side * 0.98, -0.15, 0], [0.16, 0.55, 0.34], side * 0.35])],
+  hedgehog: [[ball, black, [0, 0.02, 1.0], [0.13, 0.11, 0.1], 0], ...quills(58, ({ y, z }) => z < 0.25 && y > -0.75)],
+  parrot: [
+    [horn, gold, [0, 0.2, 0.98], [1.3, 0.75, 1.1], 0, FACING + 0.45], ...pair((side) => [ball, green, [side * 0.86, -0.15, -0.05], [0.22, 0.62, 0.42], side * 0.25]), ...pair((side) => [ball, blue, [side * 0.95, -0.55, -0.1], [0.16, 0.34, 0.3], side * 0.25]),
+    ...[-0.2, 0, 0.2].map((x) => [spike, gold, [x, 1.2 - Math.abs(x) * 0.5, -0.1], [0.8, 1.1, 0.8], -x * 2]), ...[-0.2, 0.2].map((x) => [ball, blue, [x, -1.05, -0.5], [0.16, 0.45, 0.1], x]),
+  ],
+  sloth: [
+    ...pair((side) => [ball, darkFur, [side * 0.46, 0.33, 0.62], [0.42, 0.26, 0.3], side * -0.5]), [ball, black, [0, 0.06, 0.94], [0.14, 0.09, 0.08], 0],
+    ...pair((side) => [ball, SLIME, [side * 0.98, 0.2, 0], [0.22, 0.6, 0.24], side * -0.25]), ...pair((side) => [-0.1, 0, 0.1].map((x) => [spike, cream, [side * 1.1 + x, 0.88, 0], [0.25, 0.5, 0.25], 0])).flat(),
+  ],
+  flea: [
+    ...pair((side) => [ball, SLIME, [side * 0.95, -0.15, -0.1], [0.09, 0.5, 0.09], side * -0.6]), ...pair((side) => [ball, SLIME, [side * 1.1, -0.65, -0.1], [0.08, 0.55, 0.08], side * 0.2]),
+    ...pair((side) => [ball, SLIME, [side * 0.75, -0.75, 0.25], [0.07, 0.3, 0.07], side * 0.5]), ...pair((side) => [spike, SLIME, [side * 0.25, 1.1, 0.1], [0.3, 1.0, 0.3], side * -0.35]),
+  ],
+  avocado: [],
   onion: [
     ...pair((side) => [ring, icing, [side * 0.02, 0.02, 0], [side < 0 ? 0.98 : 0.6, 0.95, 0.7], 0]), ...pair((side) => [spike, green, [side * 0.14, 1.5, 0], [0.7, 1.1, 0.7], side * -0.35]),
     ...pair((side) => [ball, blue, [side * 0.55, 0.0, 0.88], [0.08, 0.14, 0.06], 0]),
@@ -373,6 +439,9 @@ const stainPaint = (color) => {
   return stainPaints.get(color);
 };
 const SEEN_FROM = 0.35;
+const RAIN = [-0.6, -0.3, 0, 0.3, 0.6].map((x) => [ball, rain, [x, -1, 0.1], [0.05, 0.13, 0.05], 0]);
+/** What the puppy brings back. */
+const FOUND_BALL = [[ball, pink, [0, -0.42, 1.08], 0.26, 0], [ring, white, [0, -0.42, 1.08], [0.26, 0.26, 0.4], 0.4, FACING]];
 /** The green smell of a sock. */
 const SMELL = [-0.5, 0, 0.5].map((x) => [ball, smell, [x, 1.4, 0], [0.09, 0.26, 0.09], 0]);
 
@@ -414,6 +483,8 @@ export class MonsterModel {
   #stains = [];
   #costume = [];
   #smell = [];
+  #rain = [];
+  #found = [];
   #egg;
   #flame;
   #fin;
@@ -422,13 +493,13 @@ export class MonsterModel {
   #sparkles = [];
   #hurtAt = -Infinity;
 
-  constructor({ type, look, edition, color, isSinging }) {
+  constructor({ type, look, part, edition, color, isSinging }) {
     this.#type = type;
     this.#look = look;
     const ordinarySlime = slimeFor({ type, look, color });
     this.#slime = edition === 'shiny' ? shinySlime(ordinarySlime) : ordinarySlime;
     this.node.add(this.#body);
-    const { up = 0, out = 0, parts, isFaceless } = BODIES[look ?? type] ?? {};
+    const { up = 0, out = 0, parts, isFaceless } = BODIES[part ?? look ?? type] ?? {};
     if (parts) this.#dress(parts);
     else {
       this.#add(ball, SLIME, [0, 0, 0], [1, 0.95, 0.9]);
@@ -446,11 +517,13 @@ export class MonsterModel {
       this.#cheeks.push(this.#add(ball, SLIME, [side * 0.62, -0.18 + up, 0.55 + out], 0.01));
     }
     this.#isFaceless = isFaceless;
-    const costume = this.#dress(COSTUMES[look ?? type] ?? []);
+    const costume = this.#dress(COSTUMES[part ?? look ?? type] ?? []);
     this.#costume = costume;
     if (type === 'sheep') this.#wool = this.#dress(WOOL);
     if (type === 'invisible') this.#stains = this.#dress(STAINS);
     if (look === 'sock') this.#smell = this.#dress(SMELL);
+    if (look === 'cloud') this.#rain = this.#dress(RAIN);
+    if (look === 'puppy') this.#found = this.#dress(FOUND_BALL);
     if (type === 'egg') {
       this.#shell = this.#dress(SHELL);
       this.#cracks = CRACKS.map((crack) => this.#dress(crack));
@@ -510,12 +583,14 @@ export class MonsterModel {
     return isDown && this.#egg ? [this.#egg] : undefined;
   }
 
-  #showParts({ life = 1, slices = 3, isMouthOpen, wool = 1, baby, visibility = 1, stains = [], ...monster }) {
+  #showParts({ life = 1, slices = 3, isMouthOpen, wool = 1, baby, visibility = 1, stains = [], stride = 0, ...monster }) {
     const left = this.#partsLeft(monster);
     for (const part of this.#body.children) part.visible = left ? left.includes(part) : !this.#cover.includes(part) && part !== this.#egg;
     if (left) return;
     this.#bandages.forEach((bandage, index) => { bandage.visible = index < Math.ceil(life * this.#bandages.length); });
     this.#tiers.forEach((tier, index) => tier.forEach((part) => { part.visible = index < slices; }));
+    // It has the ball from the farthest place until it is back.
+    for (const part of this.#found) part.visible = stride > 0.5;
     if (this.#maw) this.#maw.visible = Boolean(isMouthOpen);
     if (this.#flame) this.#flame.visible = !monster.isDown;
     this.#mouth.visible = !isMouthOpen;
@@ -546,7 +621,7 @@ export class MonsterModel {
    * One that is down is a puddle until it trembles and comes back.
    */
   move(now, monster) {
-    const { puff, isFleeing, color, life = 1, isFrozen = false, isShielded = false, isDown = false, downMs = 0, dizzyMs = 0, isAsleep = false } = monster;
+    const { puff, isFleeing, color, life = 1, isFrozen = false, isShielded = false, isDown = false, downMs = 0, dizzyMs = 0, isAsleep = false, stride = 0 } = monster;
     this.#showParts(monster);
     if (CHANGING.includes(this.#type) && color) {
       this.#slime.color.set(color);
@@ -577,6 +652,14 @@ export class MonsterModel {
       puff.position.set((index - 1) * 0.45 + Math.sin(now / 250 + index) * 0.08, 1.2 + rising * 0.5, 0);
       puff.scale.set(0.09, 0.26 * Math.sin(rising * Math.PI), 0.09);
     });
+    this.#rain.forEach((drop, index) => {
+      const falling = (now / 700 + index * 0.37) % 1;
+      drop.position.y = -0.75 - falling * 0.6;
+      drop.scale.y = 0.13 * Math.sin(falling * Math.PI);
+    });
+    // A penguin slides on its belly.
+    this.#body.rotation.x = this.#look === 'penguin' ? Math.min(1, Math.sin(stride * Math.PI) * 2) * 0.7 : 0;
+    if (this.#look === 'croquette') this.#body.rotation.z += stride * 7;
     // A bald sheep shivers.
     if (monster.wool === 0) this.#body.rotation.z += Math.sin(now / 35) * 0.05;
     // A doughnut rolls from side to side.
@@ -587,7 +670,9 @@ export class MonsterModel {
       // The pupils go round and round, each one on its own.
       eye.rotation.set(...(dizzyMs || isPuddle ? [Math.sin(now / 130 + index * 2) * 0.6, Math.cos(now / 130 + index * 2) * 0.6, 0] : [0, 0, 0]));
     });
+    const yawn = this.#look === 'sloth' ? Math.max(0, Math.sin(now / 1100) * 3 - 2) : 0;
+    if (this.#look === 'sloth') for (const eye of this.#eyes) eye.scale.y *= 0.55 - yawn * 0.4;
     for (const cheek of this.#cheeks) cheek.scale.setScalar(0.01 + puff * 0.5);
-    this.#mouth.scale.set((1 - fright * 0.4) * (1 - puff * 0.7), 1 + fright * 0.6, 1);
+    this.#mouth.scale.set((1 - fright * 0.4) * (1 - puff * 0.7), 1 + fright * 0.6 + yawn * 1.6, 1);
   }
 }

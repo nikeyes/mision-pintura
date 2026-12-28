@@ -15,7 +15,7 @@ import { isRoundActive } from './round.js';
 import { clearError, element, showGame, showScreen } from './screens.js';
 import { playTap, playTick, playVictory } from './sound.js';
 import {
-  chooseBoss, finishMission, nextChallenge, ownWeapon, renderAlbum, renderBelongings, renderPreparation, renderShop,
+  chooseBoss, finishMission, nextChallenge, ownWeapon, renderAlbum, renderBelongings, renderPets, renderPreparation, renderShop,
 } from './rewards.js';
 import { WEAPONS } from './weapons.js';
 
@@ -61,6 +61,7 @@ export const navigation = createNavigation({
 const RENDERERS = {
   lobby: renderPreparation,
   shop: renderShop,
+  pets: renderPets,
   album: () => renderAlbum(() => navigation.open('monster')),
 };
 

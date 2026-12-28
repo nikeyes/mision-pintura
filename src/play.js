@@ -16,7 +16,7 @@ const BOSS_GREETINGS = { invisible: '¡Doña Invisible! Sigue las gotas' };
 /** What to do when the paint does nothing. */
 const HINTS = {
   queen: '¡Rebota! Pinta a los pequeños', cake: '¡Apaga las velas!', worm: '¡Solo le duele la cola!', wormPart: '¡Solo le duele la cola!',
-  ballKing: '¡Dale a la pelota!', slimeBall: '¡Ahí va!', hatter: '¡Síguelo con la vista!', hat: '¡Síguelo con la vista!', chest: '¡Espera a que se abra!',
+  ballKing: '¡Dale a la pelota!', slimeBall: '¡Ahí va!', hatter: '¡Síguelo con la vista!', hat: '¡Síguelo con la vista!', chest: '¡Espera a que se abra!', hedgehog: '¡Espera a que asome!',
 };
 const BABY_NAMES = { dragon: 'dragón', dinosaur: 'dino', chick: 'pollito' };
 /** What a cut onion does to the eyes. */
@@ -73,7 +73,10 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
       const before = shown.monsters.find(({ id }) => id === monster.id);
       const isInFront = angleBetween(eye, monster) < IN_FRONT;
       if (!before) {
-        if (monster.look || monster.edition) {
+        if (monster.part === 'stone') {
+          overlay.showMessage('¡Que se escapa el hueso!', now);
+          playEscape();
+        } else if (monster.look || monster.edition) {
           const { name } = SPECIES[speciesOf(monster)];
           overlay.showMessage(monster.edition ? `¡${name} ${EDITIONS[monster.edition].name.toLowerCase()}!` : `¡${name}!`, now);
           mood.feel('amaze', now);
@@ -125,8 +128,9 @@ export function playRound({ seed, boss, playerCount, color, weapon, elapsedMs, t
     }
   }
 
-  /** What happens only to the bosses that come later. */
+  /** What happens only to the bosses that come later, and to a few monsters. */
   function announceTrick(monster, before, now) {
+    if (monster.look === 'cloud' && monster.life > before.life) overlay.showMessage('¡La lluvia borra tu pintura!', now);
     const isCandle = monster.type === 'candle';
     if (monster.isDown && !before.isDown) {
       overlay.showMessage(isCandle ? '¡Una menos!' : '¡Al suelo!', now);

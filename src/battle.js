@@ -34,7 +34,8 @@ export function battleAt({ seed, boss: bossType, playerCount, hits, elapsedMs })
     const { look, edition, ...body } = dressUp({ seed: seed - monster.id, type: monster.type, isPlain, look: wanted });
     const born = { seed, playerCount, ...monster, ...body, traits: { ...body.traits, ...changes } };
     if (look === 'twins') return { twins: twinStories({ ...born, look, edition }, hitsOn) };
-    return { ...liveMonster({ ...born, hits: hitsOn(monster.id) }), look, edition };
+    const washes = washesOf(born, elapsedMs);
+    return { ...liveMonster({ ...born, hits: [...hitsOn(monster.id), ...washes].sort(byTime) }), look, edition };
   };
   const boss = bossStories({ type: bossType, seed, playerCount, arrivesAt: BOSS_AT_MS, hitsOn, live, elapsedMs });
   const stories = laneOpenings(playerCount).flatMap((opensAt, lane, { length }) =>
@@ -54,6 +55,12 @@ export function battleAt({ seed, boss: bossType, playerCount, hits, elapsedMs })
       .map((story) => ({ ...seenAt(story, story.defeatedAt), at: story.defeatedAt }))
       .sort((a, b) => a.at - b.at || a.id - b.id),
   };
+}
+
+/** The rain that takes off the paint of a monster, as hits that heal. */
+function washesOf({ arrivesAt, traits: { washesEveryMs } }, elapsedMs) {
+  if (!washesEveryMs) return [];
+  return Array.from({ length: Math.max(0, Math.floor((elapsedMs - arrivesAt) / washesEveryMs)) }, (_, index) => ({ at: arrivesAt + (index + 1) * washesEveryMs, damage: -1, freezesMs: 0 }));
 }
 
 const byTime = (a, b) => a.at - b.at || a.damage - b.damage || a.freezesMs - b.freezesMs;
@@ -103,12 +110,13 @@ function typeOf({ lane, turn, arrivesAt, random }) {
 }
 
 /** Those that a gift may have inside: any rare one that comes alone. */
-const SURPRISES = Object.keys(RARE_LOOKS).filter((look) => !['gift', 'popcorn', 'twins'].includes(look));
+const SURPRISES = Object.keys(RARE_LOOKS).filter((look) => !['gift', 'popcorn', 'twins', 'avocado'].includes(look));
 
 /** Who jumps out of a monster when it is defeated. */
 const CHILDREN = {
   fat: () => [-20, 20].map((side) => ({ side, isPlain: true })),
   popcorn: () => [-36, -12, 12, 36].map((side) => ({ side, look: 'popcorn', changes: { life: 1, radius: 4.5, sway: 10, speed: 1.6, path: 'hop' } })),
+  avocado: () => [{ side: 30, look: 'avocado', changes: { part: 'stone', color: '#a5643a', life: 2, radius: 5, sway: 24, speed: 1.6, path: 'hop' } }],
   gift: (random) => [{ side: 0, look: SURPRISES[Math.floor(random() * SURPRISES.length)] }],
 };
 

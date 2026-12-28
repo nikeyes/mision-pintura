@@ -258,4 +258,40 @@ describe('monsters with a trick', () => {
     expect(find(at(START + 2100, falling), id)).toMatchObject({ isDown: false, life: 0.5 });
     expect(at(START + 2200, [...falling, ...shots(id, 2, START + 2100)]).defeated).toHaveLength(1);
   });
+
+  it('the avocado opens and its stone runs away', () => {
+    const { at, id } = withLook('avocado');
+    const [stone, ...others] = at(START + 1000, shots(id, RARE_LOOKS.avocado.traits.life)).monsters.filter((monster) => monster.id > id && monster.id < id + 10);
+    expect(stone).toMatchObject({ look: 'avocado', part: 'stone' });
+    expect(others).toEqual([]);
+  });
+
+  it('the rain of the cloud washes the paint away, but it can be defeated', () => {
+    const { at, id } = withLook('cloud');
+    const hurt = shots(id, 2);
+    expect(find(at(START + 100, hurt), id).life).toBeLessThan(1);
+    expect(find(at(START + 6000, hurt), id).life).toBe(1);
+    expect(at(START + 100, shots(id, RARE_LOOKS.cloud.traits.life)).defeated).toHaveLength(1);
+  });
+
+  it('nothing hurts the hedgehog while it is a ball', () => {
+    const { at, id } = withLook('hedgehog');
+    const closedAt = Array.from({ length: 60 }, (_, index) => START + index * 100).find((time) => find(at(time), id).isClosed);
+    expect(find(at(closedAt + 200, shots(id, 9, closedAt)), id).life).toBe(1);
+  });
+
+  it.each(['puppy', 'penguin', 'flea', 'parrot', 'pencil', 'croquette', 'sloth'])('the %s moves without jumping from one place to another', (look) => {
+    const { at, id } = withLook(look);
+    const places = Array.from({ length: 300 }, (_, index) => find(at(START + index * 50), id));
+    const steps = places.slice(1).map(({ yaw, pitch }, index) => Math.hypot(yaw - places[index].yaw, pitch - places[index].pitch) / DEGREE);
+    expect(Math.max(...steps)).toBeLessThan(11);
+    expect(Math.max(...steps)).toBeGreaterThan(0.05);
+  });
+
+  it('the puppy goes away and comes back to its place', () => {
+    const { at, id } = withLook('puppy');
+    const yaws = Array.from({ length: 100 }, (_, index) => find(at(START + index * 50), id).yaw / DEGREE);
+    expect(Math.max(...yaws.map((yaw) => Math.abs(yaw - yaws[0])))).toBeGreaterThan(40);
+    expect(Math.abs(find(at(START + 4100), id).yaw / DEGREE - yaws[0])).toBeLessThan(5);
+  });
 });
