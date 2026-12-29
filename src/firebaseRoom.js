@@ -10,6 +10,9 @@ import { COUNTDOWN_MS, isRoundActive } from './round.js';
 const SLOTS = ['p1', 'p2', 'p3', 'p4'];
 // Without letters that are easy to confuse when read aloud or typed.
 const CODE_LETTERS = 'ACDEFGHJKLMNPRTUXYZ';
+// Long enough that nobody finds a room by trying codes.
+const CODE_LENGTH = 6;
+const CREATE_ATTEMPTS = 5;
 
 // Isolated pages block the other way to connect, which Firebase would try after losing the connection.
 forceWebSockets();
@@ -27,9 +30,11 @@ export async function connectToFirebase(config, { emulatorHost, name } = {}) {
 
 export async function createRoom(connection) {
   await signInAnonymously(connection.auth);
-  const code = randomCode();
-  if (await exists(connection, code)) return createRoom(connection);
-  return enterRoom(connection, code);
+  for (let attempt = 0; attempt < CREATE_ATTEMPTS; attempt += 1) {
+    const code = randomCode();
+    if (!(await exists(connection, code))) return enterRoom(connection, code);
+  }
+  throw new PlayerError('No se ha podido crear la sala. Prueba otra vez.');
 }
 
 export async function joinRoom(connection, code) {
@@ -39,7 +44,7 @@ export async function joinRoom(connection, code) {
 }
 
 const randomCode = () =>
-  Array.from({ length: 4 }, () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join('');
+  Array.from({ length: CODE_LENGTH }, () => CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)]).join('');
 
 const exists = async ({ database }, code) => (await get(ref(database, `rooms/${code}`))).exists();
 
