@@ -4,7 +4,7 @@
 
 **Mira tu casa con el móvil, busca los monstruos y llénalos de pintura.** Para 1 a 4 jugadores, gratis y sin instalar nada.
 
-### [👉 Jugar](https://mision-pintura.web.app) · [🎬 Ver el tráiler](https://mision-pintura.web.app/trailer.mp4)
+### [👉 Jugar](https://mision-pintura.web.app) · [🎬 Ver el tráiler](docs/trailer.mp4)
 
 ## Cómo se juega
 
