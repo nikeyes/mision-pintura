@@ -12,7 +12,7 @@
         ".read": "auth != null",
         "players": {
           "$slot": {
-            ".write": "auth != null && $code.matches(/^[A-Z]{4}$/) && $slot.matches(/^p[1-4]$/) && (!data.exists() || data.child('uid').val() === auth.uid) && (!newData.exists() || newData.child('uid').val() === auth.uid)",
+            ".write": "auth != null && $code.matches(/^[A-Z]{6}$/) && $slot.matches(/^p[1-4]$/) && (!data.exists() || data.child('uid').val() === auth.uid) && (!newData.exists() || newData.child('uid').val() === auth.uid)",
             ".validate": "newData.hasChildren(['uid', 'round', 'playerCount'])",
             "uid": {
               ".validate": "newData.isString()"
@@ -39,6 +39,7 @@
               ".validate": "newData.isBoolean()"
             },
             "hits": {
+              ".validate": "newData.hasChildren()",
               "$time": {
                 ".validate": "$time.matches(/^t[0-9]{1,6}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() < 50000"
               }

@@ -35,7 +35,18 @@ describe('rooms', () => {
   });
 
   it('rejects a code nobody is using', async () => {
-    await expect(joinRoom(await device(), 'ZZZZ')).rejects.toThrow('No existe');
+    await expect(joinRoom(await device(), 'ZZZZZZ')).rejects.toThrow('No existe');
+  });
+
+  it('gives up when every code it tries is taken', async () => {
+    const [ana, leo] = [await device(), await device()];
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    try {
+      expect((await createRoom(ana)).code).toBe('AAAAAA');
+      await expect(createRoom(leo)).rejects.toThrow('No se ha podido crear la sala');
+    } finally {
+      random.mockRestore();
+    }
   });
 
   it('admits four players and rejects the fifth', async () => {
@@ -142,6 +153,20 @@ describe('rooms', () => {
     await (await createRoom(anaDevice)).leave();
     const state = latestState(await createRoom(anaDevice));
     await vi.waitFor(() => expect(slots(state)).toEqual(['p1']));
+  });
+
+  it.each(['x'.repeat(1000), 7, true])('does not store hits that are not a list', async (hits) => {
+    const connection = await device();
+    const ana = await createRoom(connection);
+    const slot = ref(connection.database, `rooms/${ana.code}/players/p1`);
+    await expect(set(slot, { ...(await get(slot)).val(), hits })).rejects.toThrow(/permission/i);
+  });
+
+  it('does not open rooms with short codes', async () => {
+    const connection = await device();
+    const { uid } = await createRoom(connection);
+    const slot = ref(connection.database, 'rooms/AAAA/players/p1');
+    await expect(set(slot, { uid, round: 0, playerCount: 1 })).rejects.toThrow(/permission/i);
   });
 
   it('does not let a player change someone else’s hits', async () => {

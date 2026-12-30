@@ -106,13 +106,14 @@ button.link { min-height: 44px; padding: 0; border: 0; background: none; box-sha
 button:active:not(:disabled) { filter: brightness(1.35); }
 button:disabled { border-color: var(--line); background: var(--panel); box-shadow: none; color: var(--dim); }
 :is(button, input):focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-#join-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; }
+#join-form { display: grid; grid-template-columns: 3fr 2fr; gap: 10px; align-items: end; }
+#join-room { padding-inline: 8px; }
 label { display: grid; gap: 4px; color: var(--ice); font-size: 16px; text-shadow: 0 1px 4px var(--ink); }
 input { width: 100%; min-width: 0; height: 56px; padding: 0 14px; border: 1px solid var(--line); border-radius: 0; background: var(--panel); color: var(--ice); font: 400 20px var(--wide); letter-spacing: .1em; text-transform: uppercase; }
-#invitation { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 12px; }
-#invitation small { grid-column: 1 / -1; }
-#room-code { font: 400 38px/1.25 var(--wide); letter-spacing: .08em; text-shadow: 0 0 18px #2f9df0; }
-#share { width: auto; min-height: 48px; font-size: 14px; }
+#code-input { padding-inline: 8px; font-size: 18px; letter-spacing: .04em; }
+#invitation { display: grid; gap: 6px; }
+#room-code { font: 400 min(38px, 10vw)/1.25 var(--wide); letter-spacing: .08em; text-shadow: 0 0 18px #2f9df0; }
+#share { justify-self: start; width: auto; min-height: 48px; font-size: 14px; }
 .choices { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
 .choices button { min-height: 48px; padding: 8px; border-color: var(--line); background: var(--panel); box-shadow: none; font: 700 22px/1 var(--text); letter-spacing: 0; text-align: center; }
 .choices button[aria-pressed="true"] { border-color: #c9efff; background: linear-gradient(#2b8ad2, #17609f); color: #fff; box-shadow: 0 0 14px #2f9df080; }

@@ -47,10 +47,10 @@ button:disabled { border-color: #6f6a94; background: #6f6a94; box-shadow: none; 
 :is(button, input):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 label { display: grid; gap: 6px; width: 100%; text-align: left; font-weight: 600; }
 input { width: 100%; min-width: 0; min-height: 52px; padding: 0 14px; border: 2px solid var(--cyan); border-radius: 14px; font: 20px var(--display); background: var(--panel); color: #fff; }
-#code-input { text-transform: uppercase; letter-spacing: .1em; }
-#join-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
+#code-input { padding-inline: 8px; text-transform: uppercase; letter-spacing: .05em; }
+#join-form { display: grid; grid-template-columns: 3fr 2fr; gap: 12px; align-items: end; }
 #join-room { padding-inline: 8px; }
-#menus #room-code { font: 60px/1 var(--display); letter-spacing: .1em; margin-right: -.1em; color: #fff; text-shadow: 0 0 6px var(--green), 0 0 24px var(--green); }
+#menus #room-code { font: min(60px, 13vw)/1 var(--display); letter-spacing: .1em; margin-right: -.1em; color: #fff; text-shadow: 0 0 6px var(--green), 0 0 24px var(--green); }
 /* The camera is visible, and the number in the middle marks where the phone aims. */
 body[data-screen="countdown"] #menus { background: none; }
 body[data-screen="countdown"] :is(#ink, #notice) { display: none; }
@@ -278,7 +278,7 @@ body:not([data-screen="playing"]) :is(#hud, #scene, #slime, #overlay, #life-bar,
   #menus #result { grid-column: 2; }
   #menus h1 { margin: 0; font-size: 32px; }
   #menus h1 br { display: none; }
-  #menus #room-code { font-size: 44px; }
+  #menus #room-code { font-size: min(44px, 13vw); }
   #monster-view { height: calc(100dvh - 90px); }
   button, input { min-height: 48px; padding-block: 8px; }
 }
