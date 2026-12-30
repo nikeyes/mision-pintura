@@ -32,7 +32,7 @@ También se publica solo al subir cambios a `main`, si pasan los tests (`.github
 
 ## Cuánto se juega
 
-Los totales están en la consola de Firebase, en Realtime Database, dentro de `counts`: por día (hora universal), `opened` (veces que se abre), `solo`, `friends` y `duel` (partidas empezadas), y `solo-finished`, `friends-finished` y `duel-finished` (partidas que llegan a los resultados). Con amigos solo cuenta el móvil que empieza: si sale antes, la partida queda sin acabar. El duelo láser va aparte: `laser-opened`, `laser-practice` (prácticas empezadas), `laser` y `laser-finished`; si el rival se va, el duelo queda sin acabar. Son aproximados: cualquiera podría sumar de más, pero solo de uno en uno.
+Los totales están en la consola de Firebase, en Realtime Database, dentro de `counts`: por día (hora universal), `opened` (veces que se abre), `solo`, `friends` y `duel` (partidas empezadas), y `solo-finished`, `friends-finished` y `duel-finished` (partidas que llegan a los resultados). Con amigos solo cuenta el móvil que empieza: si sale antes, la partida queda sin acabar. El duelo láser va aparte: `laser-opened`, `laser-practice` (prácticas empezadas), `laser` y `laser-finished`; si el rival se va, el duelo queda sin acabar. Son aproximados: cualquiera podría sumar de más, pero solo de uno en uno y en el día de hoy. Las reglas de Firebase no saben dar formato a una fecha, así que `database.rules.json` la calcula con cuentas a partir de la hora del servidor; `tests/countsRule.test.js` las comprueba día a día hasta 2099.
 
 ## Monstruos compartidos
 
