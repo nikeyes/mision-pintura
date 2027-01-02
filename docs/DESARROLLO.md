@@ -7,7 +7,7 @@ Cómo está hecho el juego, para quien quiera tocar el código. Si solo quieres 
 - `npm install`: la primera vez.
 - `npm run phone`: abre en el móvil (misma wifi) la URL "Network" y acepta el aviso del certificado.
 - `npm test`: tests de reglas.
-- `npm run test:rooms`: tests de salas y contadores con el emulador de Firebase (necesita Java).
+- `npm run test:rooms`: tests de salas y contadores con el emulador de Firebase (necesita Java 25 o posterior).
 
 ## Salas para varios móviles
 
